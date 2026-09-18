@@ -1,0 +1,16 @@
+import { Room } from './Room'
+import { CeilingGrid } from './CeilingGrid'
+import { FULLY_LIT_SINGLE_FLICKER } from './ceilingPresets'
+
+export function Scene() {
+  return (
+    <>
+      <color attach="background" args={['#050400']} />
+      <fog attach="fog" args={['#050400', 5, 22]} />
+      <ambientLight intensity={0.15} color="#4a3f1a" />
+
+      <Room />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} />
+    </>
+  )
+}
