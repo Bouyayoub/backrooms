@@ -35,8 +35,12 @@ export function CeilingLightPanel({ position, size, state }: CeilingLightPanelPr
         />
       </mesh>
       {lit && (
+        // Légèrement abaissée sous la dalle : au ras du plafond, l'angle
+        // rasant fait que la lumière diffuse (N·L) n'éclaire presque plus
+        // les dalles voisines, malgré la proximité.
         <pointLight
           ref={lightRef}
+          position={[0, -0.2, 0]}
           color="#ffdd88"
           intensity={BASE_INTENSITY}
           distance={7}

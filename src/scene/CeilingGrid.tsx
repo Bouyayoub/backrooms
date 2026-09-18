@@ -13,18 +13,46 @@ import { FULLY_LIT_SINGLE_FLICKER, type CeilingLightingPreset } from './ceilingP
 const TILE_COLOR = new THREE.Color('#93863f')
 const DEAD_PANEL_COLOR = new THREE.Color('#3a3626')
 
-type PlainTile = { x: number; z: number; dead: boolean }
+// En dessous de cette largeur, une colonne de bord serait un fil trop fin
+// pour valoir la peine d'être carrelée.
+const MIN_EDGE_COLUMN_WIDTH = 0.02
+
+type ColumnDef = { x: number; width: number }
+type PlainTile = { x: number; z: number; width: number; dead: boolean }
 type LightPanel = { x: number; z: number; state: LightPanelState }
 
+// Construit les colonnes de gauche à droite, en partant du centre (x=0)
+// et en ajoutant des colonnes entières de chaque côté. S'il reste un
+// résidu plus petit qu'une dalle sur les bords, on ajoute une colonne
+// "partielle" à cette largeur plutôt que de laisser une bande non carrelée.
+function buildColumns(): { columns: ColumnDef[]; centerColIndex: number } {
+  const sideSpan = (ROOM_WIDTH - CEILING_TILE_SIZE) / 2
+  const sideCols = Math.floor(sideSpan / CEILING_TILE_SIZE)
+  const edgeWidth = sideSpan - sideCols * CEILING_TILE_SIZE
+  const hasEdgeColumns = edgeWidth > MIN_EDGE_COLUMN_WIDTH
+
+  const columns: ColumnDef[] = []
+
+  if (hasEdgeColumns) {
+    columns.push({ x: -ROOM_WIDTH / 2 + edgeWidth / 2, width: edgeWidth })
+  }
+  for (let k = sideCols; k >= 1; k--) {
+    columns.push({ x: -k * CEILING_TILE_SIZE, width: CEILING_TILE_SIZE })
+  }
+  const centerColIndex = columns.length
+  columns.push({ x: 0, width: CEILING_TILE_SIZE })
+  for (let k = 1; k <= sideCols; k++) {
+    columns.push({ x: k * CEILING_TILE_SIZE, width: CEILING_TILE_SIZE })
+  }
+  if (hasEdgeColumns) {
+    columns.push({ x: ROOM_WIDTH / 2 - edgeWidth / 2, width: edgeWidth })
+  }
+
+  return { columns, centerColIndex }
+}
+
 function buildLayout(preset: CeilingLightingPreset) {
-  // La colonne centrale doit tomber exactement sur x=0 pour que les dalles
-  // lumineuses soient au milieu du couloir. On part du centre et on ajoute
-  // des colonnes entières de chaque côté ; s'il reste un residu plus petit
-  // qu'une dalle sur les bords, il n'est simplement pas carrelé (quadrillage
-  // imparfait mais lumières bien centrées).
-  const sideCols = Math.floor((ROOM_WIDTH - CEILING_TILE_SIZE) / 2 / CEILING_TILE_SIZE)
-  const centerCol = sideCols
-  const cols = sideCols * 2 + 1
+  const { columns, centerColIndex } = buildColumns()
 
   const rows = Math.max(1, Math.round(ROOM_DEPTH / CEILING_TILE_SIZE))
   const tileDepth = ROOM_DEPTH / rows
@@ -43,17 +71,15 @@ function buildLayout(preset: CeilingLightingPreset) {
     const z = -ROOM_DEPTH / 2 + tileDepth * (row + 0.5)
     const lightIndex = lightRows.indexOf(row)
 
-    for (let col = 0; col < cols; col++) {
-      const x = (col - centerCol) * CEILING_TILE_SIZE
-
-      if (col === centerCol && lightIndex !== -1) {
+    columns.forEach((col, colIndex) => {
+      if (colIndex === centerColIndex && lightIndex !== -1) {
         const state = preset.getState(lightIndex, lightRows.length)
-        lightPanels.push({ x, z, state })
-        if (state === 'off') plainTiles.push({ x, z, dead: true })
+        lightPanels.push({ x: col.x, z, state })
+        if (state === 'off') plainTiles.push({ x: col.x, z, width: col.width, dead: true })
       } else {
-        plainTiles.push({ x, z, dead: false })
+        plainTiles.push({ x: col.x, z, width: col.width, dead: false })
       }
-    }
+    })
   }
 
   return { plainTiles, lightPanels, tileDepth, ceilingY }
@@ -74,6 +100,11 @@ export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER }: CeilingGridPr
     layout.plainTiles.forEach((tile, i) => {
       dummy.position.set(tile.x, layout.ceilingY, tile.z)
       dummy.rotation.set(Math.PI / 2, 0, 0)
+      dummy.scale.set(
+        Math.max(0, tile.width - CEILING_TILE_GAP),
+        Math.max(0, layout.tileDepth - CEILING_TILE_GAP),
+        1,
+      )
       dummy.updateMatrix()
       mesh.setMatrixAt(i, dummy.matrix)
       mesh.setColorAt(i, tile.dead ? DEAD_PANEL_COLOR : TILE_COLOR)
@@ -82,19 +113,22 @@ export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER }: CeilingGridPr
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   }, [layout])
 
-  const tileSize: [number, number] = [
+  const lightPanelSize: [number, number] = [
     CEILING_TILE_SIZE - CEILING_TILE_GAP,
     layout.tileDepth - CEILING_TILE_GAP,
   ]
 
   return (
     <>
+      {/* Géométrie unitaire (1x1) : chaque instance obtient sa propre taille
+          via sa matrice d'échelle, ce qui permet aux colonnes de bord
+          partielles de partager le même InstancedMesh que les dalles pleines. */}
       <instancedMesh
         ref={tilesRef}
         args={[undefined, undefined, layout.plainTiles.length]}
         receiveShadow
       >
-        <planeGeometry args={tileSize} />
+        <planeGeometry args={[1, 1]} />
         <meshStandardMaterial roughness={0.85} />
       </instancedMesh>
 
@@ -102,7 +136,7 @@ export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER }: CeilingGridPr
         <CeilingLightPanel
           key={i}
           position={[panel.x, layout.ceilingY, panel.z]}
-          size={tileSize}
+          size={lightPanelSize}
           state={panel.state}
         />
       ))}
