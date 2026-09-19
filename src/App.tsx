@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Scene } from './scene/Scene'
 import { PlayerController } from './player/PlayerController'
@@ -15,7 +16,9 @@ function App() {
   return (
     <>
       <Canvas className="scene-canvas" shadows>
-        <Scene />
+        <Suspense fallback={null}>
+          <Scene />
+        </Suspense>
         <PlayerController />
         <LookControls />
       </Canvas>
