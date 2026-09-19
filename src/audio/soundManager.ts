@@ -1,0 +1,40 @@
+const FOOTSTEP_SOURCES = ['/audio/footstep1.wav', '/audio/footstep2.wav', '/audio/footstep3.wav']
+
+const footstepAudios = FOOTSTEP_SOURCES.map((src) => {
+  const audio = new Audio(src)
+  audio.volume = 0.3
+  return audio
+})
+let footstepIndex = 0
+
+const landingAudio = new Audio('/audio/landing.wav')
+landingAudio.volume = 0.2
+
+const ambientAudio = new Audio('/audio/light-crackle.wav')
+ambientAudio.loop = true
+ambientAudio.volume = 0.8
+let ambientStarted = false
+
+// Alterne les 3 sons de pas les uns après les autres (pas aléatoire), pour
+// une cadence de marche cohérente plutôt qu'une répétition identique.
+export function playFootstep() {
+  const audio = footstepAudios[footstepIndex]
+  footstepIndex = (footstepIndex + 1) % footstepAudios.length
+  audio.currentTime = 0
+  audio.play().catch(() => {})
+}
+
+export function playLanding() {
+  landingAudio.currentTime = 0
+  landingAudio.play().catch(() => {})
+}
+
+// Les navigateurs bloquent la lecture audio tant qu'aucun geste utilisateur
+// n'a eu lieu sur la page. On retente si le premier appel a été refusé.
+export function ensureAmbientStarted() {
+  if (ambientStarted) return
+  ambientStarted = true
+  ambientAudio.play().catch(() => {
+    ambientStarted = false
+  })
+}

@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { getMovementVector } from '../input/movementInput'
 import { getLookState } from '../input/lookInput'
 import { consumeJumpRequest, isCrouching } from '../input/actionInput'
+import { playFootstep, playLanding } from '../audio/soundManager'
 import { ROOM_WIDTH, ROOM_DEPTH, ROOM_HEIGHT } from '../scene/dimensions'
 
 const MOVE_SPEED = 3.2 // unités par seconde
@@ -14,6 +15,7 @@ const CROUCH_TRANSITION_SPEED = 10 // vitesse de la transition debout/accroupi
 const GRAVITY = 18 // unités/s², plus fort que 9.8 pour un ressenti arcade
 const JUMP_VELOCITY = 6.5
 const PLAYER_RADIUS = 0.3 // marge de collision avec les murs
+const STEP_DISTANCE = 1.6 // distance parcourue entre deux bruits de pas
 const FLOOR_Y = -ROOM_HEIGHT / 2
 
 // Objets/refs réutilisés chaque frame pour éviter d'en recréer à chaque appel
@@ -25,6 +27,8 @@ export function PlayerController() {
   const eyeHeight = useRef(STANDING_EYE_HEIGHT)
   const verticalVelocity = useRef(0)
   const jumpOffset = useRef(0)
+  const stepDistance = useRef(0)
+  const wasMoving = useRef(false)
 
   useFrame((_, delta) => {
     const group = groupRef.current
@@ -49,6 +53,33 @@ export function PlayerController() {
       const halfDepth = ROOM_DEPTH / 2 - PLAYER_RADIUS
       group.position.x = THREE.MathUtils.clamp(group.position.x, -halfWidth, halfWidth)
       group.position.z = THREE.MathUtils.clamp(group.position.z, -halfDepth, halfDepth)
+
+      // Pas de bruit de pas en l'air — seulement au sol (debout ou accroupi)
+      if (jumpOffset.current === 0) {
+        // Un pas immédiat dès le démarrage (sinon il faut attendre
+        // STEP_DISTANCE avant d'entendre quoi que ce soit), puis un pas
+        // toutes les STEP_DISTANCE unités parcourues — la cadence suit
+        // ensuite naturellement la vitesse réelle.
+        if (!wasMoving.current) {
+          playFootstep()
+          stepDistance.current = 0
+        }
+        wasMoving.current = true
+
+        stepDistance.current += Math.hypot(movement.x, movement.z) * MOVE_SPEED * delta
+        while (stepDistance.current >= STEP_DISTANCE) {
+          stepDistance.current -= STEP_DISTANCE
+          playFootstep()
+        }
+      } else {
+        // En l'air : on repart à zéro pour qu'un atterrissage suivi d'un
+        // déplacement redéclenche un pas immédiat, comme un nouveau départ.
+        wasMoving.current = false
+        stepDistance.current = 0
+      }
+    } else {
+      wasMoving.current = false
+      stepDistance.current = 0
     }
 
     // Transition douce (pas instantanée) entre hauteur debout et accroupie
@@ -72,6 +103,7 @@ export function PlayerController() {
       if (jumpOffset.current <= 0) {
         jumpOffset.current = 0
         verticalVelocity.current = 0
+        playLanding()
       }
     }
 

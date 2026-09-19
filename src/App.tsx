@@ -7,11 +7,13 @@ import { ActionButtons } from './input/ActionButtons'
 import { LookControls } from './input/LookControls'
 import { useKeyboardMovement } from './input/useKeyboardMovement'
 import { useKeyboardActions } from './input/useKeyboardActions'
+import { useAmbientSound } from './audio/useAmbientSound'
 import './App.css'
 
 function App() {
   useKeyboardMovement()
   useKeyboardActions()
+  useAmbientSound()
 
   return (
     <>
