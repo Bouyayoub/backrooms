@@ -1,6 +1,9 @@
 import { Room } from './Room'
 import { CeilingGrid } from './CeilingGrid'
 import { FULLY_LIT_SINGLE_FLICKER } from './ceilingPresets'
+import { DividerWall } from '../gameplay/DividerWall'
+import { Door } from '../gameplay/Door'
+import { PressurePlate } from '../gameplay/PressurePlate'
 
 export function Scene() {
   return (
@@ -11,6 +14,9 @@ export function Scene() {
 
       <Room />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} />
+      <DividerWall />
+      <Door />
+      <PressurePlate />
     </>
   )
 }

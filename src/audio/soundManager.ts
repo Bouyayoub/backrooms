@@ -2,13 +2,16 @@ const FOOTSTEP_SOURCES = ['/audio/footstep1.wav', '/audio/footstep2.wav', '/audi
 
 const footstepAudios = FOOTSTEP_SOURCES.map((src) => {
   const audio = new Audio(src)
-  audio.volume = 0.3
+  audio.volume = 0.05
   return audio
 })
 let footstepIndex = 0
 
 const landingAudio = new Audio('/audio/landing.wav')
 landingAudio.volume = 0.2
+
+const doorOpenAudio = new Audio('/audio/door_open.wav')
+doorOpenAudio.volume = 0.7
 
 const ambientAudio = new Audio('/audio/light-crackle.wav')
 ambientAudio.loop = true
@@ -27,6 +30,11 @@ export function playFootstep() {
 export function playLanding() {
   landingAudio.currentTime = 0
   landingAudio.play().catch(() => {})
+}
+
+export function playDoorOpen() {
+  doorOpenAudio.currentTime = 0
+  doorOpenAudio.play().catch(() => {})
 }
 
 // Les navigateurs bloquent la lecture audio tant qu'aucun geste utilisateur

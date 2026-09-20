@@ -6,6 +6,8 @@ import { getMovementVector } from '../input/movementInput'
 import { getLookState } from '../input/lookInput'
 import { consumeJumpRequest, isCrouching } from '../input/actionInput'
 import { playFootstep, playLanding } from '../audio/soundManager'
+import { resolveCollisions, clampHeadHeight } from '../scene/colliders'
+import { playerPosition } from './playerState'
 import { ROOM_WIDTH, ROOM_DEPTH, ROOM_HEIGHT } from '../scene/dimensions'
 
 const MOVE_SPEED = 3.2 // unités par seconde
@@ -15,6 +17,7 @@ const CROUCH_TRANSITION_SPEED = 10 // vitesse de la transition debout/accroupi
 const GRAVITY = 18 // unités/s², plus fort que 9.8 pour un ressenti arcade
 const JUMP_VELOCITY = 6.5
 const PLAYER_RADIUS = 0.3 // marge de collision avec les murs
+const HEAD_CLEARANCE = 0.15 // marge entre les yeux et le sommet de la tête, pour les linteaux
 const STEP_DISTANCE = 1.6 // distance parcourue entre deux bruits de pas
 const FLOOR_Y = -ROOM_HEIGHT / 2
 
@@ -107,7 +110,26 @@ export function PlayerController() {
       }
     }
 
+    // Toujours résolu, même sans déplacement horizontal (les murs internes
+    // n'ont pas besoin qu'on bouge pour nous repousser). En l'air, un
+    // linteau bloque comme un mur plein — au sol, on passe librement dessous.
+    const resolved = resolveCollisions(group.position.x, group.position.z, PLAYER_RADIUS, jumpOffset.current > 0)
+    group.position.x = resolved.x
+    group.position.z = resolved.z
+
+    // Complète la poussée ci-dessus pour le cas où le joueur est déjà pile
+    // centré sous l'obstacle (saut sur place) : la tête se cogne au plafond
+    // bas plutôt que de continuer à monter au travers.
+    const proposedHeadY = FLOOR_Y + eyeHeight.current + jumpOffset.current + HEAD_CLEARANCE
+    const clampedHeadY = clampHeadHeight(group.position.x, group.position.z, PLAYER_RADIUS, proposedHeadY)
+    if (clampedHeadY < proposedHeadY) {
+      jumpOffset.current -= proposedHeadY - clampedHeadY
+      if (verticalVelocity.current > 0) verticalVelocity.current = 0
+    }
+
     group.position.y = FLOOR_Y + eyeHeight.current + jumpOffset.current
+
+    playerPosition.copy(group.position)
   })
 
   return (

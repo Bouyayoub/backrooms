@@ -1,0 +1,84 @@
+// Registre générique d'obstacles solides (murs, portes fermées...). Pensé
+// pour être réutilisé par les futures épreuves, pas seulement celle-ci.
+export type BoxCollider = { minX: number; maxX: number; minZ: number; maxZ: number }
+
+// Bloquent en permanence, quelle que soit la posture du joueur.
+const colliders = new Map<string, BoxCollider>()
+
+// Ne bloquent qu'en l'air (ex: un linteau) : au sol, on marche dessous
+// librement ; en sautant dedans, ça se comporte comme un mur plein — le
+// joueur est stoppé net et doit retomber avant de pouvoir avancer à nouveau.
+// minY sert au second mécanisme ci-dessous (clampHeadHeight), pour le cas où
+// le joueur est déjà pile centré dans l'obstacle (saut sur place).
+export type AirborneCollider = BoxCollider & { minY: number }
+const airborneColliders = new Map<string, AirborneCollider>()
+
+export function setCollider(id: string, box: BoxCollider) {
+  colliders.set(id, box)
+}
+
+export function removeCollider(id: string) {
+  colliders.delete(id)
+}
+
+export function setAirborneCollider(id: string, box: AirborneCollider) {
+  airborneColliders.set(id, box)
+}
+
+export function removeAirborneCollider(id: string) {
+  airborneColliders.delete(id)
+}
+
+function clampValue(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max)
+}
+
+// Le joueur est traité comme un cercle (position + rayon). Pour chaque
+// obstacle, on trouve le point de l'obstacle le plus proche du joueur ; s'il
+// est plus proche que le rayon, on repousse le joueur le long de cet axe.
+export function resolveCollisions(
+  x: number,
+  z: number,
+  radius: number,
+  airborne: boolean,
+): { x: number; z: number } {
+  let resultX = x
+  let resultZ = z
+
+  const pushOut = (box: BoxCollider) => {
+    const closestX = clampValue(resultX, box.minX, box.maxX)
+    const closestZ = clampValue(resultZ, box.minZ, box.maxZ)
+    const dx = resultX - closestX
+    const dz = resultZ - closestZ
+    const distSq = dx * dx + dz * dz
+    if (distSq >= radius * radius || distSq === 0) return
+
+    const dist = Math.sqrt(distSq)
+    const push = (radius - dist) / dist
+    resultX += dx * push
+    resultZ += dz * push
+  }
+
+  colliders.forEach(pushOut)
+  if (airborne) airborneColliders.forEach(pushOut)
+
+  return { x: resultX, z: resultZ }
+}
+
+// Complète resolveCollisions pour le cas où le joueur est déjà pile centré
+// dans l'obstacle (poussée horizontale nulle par définition) : on plafonne
+// la hauteur de tête à la place, pour un saut sur place sous un linteau.
+export function clampHeadHeight(x: number, z: number, radius: number, headY: number): number {
+  let maxHeadY = Infinity
+
+  airborneColliders.forEach((box) => {
+    const closestX = clampValue(x, box.minX, box.maxX)
+    const closestZ = clampValue(z, box.minZ, box.maxZ)
+    const dx = x - closestX
+    const dz = z - closestZ
+    if (dx * dx + dz * dz > radius * radius) return
+    maxHeadY = Math.min(maxHeadY, box.minY)
+  })
+
+  return Math.min(headY, maxHeadY)
+}
