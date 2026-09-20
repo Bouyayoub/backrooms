@@ -7,7 +7,8 @@ import { getLookState } from '../input/lookInput'
 import { consumeJumpRequest, isCrouching } from '../input/actionInput'
 import { playFootstep, playLanding } from '../audio/soundManager'
 import { resolveCollisions, clampHeadHeight } from '../scene/colliders'
-import { playerPosition } from './playerState'
+import { playerPosition, setPlayerGrounded, setEyeHeight } from './playerState'
+import { CharacterModel } from './CharacterModel'
 import { ROOM_WIDTH, ROOM_DEPTH, ROOM_HEIGHT } from '../scene/dimensions'
 
 const MOVE_SPEED = 3.2 // unités par seconde
@@ -20,6 +21,10 @@ const PLAYER_RADIUS = 0.3 // marge de collision avec les murs
 const HEAD_CLEARANCE = 0.15 // marge entre les yeux et le sommet de la tête, pour les linteaux
 const STEP_DISTANCE = 1.6 // distance parcourue entre deux bruits de pas
 const FLOOR_Y = -ROOM_HEIGHT / 2
+// Caméra troisième personne : reculée (+Z) et surélevée (+Y) par rapport à
+// l'origine du groupe joueur, plutôt que collée à l'intérieur de la tête.
+const CAMERA_BACK_OFFSET = 1.8
+const CAMERA_UP_OFFSET = 0.4
 
 // Objets/refs réutilisés chaque frame pour éviter d'en recréer à chaque appel
 const movement = { x: 0, z: 0 }
@@ -129,12 +134,21 @@ export function PlayerController() {
 
     group.position.y = FLOOR_Y + eyeHeight.current + jumpOffset.current
 
+    setPlayerGrounded(jumpOffset.current === 0)
+    setEyeHeight(eyeHeight.current)
     playerPosition.copy(group.position)
   })
 
   return (
     <group ref={groupRef} position={[0, FLOOR_Y + STANDING_EYE_HEIGHT, 6]}>
-      <PerspectiveCamera ref={cameraRef} makeDefault fov={70} near={0.05} />
+      <PerspectiveCamera
+        ref={cameraRef}
+        makeDefault
+        fov={70}
+        near={0.05}
+        position={[0, CAMERA_UP_OFFSET, CAMERA_BACK_OFFSET]}
+      />
+      <CharacterModel />
     </group>
   )
 }

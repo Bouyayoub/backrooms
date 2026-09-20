@@ -4,3 +4,30 @@ import { Vector3 } from 'three'
 // par tout système qui a besoin de savoir où il se trouve (plaques de
 // pression, futurs déclencheurs, IA du monstre...).
 export const playerPosition = new Vector3()
+
+// Idem pour savoir s'il est au sol (pas en train de sauter) — utile pour
+// qu'un déclencheur au sol (plaque de pression...) ignore un joueur qui
+// passe simplement au-dessus en sautant.
+let grounded = true
+
+export function setPlayerGrounded(value: boolean) {
+  grounded = value
+}
+
+export function isPlayerGrounded() {
+  return grounded
+}
+
+// Hauteur actuelle des yeux au-dessus du sol (varie en douceur entre debout
+// et accroupi) — sert à positionner verticalement le modèle 3D du joueur,
+// dont les pieds doivent rester au sol pendant que la caméra, elle, est à
+// hauteur des yeux.
+let eyeHeight = 1.6
+
+export function setEyeHeight(value: number) {
+  eyeHeight = value
+}
+
+export function getEyeHeight() {
+  return eyeHeight
+}

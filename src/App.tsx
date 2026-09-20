@@ -20,8 +20,8 @@ function App() {
       <Canvas className="scene-canvas" shadows>
         <Suspense fallback={null}>
           <Scene />
+          <PlayerController />
         </Suspense>
-        <PlayerController />
         <LookControls />
       </Canvas>
       <VirtualJoystick />

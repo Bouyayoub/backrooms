@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { playerPosition } from '../player/playerState'
+import { playerPosition, isPlayerGrounded } from '../player/playerState'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { openDoor } from './doorState'
 import { PLATE_Z, PLATE_SIZE, PLATE_HEIGHT, PLATE_TRIGGER_RADIUS } from './doorPuzzleConfig'
@@ -11,7 +11,7 @@ export function PressurePlate() {
   const triggered = useRef(false)
 
   useFrame(() => {
-    if (triggered.current) return
+    if (triggered.current || !isPlayerGrounded()) return
     const dx = playerPosition.x
     const dz = playerPosition.z - PLATE_Z
     if (Math.hypot(dx, dz) <= PLATE_TRIGGER_RADIUS) {
