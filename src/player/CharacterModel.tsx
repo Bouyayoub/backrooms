@@ -4,12 +4,14 @@ import { useGLTF, useAnimations } from '@react-three/drei'
 import type * as THREE from 'three'
 import { getMovementVector } from '../input/movementInput'
 import { isCrouching } from '../input/actionInput'
-import { isPlayerGrounded, getEyeHeight } from './playerState'
+import { isPlayerGrounded, getEyeHeight, getCameraBlend } from './playerState'
 
 const MODEL_PATH = '/models/character/character.glb'
 const CROSSFADE_DURATION = 0.25
 // Le clip d'origine dure plus longtemps que le saut réel dans le jeu.
 const JUMP_TIME_SCALE = 2
+// Au-delà de cet avancement de la transition vers le viseur, le modèle est masqué
+const HIDE_MODEL_BLEND = 0.8
 
 // Le personnage mesurait ~1,1 unité (la moitié de la porte, 2.2) — ×1.6 vise
 // une taille humaine réaliste (~1,75). Ajuste ce facteur à l'œil si besoin.
@@ -66,6 +68,9 @@ export function CharacterModel() {
       // Les pieds restent au sol : le groupe caméra (parent) est à hauteur
       // des yeux, donc on redescend le modèle de cette même hauteur.
       groupRef.current.position.y = -getEyeHeight()
+      // Caméra quasiment aux yeux du personnage (viseur ouvert) : on masque
+      // le modèle plutôt que de voir l'intérieur de son casque.
+      groupRef.current.visible = getCameraBlend() < HIDE_MODEL_BLEND
     }
   })
 

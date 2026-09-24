@@ -13,6 +13,9 @@ landingAudio.volume = 0.2
 const doorOpenAudio = new Audio('/audio/door_open.wav')
 doorOpenAudio.volume = 0.7
 
+const cameraShutterAudio = new Audio('/audio/camera_shutter.wav')
+cameraShutterAudio.volume = 0.8
+
 const ambientAudio = new Audio('/audio/light-crackle.wav')
 ambientAudio.loop = true
 ambientAudio.volume = 0.8
@@ -35,6 +38,11 @@ export function playLanding() {
 export function playDoorOpen() {
   doorOpenAudio.currentTime = 0
   doorOpenAudio.play().catch(() => {})
+}
+
+export function playCameraShutter() {
+  cameraShutterAudio.currentTime = 0
+  cameraShutterAudio.play().catch(() => {})
 }
 
 // Les navigateurs bloquent la lecture audio tant qu'aucun geste utilisateur

@@ -31,3 +31,16 @@ export function setEyeHeight(value: number) {
 export function getEyeHeight() {
   return eyeHeight
 }
+
+// Avancement de la transition caméra entre la vue troisième personne (0) et
+// la vue aux yeux du personnage pendant le viseur (1). Le modèle 3D se masque
+// quand on approche de 1, et la sensibilité du regard baisse avec le zoom.
+let cameraBlend = 0
+
+export function setCameraBlend(value: number) {
+  cameraBlend = value
+}
+
+export function getCameraBlend() {
+  return cameraBlend
+}

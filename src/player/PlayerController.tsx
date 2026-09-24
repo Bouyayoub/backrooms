@@ -7,7 +7,8 @@ import { getLookState } from '../input/lookInput'
 import { consumeJumpRequest, isCrouching } from '../input/actionInput'
 import { playFootstep, playLanding } from '../audio/soundManager'
 import { resolveCollisions, clampHeadHeight } from '../scene/colliders'
-import { playerPosition, setPlayerGrounded, setEyeHeight } from './playerState'
+import { playerPosition, setPlayerGrounded, setEyeHeight, setCameraBlend } from './playerState'
+import { isViewfinderOpen } from '../photo/photoState'
 import { CharacterModel } from './CharacterModel'
 import { ROOM_WIDTH, ROOM_DEPTH, ROOM_HEIGHT } from '../scene/dimensions'
 
@@ -25,6 +26,10 @@ const FLOOR_Y = -ROOM_HEIGHT / 2
 // l'origine du groupe joueur, plutôt que collée à l'intérieur de la tête.
 const CAMERA_BACK_OFFSET = 1.8
 const CAMERA_UP_OFFSET = 0.4
+const THIRD_PERSON_FOV = 70
+// Viseur ouvert : la caméra passe aux yeux du personnage, avec un léger zoom
+const VIEWFINDER_FOV = 45
+const CAMERA_BLEND_SPEED = 12 // vitesse de la transition troisième personne <-> viseur
 
 // Objets/refs réutilisés chaque frame pour éviter d'en recréer à chaque appel
 const movement = { x: 0, z: 0 }
@@ -37,6 +42,7 @@ export function PlayerController() {
   const jumpOffset = useRef(0)
   const stepDistance = useRef(0)
   const wasMoving = useRef(false)
+  const cameraBlend = useRef(0)
 
   useFrame((_, delta) => {
     const group = groupRef.current
@@ -47,7 +53,34 @@ export function PlayerController() {
     group.rotation.y = yaw
     camera.rotation.x = pitch
 
-    getMovementVector(movement)
+    // Viseur ouvert : la caméra glisse de derrière le personnage jusqu'à ses
+    // yeux (origine du groupe) en zoomant, et le joueur devient immobile.
+    const viewfinder = isViewfinderOpen()
+    cameraBlend.current = THREE.MathUtils.damp(
+      cameraBlend.current,
+      viewfinder ? 1 : 0,
+      CAMERA_BLEND_SPEED,
+      delta,
+    )
+    const blend = cameraBlend.current
+    camera.position.set(
+      0,
+      THREE.MathUtils.lerp(CAMERA_UP_OFFSET, 0, blend),
+      THREE.MathUtils.lerp(CAMERA_BACK_OFFSET, 0, blend),
+    )
+    const fov = THREE.MathUtils.lerp(THIRD_PERSON_FOV, VIEWFINDER_FOV, blend)
+    if (Math.abs(camera.fov - fov) > 0.01) {
+      camera.fov = fov
+      camera.updateProjectionMatrix()
+    }
+    setCameraBlend(blend)
+
+    if (viewfinder) {
+      movement.x = 0
+      movement.z = 0
+    } else {
+      getMovementVector(movement)
+    }
     if (movement.x !== 0 || movement.z !== 0) {
       // Le vecteur d'entrée est local (avant/côté par rapport au regard) :
       // on le fait pivoter par yaw pour obtenir un déplacement monde.
@@ -100,8 +133,8 @@ export function PlayerController() {
     )
 
     // Le saut n'est déclenché que si le joueur est au sol (jumpOffset à 0)
-    const jumpRequested = consumeJumpRequest()
-    if (jumpRequested && jumpOffset.current === 0) {
+    const jumpPressed = consumeJumpRequest()
+    if (jumpPressed && !viewfinder && jumpOffset.current === 0) {
       verticalVelocity.current = JUMP_VELOCITY
     }
 
