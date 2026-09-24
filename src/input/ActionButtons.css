@@ -4,11 +4,20 @@
   bottom: max(24px, env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
+  /* Aligne les boutons seuls (appareil, saut) au-dessus du bouton accroupi,
+     à droite de la rangée du bas qui est plus large */
+  align-items: flex-end;
   gap: 14px;
   z-index: 10;
 }
 
+.action-row {
+  display: flex;
+  gap: 14px;
+}
+
 .action-button {
+  position: relative;
   width: 64px;
   height: 64px;
   border-radius: 50%;
@@ -27,4 +36,22 @@
 .action-button--active {
   background: rgba(255, 255, 255, 0.28);
   border-color: rgba(255, 255, 255, 0.55);
+}
+
+/* Pastille du nombre de photos, sur le bouton galerie */
+.action-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: #e8dfa8;
+  color: #1a1607;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
 }

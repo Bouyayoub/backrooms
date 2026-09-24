@@ -6,9 +6,14 @@ type Listener = () => void
 // monstre plus tard, autant empêcher de mitrailler dès maintenant).
 const COOLDOWN_MS = 1200
 
+// Le viseur et la galerie sont les deux "modes" de l'appareil : ils ne
+// peuvent pas être ouverts en même temps, d'où leur présence dans le même
+// module (chacun doit connaître l'état de l'autre).
 let viewfinderOpen = false
+let galleryOpen = false
 let shotCount = 0
 let lastShotTime = -Infinity
+let pendingCapture = false
 const listeners = new Set<Listener>()
 
 function notify() {
@@ -24,6 +29,10 @@ export function isViewfinderOpen() {
   return viewfinderOpen
 }
 
+export function isGalleryOpen() {
+  return galleryOpen
+}
+
 // Nombre de photos prises depuis le lancement : sert de "signal" aux
 // composants qui doivent réagir à chaque nouveau flash (l'écran blanc).
 export function getShotCount() {
@@ -37,7 +46,7 @@ export function getLastShotTime() {
 }
 
 export function openViewfinder() {
-  if (viewfinderOpen) return
+  if (viewfinderOpen || galleryOpen) return
   viewfinderOpen = true
   notify()
 }
@@ -48,6 +57,24 @@ export function closeViewfinder() {
   notify()
 }
 
+export function openGallery() {
+  if (galleryOpen) return
+  viewfinderOpen = false
+  galleryOpen = true
+  notify()
+}
+
+export function closeGallery() {
+  if (!galleryOpen) return
+  galleryOpen = false
+  notify()
+}
+
+export function toggleGallery() {
+  if (galleryOpen) closeGallery()
+  else openGallery()
+}
+
 export function takePhoto() {
   if (!viewfinderOpen) return
   const now = performance.now()
@@ -55,12 +82,24 @@ export function takePhoto() {
 
   lastShotTime = now
   shotCount += 1
+  pendingCapture = true
   playCameraShutter()
   notify()
 }
 
+// Lue par PhotoCapture après chaque rendu : la capture ne peut pas se faire
+// ici (on n'a pas accès au canvas, et l'image n'existe qu'au moment du
+// rendu), on la demande donc et PhotoCapture l'exécute à la frame suivante.
+// Retourne true une seule fois par photo.
+export function consumePendingCapture() {
+  const pending = pendingCapture
+  pendingCapture = false
+  return pending
+}
+
 // Même touche/bouton pour ouvrir le viseur puis déclencher la photo.
 export function pressCamera() {
+  if (galleryOpen) return
   if (viewfinderOpen) takePhoto()
   else openViewfinder()
 }

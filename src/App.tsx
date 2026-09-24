@@ -3,7 +3,9 @@ import { Canvas } from '@react-three/fiber'
 import { Scene } from './scene/Scene'
 import { PlayerController } from './player/PlayerController'
 import { CameraFlash } from './photo/CameraFlash'
+import { PhotoCapture } from './photo/PhotoCapture'
 import { Viewfinder } from './photo/Viewfinder'
+import { Gallery } from './photo/Gallery'
 import { VirtualJoystick } from './input/VirtualJoystick'
 import { ActionButtons } from './input/ActionButtons'
 import { LookControls } from './input/LookControls'
@@ -27,11 +29,13 @@ function App() {
           <PlayerController />
         </Suspense>
         <CameraFlash />
+        <PhotoCapture />
         <LookControls />
       </Canvas>
       <VirtualJoystick />
       <ActionButtons />
       <Viewfinder />
+      <Gallery />
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { closeViewfinder, pressCamera } from '../photo/photoState'
+import { closeGallery, closeViewfinder, pressCamera } from '../photo/photoState'
 
 // Contrairement au déplacement (event.code, position physique), on teste ici
 // event.key : la lettre imprimée sur la touche. Le "A" d'un clavier AZERTY
@@ -15,6 +15,7 @@ export function useKeyboardPhoto() {
         pressCamera()
       } else if (e.key === 'Escape') {
         closeViewfinder()
+        closeGallery()
       }
     }
 

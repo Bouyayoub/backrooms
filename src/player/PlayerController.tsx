@@ -8,7 +8,7 @@ import { consumeJumpRequest, isCrouching } from '../input/actionInput'
 import { playFootstep, playLanding } from '../audio/soundManager'
 import { resolveCollisions, clampHeadHeight } from '../scene/colliders'
 import { playerPosition, setPlayerGrounded, setEyeHeight, setCameraBlend } from './playerState'
-import { isViewfinderOpen } from '../photo/photoState'
+import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { CharacterModel } from './CharacterModel'
 import { ROOM_WIDTH, ROOM_DEPTH, ROOM_HEIGHT } from '../scene/dimensions'
 
@@ -75,7 +75,9 @@ export function PlayerController() {
     }
     setCameraBlend(blend)
 
-    if (viewfinder) {
+    // La galerie couvre l'écran : le joueur doit rester en place derrière
+    const immobile = viewfinder || isGalleryOpen()
+    if (immobile) {
       movement.x = 0
       movement.z = 0
     } else {
@@ -134,7 +136,7 @@ export function PlayerController() {
 
     // Le saut n'est déclenché que si le joueur est au sol (jumpOffset à 0)
     const jumpPressed = consumeJumpRequest()
-    if (jumpPressed && !viewfinder && jumpOffset.current === 0) {
+    if (jumpPressed && !immobile && jumpOffset.current === 0) {
       verticalVelocity.current = JUMP_VELOCITY
     }
 
