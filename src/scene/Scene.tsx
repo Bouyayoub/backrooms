@@ -5,6 +5,7 @@ import { DividerWall } from '../gameplay/DividerWall'
 import { Door } from '../gameplay/Door'
 import { PressurePlate } from '../gameplay/PressurePlate'
 import { ObjectiveBoard } from '../gameplay/ObjectiveBoard'
+import { TeddyBear } from '../gameplay/TeddyBear'
 
 export function Scene() {
   return (
@@ -19,6 +20,7 @@ export function Scene() {
       <Door />
       <PressurePlate />
       <ObjectiveBoard />
+      <TeddyBear />
     </>
   )
 }

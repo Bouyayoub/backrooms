@@ -1,3 +1,5 @@
+import type { DetectedItem } from './objectDetection'
+
 // Photos prises pendant la session, gardées en mémoire uniquement (rien
 // n'est sauvegardé d'une partie à l'autre).
 export type Photo = {
@@ -6,6 +8,9 @@ export type Photo = {
   width: number
   height: number
   takenAt: number
+  // Les objectifs présents dans la photo. Volontairement invisible pour le
+  // joueur : il ne doit pas savoir si une photo comptera avant de la déposer.
+  detected: DetectedItem[]
 }
 
 type Listener = () => void
@@ -30,7 +35,7 @@ export function getPhotos() {
   return photos
 }
 
-export function addPhoto(data: Pick<Photo, 'url' | 'width' | 'height'>) {
+export function addPhoto(data: Pick<Photo, 'url' | 'width' | 'height' | 'detected'>) {
   photos = [...photos, { ...data, id: nextId++, takenAt: Date.now() }]
   notify()
 }
