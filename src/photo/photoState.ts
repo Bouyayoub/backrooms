@@ -1,4 +1,6 @@
 import { playCameraShutter } from '../audio/soundManager'
+import { getPhotos } from './photoStore'
+import { MAX_PHOTOS } from './photoConfig'
 
 type Listener = () => void
 
@@ -12,6 +14,7 @@ const COOLDOWN_MS = 1200
 let viewfinderOpen = false
 let galleryOpen = false
 let shotCount = 0
+let fullWarningCount = 0
 let lastShotTime = -Infinity
 let pendingCapture = false
 const listeners = new Set<Listener>()
@@ -37,6 +40,12 @@ export function isGalleryOpen() {
 // composants qui doivent réagir à chaque nouveau flash (l'écran blanc).
 export function getShotCount() {
   return shotCount
+}
+
+// Nombre de fois où le joueur a tenté une photo appareil plein : sert de
+// signal pour afficher le message "Appareil plein".
+export function getFullWarningCount() {
+  return fullWarningCount
 }
 
 // Horaire (performance.now) de la dernière photo : lu chaque frame par la
@@ -77,6 +86,14 @@ export function toggleGallery() {
 
 export function takePhoto() {
   if (!viewfinderOpen) return
+
+  // Appareil plein : ni flash, ni son, ni photo (le monstre n'entend rien)
+  if (getPhotos().length >= MAX_PHOTOS) {
+    fullWarningCount += 1
+    notify()
+    return
+  }
+
   const now = performance.now()
   if (now - lastShotTime < COOLDOWN_MS) return
 

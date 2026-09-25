@@ -40,9 +40,20 @@ export function addPhoto(data: Pick<Photo, 'url' | 'width' | 'height' | 'detecte
   notify()
 }
 
-// À appeler quand le joueur se fait attraper, ou quand il dépose ses photos
-// sur le tableau : vide l'appareil. Les URL "blob:" occupent de la mémoire
-// tant qu'elles ne sont pas révoquées, d'où le revokeObjectURL.
+// Vide l'appareil et rend les photos à l'appelant, SANS libérer leur mémoire :
+// c'est lui qui en devient responsable. Sert au dépôt sur le tableau, où
+// certaines photos doivent rester en mémoire (celles affichées sur le
+// tableau) et d'autres être détruites.
+export function takeAllPhotos() {
+  const taken = photos
+  photos = []
+  notify()
+  return taken
+}
+
+// À appeler quand le joueur se fait attraper : perd toutes les photos. Les
+// URL "blob:" occupent de la mémoire tant qu'elles ne sont pas révoquées,
+// d'où le revokeObjectURL.
 export function clearPhotos() {
   photos.forEach((photo) => URL.revokeObjectURL(photo.url))
   photos = []

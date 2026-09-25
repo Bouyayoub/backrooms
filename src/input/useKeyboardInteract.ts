@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { interact } from '../interaction/interactionState'
 import { closeBoard } from '../board/boardState'
+import { closeDepositResult, getDepositResult } from '../board/deposit'
 
 export function useKeyboardInteract() {
   useEffect(() => {
@@ -10,7 +11,9 @@ export function useKeyboardInteract() {
       if (e.key.toLowerCase() === 'e') {
         interact()
       } else if (e.key === 'Escape') {
-        closeBoard()
+        // L'écran de résultat est au-dessus du tableau : on le ferme d'abord
+        if (getDepositResult()) closeDepositResult()
+        else closeBoard()
       }
     }
 

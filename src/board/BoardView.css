@@ -135,3 +135,25 @@
   font-size: 12px;
   opacity: 0.55;
 }
+
+.board-footer {
+  padding-top: 12px;
+  border-top: 1px solid rgba(232, 223, 168, 0.25);
+}
+
+.board-deposit {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #e8dfa8;
+  background: #e8dfa8;
+  color: #1a1607;
+  font: 14px ui-monospace, Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.board-deposit:disabled {
+  border-color: rgba(232, 223, 168, 0.25);
+  background: transparent;
+  color: rgba(232, 223, 168, 0.4);
+}

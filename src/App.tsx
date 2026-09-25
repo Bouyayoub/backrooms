@@ -9,6 +9,7 @@ import { Gallery } from './photo/Gallery'
 import { InteractionSystem } from './interaction/InteractionSystem'
 import { InteractionPrompt } from './interaction/InteractionPrompt'
 import { BoardView } from './board/BoardView'
+import { DepositResult } from './board/DepositResult'
 import './board/objectivesDebug'
 import { VirtualJoystick } from './input/VirtualJoystick'
 import { ActionButtons } from './input/ActionButtons'
@@ -44,6 +45,7 @@ function App() {
       <Viewfinder />
       <Gallery />
       <BoardView />
+      <DepositResult />
       <InteractionPrompt />
     </>
   )

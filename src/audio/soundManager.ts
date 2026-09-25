@@ -11,14 +11,14 @@ const landingAudio = new Audio('/audio/landing.wav')
 landingAudio.volume = 0.2
 
 const doorOpenAudio = new Audio('/audio/door_open.wav')
-doorOpenAudio.volume = 0.7
+doorOpenAudio.volume = 0.6
 
 const cameraShutterAudio = new Audio('/audio/camera_shutter.wav')
-cameraShutterAudio.volume = 0.8
+cameraShutterAudio.volume = 0.6
 
 const ambientAudio = new Audio('/audio/light-crackle.wav')
 ambientAudio.loop = true
-ambientAudio.volume = 0.8
+ambientAudio.volume = 0.95
 let ambientStarted = false
 
 // Alterne les 3 sons de pas les uns après les autres (pas aléatoire), pour

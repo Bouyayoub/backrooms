@@ -88,6 +88,42 @@
   letter-spacing: 0.05em;
 }
 
+/* Compteur de photos : identique que la photo compte ou non, il ne révèle rien */
+.viewfinder-count {
+  position: absolute;
+  font: 12px ui-monospace, Consolas, monospace;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.05em;
+}
+
+.viewfinder-count--full {
+  color: #ff8a6b;
+}
+
+.viewfinder-full {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  background: rgba(10, 8, 3, 0.7);
+  border: 1px solid rgba(255, 138, 107, 0.6);
+  color: #ff8a6b;
+  font: 13px ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+  animation: viewfinder-full-fade 2s ease-out forwards;
+}
+
+@keyframes viewfinder-full-fade {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Sur écran tactile il n'y a pas de clavier : le rappel des touches est inutile */
 @media (pointer: coarse) {
   .viewfinder-hint {

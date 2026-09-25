@@ -1,0 +1,134 @@
+/* Au-dessus de la vue du tableau (z-index 30) et de la galerie */
+.deposit-result {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px 16px;
+  background: rgba(10, 8, 3, 0.97);
+  color: #e8dfa8;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.deposit-header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(232, 223, 168, 0.25);
+}
+
+.deposit-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.deposit-list {
+  flex: 1;
+  margin: 0;
+  padding: 16px 0 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.deposit-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border: 1px solid rgba(232, 223, 168, 0.3);
+  background: rgba(232, 223, 168, 0.04);
+  animation: deposit-card-in 0.3s ease-out;
+}
+
+@keyframes deposit-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.deposit-card img {
+  flex: none;
+  width: 150px;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  display: block;
+}
+
+/* Le verdict n'apparaît qu'un instant après la photo, comme un développement */
+.deposit-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  opacity: 0;
+  animation: deposit-verdict-in 0.3s ease-out 0.5s forwards;
+}
+
+@keyframes deposit-verdict-in {
+  to {
+    opacity: 1;
+  }
+}
+
+.deposit-verdict-label {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.deposit-verdict--ok .deposit-verdict-label {
+  opacity: 1;
+  color: #b9e87a;
+}
+
+.deposit-verdict-detail {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+/* Une photo détruite se grise une fois le verdict tombé */
+.deposit-card--rejected img {
+  animation: deposit-destroy 0.5s ease 0.9s forwards;
+}
+
+@keyframes deposit-destroy {
+  to {
+    filter: grayscale(1) brightness(0.5);
+    opacity: 0.5;
+  }
+}
+
+.deposit-footer {
+  padding-top: 12px;
+  border-top: 1px solid rgba(232, 223, 168, 0.25);
+}
+
+.deposit-summary {
+  margin: 0 0 10px;
+  font-size: 13px;
+  text-align: center;
+  opacity: 0.8;
+}
+
+.deposit-button {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid rgba(232, 223, 168, 0.5);
+  background: transparent;
+  color: inherit;
+  font: 14px ui-monospace, Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

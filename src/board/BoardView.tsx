@@ -1,7 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { closeBoard, isBoardOpen, subscribeBoard } from './boardState'
-import { getProgress, subscribeProgress, type ObjectiveProgress } from './objectiveProgress'
+import {
+  getFoundCount,
+  getProgress,
+  subscribeProgress,
+  type ObjectiveProgress,
+} from './objectiveProgress'
 import { OBJECTIVES, type ObjectiveDefinition } from './objectives'
+import { depositPhotos } from './deposit'
+import { getPhotos, subscribePhotos } from '../photo/photoStore'
 import './BoardView.css'
 
 // L'emplacement à gauche de chaque objectif : "?" tant que rien n'a été
@@ -13,7 +20,7 @@ function ObjectiveSlot({
   objective: ObjectiveDefinition
   progress: ObjectiveProgress | undefined
 }) {
-  const found = progress?.found ?? 0
+  const found = getFoundCount(progress)
   const complete = found >= objective.required
 
   if (complete && progress?.photoUrl) {
@@ -32,7 +39,10 @@ function ObjectiveSlot({
 
 function BoardScreen() {
   const progress = useSyncExternalStore(subscribeProgress, getProgress)
-  const completedCount = OBJECTIVES.filter((o) => (progress[o.id]?.found ?? 0) >= o.required).length
+  const photoCount = useSyncExternalStore(subscribePhotos, () => getPhotos().length)
+  const completedCount = OBJECTIVES.filter(
+    (o) => getFoundCount(progress[o.id]) >= o.required,
+  ).length
 
   return (
     <div className="board-view">
@@ -49,7 +59,7 @@ function BoardScreen() {
       <ul className="board-list">
         {OBJECTIVES.map((objective) => {
           const objectiveProgress = progress[objective.id]
-          const complete = (objectiveProgress?.found ?? 0) >= objective.required
+          const complete = getFoundCount(objectiveProgress) >= objective.required
           return (
             <li key={objective.id} className={`board-row${complete ? ' board-row--complete' : ''}`}>
               <div className="board-slot">
@@ -63,6 +73,17 @@ function BoardScreen() {
           )
         })}
       </ul>
+
+      <footer className="board-footer">
+        <button
+          type="button"
+          className="board-deposit"
+          disabled={photoCount === 0}
+          onClick={depositPhotos}
+        >
+          {photoCount === 0 ? 'Aucune photo à déposer' : `Déposer mes photos (${photoCount})`}
+        </button>
+      </footer>
     </div>
   )
 }

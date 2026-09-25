@@ -1,16 +1,20 @@
 import { useSyncExternalStore } from 'react'
 import {
   closeViewfinder,
+  getFullWarningCount,
   getShotCount,
   isViewfinderOpen,
   subscribePhoto,
 } from './photoState'
-import { FRAME_INSET } from './photoConfig'
+import { getPhotos, subscribePhotos } from './photoStore'
+import { FRAME_INSET, MAX_PHOTOS } from './photoConfig'
 import './Viewfinder.css'
 
 export function Viewfinder() {
   const open = useSyncExternalStore(subscribePhoto, isViewfinderOpen)
   const shotCount = useSyncExternalStore(subscribePhoto, getShotCount)
+  const fullWarningCount = useSyncExternalStore(subscribePhoto, getFullWarningCount)
+  const photoCount = useSyncExternalStore(subscribePhotos, () => getPhotos().length)
 
   return (
     <>
@@ -22,6 +26,12 @@ export function Viewfinder() {
           <span className="viewfinder-corner viewfinder-corner--br" />
         </div>
         <div className="viewfinder-reticle" />
+        <div
+          className={`viewfinder-count${photoCount >= MAX_PHOTOS ? ' viewfinder-count--full' : ''}`}
+          style={{ top: `calc(${FRAME_INSET.y}% - 26px)`, left: `${FRAME_INSET.x}%` }}
+        >
+          {photoCount} / {MAX_PHOTOS}
+        </div>
         <div className="viewfinder-hint" style={{ bottom: `calc(${FRAME_INSET.y}% - 28px)` }}>
           A : photo &nbsp;·&nbsp; Échap : fermer
         </div>
@@ -33,6 +43,13 @@ export function Viewfinder() {
         >
           ×
         </button>
+
+        {/* Même principe que le flash : la clé relance l'animation à chaque tentative */}
+        {fullWarningCount > 0 && (
+          <div key={fullWarningCount} className="viewfinder-full">
+            Appareil plein : dépose tes photos au tableau
+          </div>
+        )}
       </div>
 
       {/* La clé change à chaque photo : React recrée l'élément, ce qui

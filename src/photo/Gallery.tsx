@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { closeGallery, isGalleryOpen, subscribePhoto } from './photoState'
 import { getPhotos, subscribePhotos } from './photoStore'
+import { MAX_PHOTOS } from './photoConfig'
 import './Gallery.css'
 
 function GalleryScreen() {
@@ -15,7 +16,7 @@ function GalleryScreen() {
       <header className="gallery-header">
         <h2 className="gallery-title">Appareil photo</h2>
         <span className="gallery-count">
-          {photos.length} photo{photos.length > 1 ? 's' : ''}
+          {photos.length} / {MAX_PHOTOS} photos
         </span>
         <button type="button" className="gallery-close" aria-label="Fermer la galerie" onClick={closeGallery}>
           ×

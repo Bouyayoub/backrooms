@@ -1,9 +1,11 @@
 import { OBJECTIVES } from './objectives'
 
-// Progression du joueur sur chaque objectif : combien d'exemplaires ont été
-// déposés sur le tableau, et la photo qui illustre l'objectif.
+// Progression du joueur sur chaque objectif : les exemplaires déjà validés
+// sur le tableau, et la photo qui illustre l'objectif. On garde les
+// identifiants d'exemplaires (et pas un simple compteur) pour qu'un même
+// panneau stop photographié trois fois ne compte que pour un.
 export type ObjectiveProgress = {
-  found: number
+  instanceIds: string[]
   photoUrl: string | null
 }
 
@@ -27,24 +29,37 @@ export function getProgress() {
   return progress
 }
 
-// Enregistre un exemplaire trouvé. Le compteur est plafonné à la quantité
-// demandée. La photo affichée est celle du premier exemplaire déposé.
-export function recordFound(objectiveId: string, photoUrl: string | null) {
-  const objective = OBJECTIVES.find((o) => o.id === objectiveId)
-  if (!objective) return
+export function getFoundCount(objectiveProgress: ObjectiveProgress | undefined) {
+  return objectiveProgress?.instanceIds.length ?? 0
+}
 
-  const current = progress[objectiveId] ?? { found: 0, photoUrl: null }
+// Valide un exemplaire. Retourne false s'il est déjà validé, ou si
+// l'objectif est déjà complet (rien n'est alors ajouté). La photo affichée
+// pour l'objectif est celle du premier exemplaire validé.
+export function recordFound(objectiveId: string, instanceId: string, photoUrl: string | null) {
+  const objective = OBJECTIVES.find((o) => o.id === objectiveId)
+  if (!objective) return false
+
+  const current = progress[objectiveId] ?? { instanceIds: [], photoUrl: null }
+  if (current.instanceIds.includes(instanceId) || current.instanceIds.length >= objective.required) {
+    return false
+  }
+
   progress = {
     ...progress,
     [objectiveId]: {
-      found: Math.min(objective.required, current.found + 1),
+      instanceIds: [...current.instanceIds, instanceId],
       photoUrl: current.photoUrl ?? photoUrl,
     },
   }
   notify()
+  return true
 }
 
 export function resetProgress() {
+  Object.values(progress).forEach((entry) => {
+    if (entry.photoUrl) URL.revokeObjectURL(entry.photoUrl)
+  })
   progress = {}
   notify()
 }
