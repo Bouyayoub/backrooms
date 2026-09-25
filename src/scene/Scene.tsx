@@ -4,6 +4,7 @@ import { FULLY_LIT_SINGLE_FLICKER } from './ceilingPresets'
 import { DividerWall } from '../gameplay/DividerWall'
 import { Door } from '../gameplay/Door'
 import { PressurePlate } from '../gameplay/PressurePlate'
+import { ObjectiveBoard } from '../gameplay/ObjectiveBoard'
 
 export function Scene() {
   return (
@@ -17,6 +18,7 @@ export function Scene() {
       <DividerWall />
       <Door />
       <PressurePlate />
+      <ObjectiveBoard />
     </>
   )
 }

@@ -6,12 +6,17 @@ import { CameraFlash } from './photo/CameraFlash'
 import { PhotoCapture } from './photo/PhotoCapture'
 import { Viewfinder } from './photo/Viewfinder'
 import { Gallery } from './photo/Gallery'
+import { InteractionSystem } from './interaction/InteractionSystem'
+import { InteractionPrompt } from './interaction/InteractionPrompt'
+import { BoardView } from './board/BoardView'
+import './board/objectivesDebug'
 import { VirtualJoystick } from './input/VirtualJoystick'
 import { ActionButtons } from './input/ActionButtons'
 import { LookControls } from './input/LookControls'
 import { useKeyboardMovement } from './input/useKeyboardMovement'
 import { useKeyboardActions } from './input/useKeyboardActions'
 import { useKeyboardPhoto } from './input/useKeyboardPhoto'
+import { useKeyboardInteract } from './input/useKeyboardInteract'
 import { useAmbientSound } from './audio/useAmbientSound'
 import './App.css'
 
@@ -19,6 +24,7 @@ function App() {
   useKeyboardMovement()
   useKeyboardActions()
   useKeyboardPhoto()
+  useKeyboardInteract()
   useAmbientSound()
 
   return (
@@ -30,12 +36,15 @@ function App() {
         </Suspense>
         <CameraFlash />
         <PhotoCapture />
+        <InteractionSystem />
         <LookControls />
       </Canvas>
       <VirtualJoystick />
       <ActionButtons />
       <Viewfinder />
       <Gallery />
+      <BoardView />
+      <InteractionPrompt />
     </>
   )
 }

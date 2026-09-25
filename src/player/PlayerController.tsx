@@ -9,6 +9,7 @@ import { playFootstep, playLanding } from '../audio/soundManager'
 import { resolveCollisions, clampHeadHeight } from '../scene/colliders'
 import { playerPosition, setPlayerGrounded, setEyeHeight, setCameraBlend } from './playerState'
 import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
+import { isBoardOpen } from '../board/boardState'
 import { CharacterModel } from './CharacterModel'
 import { ROOM_WIDTH, ROOM_DEPTH, ROOM_HEIGHT } from '../scene/dimensions'
 
@@ -75,8 +76,9 @@ export function PlayerController() {
     }
     setCameraBlend(blend)
 
-    // La galerie couvre l'écran : le joueur doit rester en place derrière
-    const immobile = viewfinder || isGalleryOpen()
+    // La galerie et le tableau couvrent l'écran : le joueur doit rester en
+    // place derrière
+    const immobile = viewfinder || isGalleryOpen() || isBoardOpen()
     if (immobile) {
       movement.x = 0
       movement.z = 0

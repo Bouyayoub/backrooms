@@ -38,6 +38,11 @@
   border-color: rgba(255, 255, 255, 0.55);
 }
 
+/* Bouton d'interaction quand aucun objet n'est à portée */
+.action-button--disabled {
+  opacity: 0.35;
+}
+
 /* Pastille du nombre de photos, sur le bouton galerie */
 .action-badge {
   position: absolute;

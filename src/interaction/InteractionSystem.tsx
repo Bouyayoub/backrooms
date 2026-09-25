@@ -1,0 +1,55 @@
+import { useFrame } from '@react-three/fiber'
+import { getLookState } from '../input/lookInput'
+import { playerPosition } from '../player/playerState'
+import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
+import { isBoardOpen } from '../board/boardState'
+import {
+  forEachInteractable,
+  setFocusedInteractable,
+  type Interactable,
+} from './interactionState'
+
+// Demi-angle du cône de vision : l'objet doit être à moins de 40° de la
+// direction dans laquelle le joueur est tourné.
+const COS_VIEW_HALF_ANGLE = Math.cos((40 * Math.PI) / 180)
+
+// Détermine chaque frame quel objet est "visé" : à portée ET devant le joueur.
+// Rend null, c'est un composant purement logique (il vit dans le Canvas pour
+// accéder à useFrame).
+export function InteractionSystem() {
+  useFrame(() => {
+    // Viseur, galerie ou tableau ouverts : on ne peut pas interagir avec le décor
+    if (isViewfinderOpen() || isGalleryOpen() || isBoardOpen()) {
+      setFocusedInteractable(null)
+      return
+    }
+
+    // Direction dans laquelle le joueur est tourné (l'avant est -Z à yaw = 0)
+    const { yaw } = getLookState()
+    const forwardX = -Math.sin(yaw)
+    const forwardZ = -Math.cos(yaw)
+
+    let best: Interactable | null = null
+    let bestDistance = Infinity
+
+    forEachInteractable((interactable) => {
+      const dx = interactable.x - playerPosition.x
+      const dz = interactable.z - playerPosition.z
+      const distance = Math.hypot(dx, dz)
+      if (distance > interactable.maxDistance || distance >= bestDistance) return
+
+      // Produit scalaire des deux directions normalisées = cosinus de l'angle
+      if (distance > 0.001) {
+        const alignment = (dx * forwardX + dz * forwardZ) / distance
+        if (alignment < COS_VIEW_HALF_ANGLE) return
+      }
+
+      best = interactable
+      bestDistance = distance
+    })
+
+    setFocusedInteractable(best)
+  })
+
+  return null
+}

@@ -8,7 +8,20 @@ import {
   toggleGallery,
 } from '../photo/photoState'
 import { getPhotos, subscribePhotos } from '../photo/photoStore'
+import {
+  getFocusedInteractable,
+  interact,
+  subscribeInteraction,
+} from '../interaction/interactionState'
 import './ActionButtons.css'
+
+function InteractIcon() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M5 3l14 8-6 2-2 6z" />
+    </svg>
+  )
+}
 
 function CameraIcon() {
   return (
@@ -35,6 +48,16 @@ export function ActionButtons() {
   const viewfinderOpen = useSyncExternalStore(subscribePhoto, isViewfinderOpen)
   const galleryOpen = useSyncExternalStore(subscribePhoto, isGalleryOpen)
   const photoCount = useSyncExternalStore(subscribePhotos, () => getPhotos().length)
+  // Le bouton d'interaction est estompé tant qu'aucun objet n'est visé
+  const canInteract = useSyncExternalStore(
+    subscribeInteraction,
+    () => getFocusedInteractable() !== null,
+  )
+
+  const handleInteractDown = (e: PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    interact()
+  }
 
   const handleCameraDown = (e: PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -74,6 +97,12 @@ export function ActionButtons() {
         ▲
       </div>
       <div className="action-row">
+        <div
+          className={`action-button${canInteract ? '' : ' action-button--disabled'}`}
+          onPointerDown={handleInteractDown}
+        >
+          <InteractIcon />
+        </div>
         <div
           className={`action-button${galleryOpen ? ' action-button--active' : ''}`}
           onPointerDown={handleGalleryDown}
