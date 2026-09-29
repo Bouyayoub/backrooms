@@ -13,6 +13,10 @@ import {
   initAnimation,
   applyAnimation,
 } from '../player/characterModelShared'
+import { PLAYER_RADIUS } from '../player/PlayerController'
+import { setCollider, removeCollider } from '../scene/colliders'
+
+const COLLIDER_ID = 'remote-player'
 
 const POSITION_SMOOTH_SPEED = 12
 const ROTATION_SMOOTH_SPEED = 12
@@ -57,6 +61,8 @@ export function RemotePlayer() {
     group.visible = visible
     if (!visible || !remote) {
       wasVisible.current = false
+      // Pas d'obstacle fantôme à l'endroit où l'autre joueur se trouvait
+      removeCollider(COLLIDER_ID)
       return
     }
 
@@ -78,7 +84,20 @@ export function RemotePlayer() {
     wasVisible.current = true
 
     applyAnimation(actions, remote.animation, currentAnimation)
+
+    // Obstacle solide pour le joueur local, mis à jour à sa position réelle
+    // chaque frame (pas la position lissée du modèle : moins de décalage
+    // entre ce qu'on voit et ce contre quoi on bute).
+    setCollider(COLLIDER_ID, {
+      minX: remote.x - PLAYER_RADIUS,
+      maxX: remote.x + PLAYER_RADIUS,
+      minZ: remote.z - PLAYER_RADIUS,
+      maxZ: remote.z + PLAYER_RADIUS,
+    })
   })
+
+  // Le collider ne doit pas survivre à un démontage (changement de scène...)
+  useEffect(() => () => removeCollider(COLLIDER_ID), [])
 
   return (
     <group ref={groupRef} visible={false}>

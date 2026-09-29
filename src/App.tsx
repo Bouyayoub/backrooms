@@ -12,7 +12,7 @@ import { BoardView } from './board/BoardView'
 import { DepositResult } from './board/DepositResult'
 import './board/objectivesDebug'
 import { PhoneMenu } from './network/PhoneMenu'
-import { NetworkSync } from './network/NetworkSync'
+import { useNetworkSync } from './network/useNetworkSync'
 import { VirtualJoystick } from './input/VirtualJoystick'
 import { ActionButtons } from './input/ActionButtons'
 import { LookControls } from './input/LookControls'
@@ -29,6 +29,7 @@ function App() {
   useKeyboardPhoto()
   useKeyboardInteract()
   useAmbientSound()
+  useNetworkSync()
 
   return (
     <>
@@ -40,7 +41,6 @@ function App() {
         <CameraFlash />
         <PhotoCapture />
         <InteractionSystem />
-        <NetworkSync />
         <LookControls />
       </Canvas>
       <VirtualJoystick />
