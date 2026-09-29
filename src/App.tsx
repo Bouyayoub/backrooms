@@ -11,6 +11,7 @@ import { InteractionPrompt } from './interaction/InteractionPrompt'
 import { BoardView } from './board/BoardView'
 import { DepositResult } from './board/DepositResult'
 import './board/objectivesDebug'
+import { PhoneMenu } from './network/PhoneMenu'
 import { VirtualJoystick } from './input/VirtualJoystick'
 import { ActionButtons } from './input/ActionButtons'
 import { LookControls } from './input/LookControls'
@@ -46,6 +47,7 @@ function App() {
       <Gallery />
       <BoardView />
       <DepositResult />
+      <PhoneMenu />
       <InteractionPrompt />
     </>
   )

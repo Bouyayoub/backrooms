@@ -10,6 +10,7 @@ import { resolveCollisions, clampHeadHeight } from '../scene/colliders'
 import { playerPosition, setPlayerGrounded, setEyeHeight, setCameraBlend } from './playerState'
 import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
+import { isPhoneMenuOpen } from '../network/phoneState'
 import { CharacterModel } from './CharacterModel'
 import { ROOM_WIDTH, ROOM_DEPTH, ROOM_HEIGHT } from '../scene/dimensions'
 
@@ -76,9 +77,9 @@ export function PlayerController() {
     }
     setCameraBlend(blend)
 
-    // La galerie et le tableau couvrent l'écran : le joueur doit rester en
-    // place derrière
-    const immobile = viewfinder || isGalleryOpen() || isBoardOpen()
+    // La galerie, le tableau et le téléphone couvrent l'écran : le joueur
+    // doit rester en place derrière
+    const immobile = viewfinder || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen()
     if (immobile) {
       movement.x = 0
       movement.z = 0

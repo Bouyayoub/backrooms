@@ -1,0 +1,131 @@
+.phone-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px 16px;
+  background: rgba(10, 8, 3, 0.95);
+  color: #e8dfa8;
+  font-family: ui-monospace, Consolas, monospace;
+  animation: phone-menu-in 0.15s ease-out;
+}
+
+@keyframes phone-menu-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.phone-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(232, 223, 168, 0.25);
+}
+
+.phone-title {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.phone-close {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 223, 168, 0.4);
+  background: transparent;
+  color: inherit;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.phone-choices,
+.phone-join,
+.phone-status {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 14px;
+  max-width: 320px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.phone-button {
+  padding: 16px;
+  border: 1px solid #e8dfa8;
+  background: #e8dfa8;
+  color: #1a1607;
+  font: 14px ui-monospace, Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.phone-button--secondary {
+  background: transparent;
+  color: #e8dfa8;
+}
+
+.phone-button:disabled {
+  border-color: rgba(232, 223, 168, 0.25);
+  background: transparent;
+  color: rgba(232, 223, 168, 0.4);
+}
+
+.phone-input {
+  padding: 14px;
+  border: 1px solid rgba(232, 223, 168, 0.5);
+  background: rgba(232, 223, 168, 0.06);
+  color: #e8dfa8;
+  font: 15px ui-monospace, Consolas, monospace;
+  letter-spacing: 0.15em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.phone-input::placeholder {
+  letter-spacing: normal;
+  text-transform: none;
+  opacity: 0.5;
+}
+
+.phone-status {
+  text-align: center;
+}
+
+.phone-code {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.phone-code strong {
+  font-size: 26px;
+  letter-spacing: 0.2em;
+}
+
+.phone-message {
+  margin: 0 0 18px;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.phone-message--ok {
+  color: #b9e87a;
+  opacity: 1;
+}
+
+.phone-message--error {
+  color: #ff8a6b;
+  opacity: 1;
+}
