@@ -7,6 +7,7 @@ import { PressurePlate } from '../gameplay/PressurePlate'
 import { ObjectiveBoard } from '../gameplay/ObjectiveBoard'
 import { TeddyBear } from '../gameplay/TeddyBear'
 import { TelephoneBooth } from '../gameplay/TelephoneBooth'
+import { RemotePlayer } from '../network/RemotePlayer'
 
 export function Scene() {
   return (
@@ -23,6 +24,7 @@ export function Scene() {
       <ObjectiveBoard />
       <TeddyBear />
       <TelephoneBooth />
+      <RemotePlayer />
     </>
   )
 }

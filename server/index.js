@@ -47,9 +47,15 @@ wss.on('connection', (socket, request) => {
   broadcastPresence(roomCode)
 
   socket.on('message', (data) => {
-    // TEMPORAIRE — vérifie juste que les messages arrivent bien ; sera
-    // remplacé par la vraie logique de synchronisation aux étapes suivantes.
-    console.log(`[${roomCode}] message :`, data.toString())
+    // Le serveur ne connaît rien du jeu : il relaie tel quel à tous les
+    // autres membres de la room, jamais à l'expéditeur. .toString() est
+    // important — sans lui, `data` (un Buffer) partirait en frame binaire,
+    // et le navigateur des autres clients le recevrait en Blob plutôt qu'en
+    // texte, faisant échouer leur JSON.parse silencieusement.
+    const text = data.toString()
+    sockets.forEach((other) => {
+      if (other !== socket && other.readyState === other.OPEN) other.send(text)
+    })
   })
 
   socket.on('close', () => {

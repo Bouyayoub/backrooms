@@ -1,4 +1,5 @@
 import { Vector3 } from 'three'
+import type { AnimationName } from './characterModelShared'
 
 // Position du joueur, mise à jour par PlayerController à chaque frame, lue
 // par tout système qui a besoin de savoir où il se trouve (plaques de
@@ -43,4 +44,17 @@ export function setCameraBlend(value: number) {
 
 export function getCameraBlend() {
   return cameraBlend
+}
+
+// Animation actuellement jouée par le personnage local, calculée par
+// CharacterModel — republiée ici pour que NetworkSync puisse l'envoyer à
+// l'autre joueur sans recalculer la même logique une seconde fois.
+let localAnimationName: AnimationName = 'idle'
+
+export function setLocalAnimationName(value: AnimationName) {
+  localAnimationName = value
+}
+
+export function getLocalAnimationName() {
+  return localAnimationName
 }

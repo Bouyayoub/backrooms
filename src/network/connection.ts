@@ -1,4 +1,5 @@
 import { SERVER_URL } from './networkConfig'
+import { setRemoteState, clearRemoteState, type RemoteState } from './remotePlayerState'
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error'
 export type ConnectionRole = 'host' | 'guest'
@@ -66,6 +67,7 @@ export function connectToRoom(code: string, asRole: ConnectionRole) {
   role = asRole
   presenceCount = 0
   errorMessage = null
+  clearRemoteState()
   notify()
 
   const ws = new WebSocket(`${SERVER_URL}/room/${code}`)
@@ -83,13 +85,16 @@ export function connectToRoom(code: string, asRole: ConnectionRole) {
     } catch {
       return
     }
-    if (
-      typeof data === 'object' &&
-      data !== null &&
-      (data as { type?: unknown }).type === 'presence'
-    ) {
+    if (typeof data !== 'object' || data === null) return
+    const type = (data as { type?: unknown }).type
+
+    if (type === 'presence') {
       presenceCount = (data as { count: number }).count
       notify()
+    } else if (type === 'state') {
+      // Le seul autre joueur possible dans la room est celui d'en face : le
+      // serveur ne relaie jamais un message à son propre expéditeur.
+      setRemoteState(data as RemoteState)
     }
   }
 
@@ -104,6 +109,7 @@ export function connectToRoom(code: string, asRole: ConnectionRole) {
 
   ws.onclose = () => {
     socket = null
+    clearRemoteState()
     if (status !== 'error') {
       status = 'idle'
       roomCode = null
@@ -121,5 +127,14 @@ export function disconnectFromRoom() {
   role = null
   presenceCount = 0
   errorMessage = null
+  clearRemoteState()
   notify()
+}
+
+// Publie l'état du joueur local (voir NetworkSync), silencieusement ignoré
+// si la connexion n'est pas encore ouverte.
+export function sendState(data: RemoteState) {
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({ type: 'state', ...data }))
+  }
 }

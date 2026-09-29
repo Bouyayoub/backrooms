@@ -1,0 +1,88 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { useGLTF, useAnimations } from '@react-three/drei'
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { getConnectionStatus } from './connection'
+import { getRemoteState, getRemoteStateAge } from './remotePlayerState'
+import {
+  MODEL_PATH,
+  MODEL_SCALE,
+  MODEL_ROTATION_Y,
+  type AnimationName,
+  initAnimation,
+  applyAnimation,
+} from '../player/characterModelShared'
+
+const POSITION_SMOOTH_SPEED = 12
+const ROTATION_SMOOTH_SPEED = 12
+// Au-delà de ce délai sans nouvelle donnée reçue, on cache l'avatar plutôt
+// que de le laisser figé (déconnexion, coupure réseau...)
+const STALE_AFTER_MS = 4000
+
+// Amortit un angle en passant par le chemin le plus court (ex: de 179° à
+// -179°, ça ne doit pas faire un tour complet) — THREE.MathUtils.damp seul
+// ne le sait pas, il amortirait vers la valeur brute.
+function dampAngle(current: number, target: number, lambda: number, dt: number) {
+  const twoPi = Math.PI * 2
+  let delta = ((target - current + Math.PI) % twoPi + twoPi) % twoPi - Math.PI
+  return current + delta * (1 - Math.exp(-lambda * dt))
+}
+
+export function RemotePlayer() {
+  const groupRef = useRef<THREE.Group>(null)
+  const { scene, animations } = useGLTF(MODEL_PATH)
+  // CharacterModel (le joueur local) utilise la scène telle quelle — il n'y
+  // en a qu'un. Ici il en faut une deuxième instance indépendante : un
+  // .clone() classique ne duplique pas correctement le squelette d'un
+  // maillage riggé (les deux partageraient les mêmes os), d'où cet utilitaire
+  // dédié de Three.js.
+  const model = useMemo(() => cloneSkinned(scene), [scene])
+  const { actions } = useAnimations(animations, groupRef)
+  const currentAnimation = useRef<AnimationName | null>(null)
+  const wasVisible = useRef(false)
+
+  useEffect(() => {
+    initAnimation(actions, currentAnimation)
+  }, [actions])
+
+  useFrame((_, delta) => {
+    const group = groupRef.current
+    if (!group) return
+
+    const remote = getRemoteState()
+    const visible =
+      getConnectionStatus() === 'connected' && remote !== null && getRemoteStateAge() < STALE_AFTER_MS
+
+    group.visible = visible
+    if (!visible || !remote) {
+      wasVisible.current = false
+      return
+    }
+
+    // Même calcul que CharacterModel pour soi-même : les pieds au sol,
+    // l'écart entre les yeux et le sol donné par eyeHeight.
+    const targetFeetY = remote.y - remote.eyeHeight
+
+    if (!wasVisible.current) {
+      // Vient de réapparaître (première donnée, ou reconnexion) : on se
+      // place directement, pas de glissement depuis une ancienne position.
+      group.position.set(remote.x, targetFeetY, remote.z)
+      group.rotation.y = remote.yaw
+    } else {
+      group.position.x = THREE.MathUtils.damp(group.position.x, remote.x, POSITION_SMOOTH_SPEED, delta)
+      group.position.y = THREE.MathUtils.damp(group.position.y, targetFeetY, POSITION_SMOOTH_SPEED, delta)
+      group.position.z = THREE.MathUtils.damp(group.position.z, remote.z, POSITION_SMOOTH_SPEED, delta)
+      group.rotation.y = dampAngle(group.rotation.y, remote.yaw, ROTATION_SMOOTH_SPEED, delta)
+    }
+    wasVisible.current = true
+
+    applyAnimation(actions, remote.animation, currentAnimation)
+  })
+
+  return (
+    <group ref={groupRef} visible={false}>
+      <primitive object={model} scale={MODEL_SCALE} rotation={[0, MODEL_ROTATION_Y, 0]} />
+    </group>
+  )
+}
