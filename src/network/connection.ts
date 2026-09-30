@@ -1,10 +1,12 @@
 import { SERVER_URL } from './networkConfig'
 import { setRemoteState, clearRemoteState, type RemoteState } from './remotePlayerState'
+import { dispatchSharedEvent, type EventPayload } from './sharedEvents'
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error'
 export type ConnectionRole = 'host' | 'guest'
 
 type Listener = () => void
+type JoinListener = () => void
 
 let socket: WebSocket | null = null
 let status: ConnectionStatus = 'idle'
@@ -13,6 +15,7 @@ let role: ConnectionRole | null = null
 let presenceCount = 0
 let errorMessage: string | null = null
 const listeners = new Set<Listener>()
+const joinListeners = new Set<JoinListener>()
 
 function notify() {
   listeners.forEach((listener) => listener())
@@ -46,6 +49,15 @@ export function getPresenceCount() {
 
 export function getConnectionError() {
   return errorMessage
+}
+
+// Appelé côté hôte quand l'autre joueur vient d'arriver dans la room (voir
+// plus bas) — c'est le signal pour les modules de gameplay (porte, tableau...)
+// de renvoyer l'état actuel en entier, pour qu'un joueur qui rejoint en
+// cours de partie retrouve le monde à jour plutôt que vide.
+export function onPeerJoined(listener: JoinListener) {
+  joinListeners.add(listener)
+  return () => joinListeners.delete(listener)
 }
 
 function detachSocket() {
@@ -89,12 +101,26 @@ export function connectToRoom(code: string, asRole: ConnectionRole) {
     const type = (data as { type?: unknown }).type
 
     if (type === 'presence') {
-      presenceCount = (data as { count: number }).count
+      const nextCount = (data as { count: number }).count
+      // Détecte l'instant précis où l'autre joueur arrive (1 -> 2), pas
+      // simplement "on est déjà à 2" (sinon ça se redéclencherait à chaque
+      // message de présence une fois connecté).
+      const peerJustJoined = presenceCount < 2 && nextCount >= 2
+      presenceCount = nextCount
       notify()
+      // Seul l'hôte renvoie l'état complet : le monde partagé est le sien
+      // (voir la note de conception sur le "renfort"). Si les deux le
+      // faisaient, l'état circulerait deux fois pour rien.
+      if (peerJustJoined && role === 'host') {
+        joinListeners.forEach((listener) => listener())
+      }
     } else if (type === 'state') {
       // Le seul autre joueur possible dans la room est celui d'en face : le
       // serveur ne relaie jamais un message à son propre expéditeur.
       setRemoteState(data as RemoteState)
+    } else if (type === 'event') {
+      const { name, payload } = data as { name: string; payload: EventPayload }
+      dispatchSharedEvent(name, payload)
     }
   }
 
@@ -136,5 +162,14 @@ export function disconnectFromRoom() {
 export function sendState(data: RemoteState) {
   if (socket && socket.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify({ type: 'state', ...data }))
+  }
+}
+
+// Prévient l'autre joueur d'un changement dans le monde partagé (porte
+// ouverte, objectif trouvé...) — voir sharedEvents.ts pour le côté
+// réception.
+export function broadcastEvent(name: string, payload: EventPayload) {
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({ type: 'event', name, payload }))
   }
 }

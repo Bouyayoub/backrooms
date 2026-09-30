@@ -1,20 +1,36 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { playerPosition, isPlayerGrounded } from '../player/playerState'
+import { getRemoteState } from '../network/remotePlayerState'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { openDoor } from './doorState'
 import { PLATE_Z, PLATE_SIZE, PLATE_HEIGHT, PLATE_TRIGGER_RADIUS } from './doorPuzzleConfig'
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
 
+function isNearPlate(x: number, z: number) {
+  const dx = x
+  const dz = z - PLATE_Z
+  return Math.hypot(dx, dz) <= PLATE_TRIGGER_RADIUS
+}
+
 export function PressurePlate() {
   const triggered = useRef(false)
 
   useFrame(() => {
-    if (triggered.current || !isPlayerGrounded()) return
-    const dx = playerPosition.x
-    const dz = playerPosition.z - PLATE_Z
-    if (Math.hypot(dx, dz) <= PLATE_TRIGGER_RADIUS) {
+    if (triggered.current) return
+
+    if (isPlayerGrounded() && isNearPlate(playerPosition.x, playerPosition.z)) {
+      triggered.current = true
+      openDoor()
+      return
+    }
+
+    // L'autre joueur peut aussi la déclencher — on ne connaît pas son état
+    // "au sol" (non envoyé sur le réseau), simple approximation par la
+    // position pour ce cas coopératif.
+    const remote = getRemoteState()
+    if (remote && isNearPlate(remote.x, remote.z)) {
       triggered.current = true
       openDoor()
     }
