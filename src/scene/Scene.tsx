@@ -1,11 +1,8 @@
 import { Room } from './Room'
 import { CeilingGrid } from './CeilingGrid'
 import { FULLY_LIT_SINGLE_FLICKER } from './ceilingPresets'
-import { DividerWall } from '../gameplay/DividerWall'
-import { Door } from '../gameplay/Door'
-import { PressurePlate } from '../gameplay/PressurePlate'
+import { SecretWall } from '../gameplay/SecretWall'
 import { ObjectiveBoard } from '../gameplay/ObjectiveBoard'
-import { TeddyBear } from '../gameplay/TeddyBear'
 import { TelephoneBooth } from '../gameplay/TelephoneBooth'
 import { RemotePlayer } from '../network/RemotePlayer'
 
@@ -18,11 +15,8 @@ export function Scene() {
 
       <Room />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} />
-      <DividerWall />
-      <Door />
-      <PressurePlate />
+      <SecretWall />
       <ObjectiveBoard />
-      <TeddyBear />
       <TelephoneBooth />
       <RemotePlayer />
     </>
