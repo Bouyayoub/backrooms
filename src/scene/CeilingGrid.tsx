@@ -19,7 +19,7 @@ const MIN_EDGE_COLUMN_WIDTH = 0.02
 
 type ColumnDef = { x: number; width: number }
 type PlainTile = { x: number; z: number; width: number; dead: boolean }
-type LightPanel = { x: number; z: number; state: LightPanelState }
+type LightPanel = { x: number; z: number; width: number; state: LightPanelState }
 
 // Construit les colonnes de gauche à droite, en partant du centre (x=0)
 // et en ajoutant des colonnes entières de chaque côté. S'il reste un
@@ -52,29 +52,38 @@ function buildColumns(): { columns: ColumnDef[]; centerColIndex: number } {
 }
 
 function buildLayout(preset: CeilingLightingPreset) {
-  const { columns, centerColIndex } = buildColumns()
+  const { columns } = buildColumns()
 
   const rows = Math.max(1, Math.round(ROOM_DEPTH / CEILING_TILE_SIZE))
   const tileDepth = ROOM_DEPTH / rows
   const ceilingY = ROOM_HEIGHT / 2 - 0.01
-  const lightPhase = Math.floor(preset.lightEveryRows / 2)
 
-  const lightRows: number[] = []
+  // Compte total des lumières pour que preset.getState dispose du bon total
+  let totalLights = 0
   for (let row = 0; row < rows; row++) {
-    if (row % preset.lightEveryRows === lightPhase) lightRows.push(row)
+    if (row % preset.lightEveryRows === 0) {
+      columns.forEach((_, colIndex) => {
+        if (colIndex % preset.lightEveryCols === 0) totalLights++
+      })
+    }
   }
 
   const plainTiles: PlainTile[] = []
   const lightPanels: LightPanel[] = []
+  let lightIndex = 0
 
   for (let row = 0; row < rows; row++) {
     const z = -ROOM_DEPTH / 2 + tileDepth * (row + 0.5)
-    const lightIndex = lightRows.indexOf(row)
+    const isLightRow = row % preset.lightEveryRows === 0
 
     columns.forEach((col, colIndex) => {
-      if (colIndex === centerColIndex && lightIndex !== -1) {
-        const state = preset.getState(lightIndex, lightRows.length)
-        lightPanels.push({ x: col.x, z, state })
+      const isLightCol = colIndex % preset.lightEveryCols === 0
+      const isLight = isLightRow && isLightCol
+
+      if (isLight) {
+        const state = preset.getState(lightIndex, totalLights)
+        lightIndex++
+        lightPanels.push({ x: col.x, z, width: col.width, state })
         if (state === 'off') plainTiles.push({ x: col.x, z, width: col.width, dead: true })
       } else {
         plainTiles.push({ x: col.x, z, width: col.width, dead: false })
@@ -113,11 +122,6 @@ export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER }: CeilingGridPr
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   }, [layout])
 
-  const lightPanelSize: [number, number] = [
-    CEILING_TILE_SIZE - CEILING_TILE_GAP,
-    layout.tileDepth - CEILING_TILE_GAP,
-  ]
-
   return (
     <>
       {/* Géométrie unitaire (1x1) : chaque instance obtient sa propre taille
@@ -136,7 +140,10 @@ export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER }: CeilingGridPr
         <CeilingLightPanel
           key={i}
           position={[panel.x, layout.ceilingY, panel.z]}
-          size={lightPanelSize}
+          size={[
+            Math.max(0, panel.width - CEILING_TILE_GAP),
+            Math.max(0, layout.tileDepth - CEILING_TILE_GAP),
+          ]}
           state={panel.state}
         />
       ))}

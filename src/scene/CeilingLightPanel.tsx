@@ -2,6 +2,8 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { PointLight } from 'three'
 
+import { ROOM_WIDTH, ROOM_DEPTH } from './dimensions'
+
 export type LightPanelState = 'on-steady' | 'on-flicker' | 'off'
 
 type CeilingLightPanelProps = {
@@ -10,7 +12,7 @@ type CeilingLightPanelProps = {
   state: LightPanelState
 }
 
-const BASE_INTENSITY = 6
+const BASE_INTENSITY = 4.5
 
 export function CeilingLightPanel({ position, size, state }: CeilingLightPanelProps) {
   const lightRef = useRef<PointLight>(null)
@@ -23,15 +25,38 @@ export function CeilingLightPanel({ position, size, state }: CeilingLightPanelPr
     lightRef.current.intensity = BASE_INTENSITY * hum * dropout
   })
 
+  // Si la dalle est collée à un mur (latéral ou de face), on décale
+  // la source de lumière vers l'intérieur de la pièce pour éviter de brûler le mur
+  const halfWidth = ROOM_WIDTH / 2
+  const halfDepth = ROOM_DEPTH / 2
+
+  const lightOffsetX =
+    position[0] < -halfWidth + 0.8 ? 0.35 : position[0] > halfWidth - 0.8 ? -0.35 : 0
+
+  let lightOffsetZ = 0
+  if (position[2] < -halfDepth + 0.8) {
+    // Mur extérieur du fond (-Z)
+    lightOffsetZ = 0.35
+  } else if (position[2] > halfDepth - 0.8) {
+    // Mur extérieur arrière (+Z)
+    lightOffsetZ = -0.35
+  } else if (position[2] > -0.8 && position[2] < 0) {
+    // Mur séparateur (côté deuxième salle, Z = 0)
+    lightOffsetZ = -0.35
+  } else if (position[2] >= 0 && position[2] < 0.8) {
+    // Mur séparateur (côté salle spawn, Z = 0)
+    lightOffsetZ = 0.35
+  }
+
   return (
     <group position={position}>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={size} />
         <meshStandardMaterial
-          color={lit ? '#fff7d6' : '#3a3626'}
-          emissive={lit ? '#fff2b0' : '#000000'}
-          emissiveIntensity={lit ? 2 : 0}
-          toneMapped={false}
+          color={lit ? '#ded4af' : '#3a3626'}
+          emissive={lit ? '#c4af6e' : '#000000'}
+          emissiveIntensity={lit ? 1.0 : 0}
+          roughness={0.6}
         />
       </mesh>
       {lit && (
@@ -40,11 +65,11 @@ export function CeilingLightPanel({ position, size, state }: CeilingLightPanelPr
         // les dalles voisines, malgré la proximité.
         <pointLight
           ref={lightRef}
-          position={[0, -0.2, 0]}
-          color="#ffdd88"
+          position={[lightOffsetX, -0.2, lightOffsetZ]}
+          color="#d9b875"
           intensity={BASE_INTENSITY}
-          distance={7}
-          decay={2}
+          distance={7.5}
+          decay={2.0}
         />
       )}
     </group>
