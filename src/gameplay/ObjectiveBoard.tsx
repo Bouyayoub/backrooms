@@ -14,6 +14,7 @@ import {
   BOARD_CENTER_HEIGHT,
   BOARD_INTERACT_DISTANCE,
 } from './objectiveBoardConfig'
+import { tileTexture } from '../scene/textureUtils'
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
 const WALL_X = -ROOM_WIDTH / 2
@@ -32,13 +33,7 @@ export function ObjectiveBoard() {
   const corkMap = useTexture('/textures/board/cork.jpg')
 
   const corkMaterial = useMemo(() => {
-    // Clone : useTexture met la texture d'origine en cache pour toute l'app
-    const texture = corkMap.clone()
-    texture.wrapS = THREE.RepeatWrapping
-    texture.wrapT = THREE.RepeatWrapping
-    texture.repeat.set(innerWidth / CORK_TILE_SIZE, innerHeight / CORK_TILE_SIZE)
-    texture.colorSpace = THREE.SRGBColorSpace
-    texture.needsUpdate = true
+    const texture = tileTexture(corkMap, innerWidth / CORK_TILE_SIZE, innerHeight / CORK_TILE_SIZE)
     return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.95 })
   }, [corkMap])
 

@@ -4,6 +4,7 @@ import { useTexture } from '@react-three/drei'
 import { ROOM_WIDTH, ROOM_HEIGHT } from '../scene/dimensions'
 import { setCollider, removeCollider, setAirborneCollider, removeAirborneCollider } from '../scene/colliders'
 import { WALL_Z, WALL_THICKNESS, DOOR_WIDTH, DOOR_HEIGHT } from './doorPuzzleConfig'
+import { tileTexture } from '../scene/textureUtils'
 
 const WALL_TILE_SIZE = 2
 
@@ -15,12 +16,7 @@ const WALL_TILE_SIZE = 2
 const edgeMaterial = new THREE.MeshStandardMaterial({ color: '#7a6b45', roughness: 0.9 })
 
 function makeWallMaterial(source: THREE.Texture, width: number, height: number) {
-  const texture = source.clone()
-  texture.wrapS = THREE.RepeatWrapping
-  texture.wrapT = THREE.RepeatWrapping
-  texture.repeat.set(width / WALL_TILE_SIZE, height / WALL_TILE_SIZE)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.needsUpdate = true
+  const texture = tileTexture(source, width / WALL_TILE_SIZE, height / WALL_TILE_SIZE)
   return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 })
 }
 

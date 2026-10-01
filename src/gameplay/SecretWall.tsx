@@ -16,6 +16,7 @@ import {
   BLUE_TAPE_WIDTH,
   BLUE_TAPE_COLOR,
 } from './secretWallConfig'
+import { tileTexture } from '../scene/textureUtils'
 
 const WALL_TILE_SIZE = 2
 
@@ -30,12 +31,7 @@ const tapeMaterial = new THREE.MeshStandardMaterial({
 })
 
 function makeWallMaterial(source: THREE.Texture, width: number, height: number) {
-  const texture = source.clone()
-  texture.wrapS = THREE.RepeatWrapping
-  texture.wrapT = THREE.RepeatWrapping
-  texture.repeat.set(width / WALL_TILE_SIZE, height / WALL_TILE_SIZE)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.needsUpdate = true
+  const texture = tileTexture(source, width / WALL_TILE_SIZE, height / WALL_TILE_SIZE)
   return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 })
 }
 

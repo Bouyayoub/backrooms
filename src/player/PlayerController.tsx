@@ -184,6 +184,10 @@ export function PlayerController() {
         makeDefault
         fov={70}
         near={0.05}
+        // Le brouillard cache de toute façon tout au-delà de 22 — au lieu de
+        // laisser Three.js traiter (et tenter d'afficher) des objets bien
+        // plus loin que ce qu'on peut voir, sa valeur par défaut (2000).
+        far={30}
         position={[0, CAMERA_UP_OFFSET, CAMERA_BACK_OFFSET]}
       />
       <CharacterModel />

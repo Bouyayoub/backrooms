@@ -24,7 +24,7 @@ const BASE_INTENSITY = 4.5
 // grimper ce nombre. On désactive donc (visible = false, pas juste
 // intensité à 0) celles trop loin du joueur, ce qui les retire vraiment
 // du calcul plutôt que de les garder inactives mais comptées.
-const CULL_DISTANCE = 14
+const CULL_DISTANCE = 10
 
 export function CeilingLightPanel({ position, size, state }: CeilingLightPanelProps) {
   const lightRef = useRef<PointLight>(null)

@@ -12,6 +12,7 @@ import {
   PILLAR_X_OFFSET,
   PILLAR_ZIGZAG_SHIFT,
 } from './pillarHallConfig'
+import { tileTexture } from './textureUtils'
 
 const WALL_TILE_SIZE = 2 // même échelle de motif que les autres murs
 
@@ -36,14 +37,7 @@ function buildLayout(): PillarPosition[] {
 }
 
 function makeWallMaterial(source: THREE.Texture, width: number, height: number) {
-  // .clone() : useTexture met la texture d'origine en cache pour toute
-  // l'app — il en faut une copie indépendante par taille de répétition.
-  const texture = source.clone()
-  texture.wrapS = THREE.RepeatWrapping
-  texture.wrapT = THREE.RepeatWrapping
-  texture.repeat.set(width / WALL_TILE_SIZE, height / WALL_TILE_SIZE)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.needsUpdate = true
+  const texture = tileTexture(source, width / WALL_TILE_SIZE, height / WALL_TILE_SIZE)
   return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 })
 }
 
