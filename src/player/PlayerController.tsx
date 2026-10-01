@@ -12,7 +12,8 @@ import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
 import { CharacterModel } from './CharacterModel'
-import { ROOM_WIDTH, ROOM_DEPTH, ROOM_HEIGHT, EXISTING_ZONE_OFFSET_Z } from '../scene/dimensions'
+import { ROOM_WIDTH, ROOM_HEIGHT, EXISTING_ZONE_OFFSET_Z } from '../scene/dimensions'
+import { checkZoneUnlocks, getWalkableZBounds, getCurrentZoneBounds } from '../scene/zoneState'
 
 const MOVE_SPEED = 3.2 // unités par seconde
 const STANDING_EYE_HEIGHT = 1.6
@@ -28,6 +29,16 @@ const FLOOR_Y = -ROOM_HEIGHT / 2
 // l'origine du groupe joueur, plutôt que collée à l'intérieur de la tête.
 const CAMERA_BACK_OFFSET = 1.8
 const CAMERA_UP_OFFSET = 0.4
+// Distance minimale gardée entre la caméra et un mur. Les murs n'affichent
+// leur texture que vus de l'intérieur (BackSide) : si la caméra troisième
+// personne finissait dehors (joueur collé à la paroi), le mur deviendrait
+// invisible depuis ce côté-là, laissant "voir à travers".
+const CAMERA_WALL_MARGIN = 0.25
+// Vitesse d'amortissement du repli anti-mur de la caméra : sans lissage, la
+// position évitant les murs est recalculée à neuf chaque frame et peut
+// sauter brusquement quand la caméra (qui pivote autour du joueur selon le
+// regard) frôle la bordure d'un obstacle proche, comme les murets.
+const CAMERA_COLLISION_DAMP_SPEED = 14
 const THIRD_PERSON_FOV = 70
 // Viseur ouvert : la caméra passe aux yeux du personnage, avec un léger zoom
 const VIEWFINDER_FOV = 45
@@ -45,6 +56,8 @@ export function PlayerController() {
   const stepDistance = useRef(0)
   const wasMoving = useRef(false)
   const cameraBlend = useRef(0)
+  const cameraOffsetX = useRef(0)
+  const cameraOffsetZ = useRef(CAMERA_BACK_OFFSET)
 
   useFrame((_, delta) => {
     const group = groupRef.current
@@ -65,11 +78,10 @@ export function PlayerController() {
       delta,
     )
     const blend = cameraBlend.current
-    camera.position.set(
-      0,
-      THREE.MathUtils.lerp(CAMERA_UP_OFFSET, 0, blend),
-      THREE.MathUtils.lerp(CAMERA_BACK_OFFSET, 0, blend),
-    )
+    // X/Y/Z sont tous fixés plus bas (après résolution des collisions
+    // caméra, et après que group.position.y intègre le saut en cours).
+    const targetUpOffset = THREE.MathUtils.lerp(CAMERA_UP_OFFSET, 0, blend)
+    const targetBackOffset = THREE.MathUtils.lerp(CAMERA_BACK_OFFSET, 0, blend)
     const fov = THREE.MathUtils.lerp(THIRD_PERSON_FOV, VIEWFINDER_FOV, blend)
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov
@@ -95,10 +107,20 @@ export function PlayerController() {
       group.position.x += worldX * MOVE_SPEED * delta
       group.position.z += worldZ * MOVE_SPEED * delta
 
+      // Vérifié avant le clamp ci-dessous : si le joueur vient d'atteindre la
+      // frontière de la zone suivante, elle se débloque et les bornes
+      // praticables s'élargissent dans la foulée, sans à-coup d'un frame à
+      // l'autre.
+      checkZoneUnlocks({ x: group.position.x, z: group.position.z })
+
       const halfWidth = ROOM_WIDTH / 2 - PLAYER_RADIUS
-      const halfDepth = ROOM_DEPTH / 2 - PLAYER_RADIUS
+      const zBounds = getWalkableZBounds()
       group.position.x = THREE.MathUtils.clamp(group.position.x, -halfWidth, halfWidth)
-      group.position.z = THREE.MathUtils.clamp(group.position.z, -halfDepth, halfDepth)
+      group.position.z = THREE.MathUtils.clamp(
+        group.position.z,
+        zBounds.minZ + PLAYER_RADIUS,
+        zBounds.maxZ - PLAYER_RADIUS,
+      )
 
       // Pas de bruit de pas en l'air — seulement au sol (debout ou accroupi)
       if (jumpOffset.current === 0) {
@@ -171,6 +193,52 @@ export function PlayerController() {
     }
 
     group.position.y = FLOOR_Y + eyeHeight.current + jumpOffset.current
+
+    // Ramène la caméra troisième personne vers le joueur si sa position
+    // cible (reculée de targetBackOffset derrière lui) finirait dehors de la
+    // zone actuelle du joueur ou dans un obstacle — sinon, collé à un mur,
+    // la caméra le traverserait et on verrait au travers depuis l'extérieur.
+    let desiredLocalX = 0
+    let desiredLocalZ = targetBackOffset
+    if (targetBackOffset > 0.001) {
+      const worldOffsetX = targetBackOffset * Math.sin(yaw)
+      const worldOffsetZ = targetBackOffset * Math.cos(yaw)
+
+      const halfWidth = ROOM_WIDTH / 2 - CAMERA_WALL_MARGIN
+      // Bornes de la zone où le joueur se trouve réellement (pas l'union de
+      // toutes les zones débloquées) : la caméra doit rester bloquée par une
+      // frontière franchissable (ex: le mur secret) tant que le joueur n'a
+      // pas lui-même traversé de l'autre côté.
+      const zBounds = getCurrentZoneBounds(group.position.z)
+      let camWorldX = THREE.MathUtils.clamp(group.position.x + worldOffsetX, -halfWidth, halfWidth)
+      let camWorldZ = THREE.MathUtils.clamp(
+        group.position.z + worldOffsetZ,
+        zBounds.minZ + CAMERA_WALL_MARGIN,
+        zBounds.maxZ - CAMERA_WALL_MARGIN,
+      )
+      const pushed = resolveCollisions(camWorldX, camWorldZ, CAMERA_WALL_MARGIN, false)
+      camWorldX = pushed.x
+      camWorldZ = pushed.z
+
+      const clampedOffsetX = camWorldX - group.position.x
+      const clampedOffsetZ = camWorldZ - group.position.z
+      // Inverse de la rotation par yaw utilisée ci-dessus, pour repasser du
+      // monde vers l'espace local de la caméra (enfant du groupe joueur).
+      desiredLocalX = clampedOffsetX * Math.cos(yaw) - clampedOffsetZ * Math.sin(yaw)
+      desiredLocalZ = clampedOffsetX * Math.sin(yaw) + clampedOffsetZ * Math.cos(yaw)
+    }
+    cameraOffsetX.current = THREE.MathUtils.damp(cameraOffsetX.current, desiredLocalX, CAMERA_COLLISION_DAMP_SPEED, delta)
+    cameraOffsetZ.current = THREE.MathUtils.damp(cameraOffsetZ.current, desiredLocalZ, CAMERA_COLLISION_DAMP_SPEED, delta)
+    camera.position.x = cameraOffsetX.current
+    camera.position.z = cameraOffsetZ.current
+
+    // Empêche la caméra de dépasser le plafond pendant un saut : le décalage
+    // vers le haut (CAMERA_UP_OFFSET) s'ajoute à group.position.y, qui inclut
+    // déjà jumpOffset — sans ce clamp, au sommet d'un saut, la caméra pouvait
+    // finir au-dessus du plafond et se retrouver à voir sa face du dessus,
+    // de tout près (l'effet de "triangle blanc géant" observé).
+    const maxCameraY = ROOM_HEIGHT / 2 - CAMERA_WALL_MARGIN
+    camera.position.y = Math.min(targetUpOffset, maxCameraY - group.position.y)
 
     setPlayerGrounded(jumpOffset.current === 0)
     setEyeHeight(eyeHeight.current)

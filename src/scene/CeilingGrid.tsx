@@ -1,150 +1,116 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
-import {
-  CEILING_TILE_GAP,
-  CEILING_TILE_SIZE,
-  ROOM_DEPTH,
-  ROOM_HEIGHT,
-  ROOM_WIDTH,
-} from './dimensions'
+import { useTexture } from '@react-three/drei'
+import { ROOM_HEIGHT, ROOM_WIDTH, CEILING_TILE_SIZE } from './dimensions'
 import { CeilingLightPanel, type LightPanelState } from './CeilingLightPanel'
 import { FULLY_LIT_SINGLE_FLICKER, type CeilingLightingPreset } from './ceilingPresets'
+import { tileTexture } from './textureUtils'
 
-const TILE_COLOR = new THREE.Color('#93863f')
-const DEAD_PANEL_COLOR = new THREE.Color('#3a3626')
+// La texture ceiling_color.jpg dessine déjà, à l'intérieur de l'image, le
+// quadrillage de 2x2 "petites cases" (l'ancienne unité CEILING_TILE_SIZE) —
+// une seule répétition de cette texture couvre donc le même espace que 4
+// anciennes dalles, sans qu'on ait besoin de les construire une par une
+// avec des InstancedMesh séparés : un simple plan texturé suffit.
+const CEILING_IMAGE_SIZE = CEILING_TILE_SIZE * 2
 
-// En dessous de cette largeur, une colonne de bord serait un fil trop fin
-// pour valoir la peine d'être carrelée.
-const MIN_EDGE_COLUMN_WIDTH = 0.02
+// Taille du cadre lumineux : un seul petit carreau du quadrillage (donc la
+// moitié de CEILING_IMAGE_SIZE, puisque l'image en contient 2x2), avec une
+// légère marge pour ne pas chevaucher les lignes de grille voisines.
+const LIGHT_PANEL_SIZE = CEILING_TILE_SIZE - 0.03
 
-type ColumnDef = { x: number; width: number }
-type PlainTile = { x: number; z: number; width: number; dead: boolean }
-type LightPanel = { x: number; z: number; width: number; state: LightPanelState }
+// Nombre de cadres lumineux par axe, dans chaque salle — indépendant de la
+// taille de l'image du plafond (un essai précédent calait l'espacement sur
+// cette taille, ce qui pouvait ne laisser la place que pour une seule
+// lumière selon la taille de la salle). 3 par axe reproduit à peu près la
+// densité de l'ancien plafond (avant la texture ceiling_color).
+const LIGHTS_PER_AXIS = 3
 
-// Construit les colonnes de gauche à droite, en partant du centre (x=0)
-// et en ajoutant des colonnes entières de chaque côté. S'il reste un
-// résidu plus petit qu'une dalle sur les bords, on ajoute une colonne
-// "partielle" à cette largeur plutôt que de laisser une bande non carrelée.
-function buildColumns(): { columns: ColumnDef[]; centerColIndex: number } {
-  const sideSpan = (ROOM_WIDTH - CEILING_TILE_SIZE) / 2
-  const sideCols = Math.floor(sideSpan / CEILING_TILE_SIZE)
-  const edgeWidth = sideSpan - sideCols * CEILING_TILE_SIZE
-  const hasEdgeColumns = edgeWidth > MIN_EDGE_COLUMN_WIDTH
+type LightPanel = { x: number; z: number; state: LightPanelState }
 
-  const columns: ColumnDef[] = []
-
-  if (hasEdgeColumns) {
-    columns.push({ x: -ROOM_WIDTH / 2 + edgeWidth / 2, width: edgeWidth })
-  }
-  for (let k = sideCols; k >= 1; k--) {
-    columns.push({ x: -k * CEILING_TILE_SIZE, width: CEILING_TILE_SIZE })
-  }
-  const centerColIndex = columns.length
-  columns.push({ x: 0, width: CEILING_TILE_SIZE })
-  for (let k = 1; k <= sideCols; k++) {
-    columns.push({ x: k * CEILING_TILE_SIZE, width: CEILING_TILE_SIZE })
-  }
-  if (hasEdgeColumns) {
-    columns.push({ x: ROOM_WIDTH / 2 - edgeWidth / 2, width: edgeWidth })
-  }
-
-  return { columns, centerColIndex }
+// Replace une position sur le centre du petit carreau du quadrillage le
+// plus proche. Les lignes du quadrillage sont alignées sur le coin du plan
+// texturé (UV 0), donc tous les CEILING_TILE_SIZE à partir de originMin.
+function snapToTileCenter(value: number, originMin: number): number {
+  const index = Math.round((value - originMin) / CEILING_TILE_SIZE - 0.5)
+  return originMin + (index + 0.5) * CEILING_TILE_SIZE
 }
 
-function buildLayout(preset: CeilingLightingPreset) {
-  const { columns } = buildColumns()
+// Répartit LIGHTS_PER_AXIS positions, régulièrement espacées et centrées sur
+// l'axe (avec une marge automatique par rapport aux murs), puis callées
+// chacune sur le carreau du quadrillage le plus proche pour que le cadre
+// lumineux tombe pile dedans plutôt qu'à cheval sur deux carreaux.
+function buildAxisPositions(span: number, originMin: number): number[] {
+  if (LIGHTS_PER_AXIS <= 1) return [snapToTileCenter(originMin + span / 2, originMin)]
+  const spacing = span / LIGHTS_PER_AXIS
+  const start = originMin + spacing / 2
+  return Array.from({ length: LIGHTS_PER_AXIS }, (_, i) =>
+    snapToTileCenter(start + i * spacing, originMin),
+  )
+}
 
-  const rows = Math.max(1, Math.round(ROOM_DEPTH / CEILING_TILE_SIZE))
-  const tileDepth = ROOM_DEPTH / rows
-  const ceilingY = ROOM_HEIGHT / 2 - 0.01
+function buildLayout(preset: CeilingLightingPreset, depth: number, centerZ: number) {
+  const xs = buildAxisPositions(ROOM_WIDTH, -ROOM_WIDTH / 2)
+  const zsLocal = buildAxisPositions(depth, -depth / 2)
+  const totalLights = xs.length * zsLocal.length
 
-  // Compte total des lumières pour que preset.getState dispose du bon total
-  let totalLights = 0
-  for (let row = 0; row < rows; row++) {
-    if (row % preset.lightEveryRows === 0) {
-      columns.forEach((_, colIndex) => {
-        if (colIndex % preset.lightEveryCols === 0) totalLights++
-      })
-    }
-  }
-
-  const plainTiles: PlainTile[] = []
   const lightPanels: LightPanel[] = []
   let lightIndex = 0
-
-  for (let row = 0; row < rows; row++) {
-    const z = -ROOM_DEPTH / 2 + tileDepth * (row + 0.5)
-    const isLightRow = row % preset.lightEveryRows === 0
-
-    columns.forEach((col, colIndex) => {
-      const isLightCol = colIndex % preset.lightEveryCols === 0
-      const isLight = isLightRow && isLightCol
-
-      if (isLight) {
-        const state = preset.getState(lightIndex, totalLights)
-        lightIndex++
-        lightPanels.push({ x: col.x, z, width: col.width, state })
-        if (state === 'off') plainTiles.push({ x: col.x, z, width: col.width, dead: true })
-      } else {
-        plainTiles.push({ x: col.x, z, width: col.width, dead: false })
-      }
+  zsLocal.forEach((zLocal) => {
+    xs.forEach((x) => {
+      const state = preset.getState(lightIndex, totalLights)
+      lightIndex++
+      lightPanels.push({ x, z: centerZ + zLocal, state })
     })
-  }
+  })
 
-  return { plainTiles, lightPanels, tileDepth, ceilingY }
+  return { lightPanels, ceilingY: ROOM_HEIGHT / 2 }
 }
 
 type CeilingGridProps = {
   preset?: CeilingLightingPreset
+  // Étendue de la zone couverte par cette grille — une zone = une grille,
+  // pour pouvoir monter/démonter les lumières d'une salle indépendamment
+  // des autres (voir zoneState).
+  depth: number
+  centerZ: number
 }
 
-export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER }: CeilingGridProps) {
-  const tilesRef = useRef<THREE.InstancedMesh>(null)
-  const layout = useMemo(() => buildLayout(preset), [preset])
+export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER, depth, centerZ }: CeilingGridProps) {
+  const ceilingColorMap = useTexture('/textures/ceiling/ceiling_color.jpg')
+  const layout = useMemo(() => buildLayout(preset, depth, centerZ), [preset, depth, centerZ])
 
-  useLayoutEffect(() => {
-    const mesh = tilesRef.current
-    if (!mesh) return
-    const dummy = new THREE.Object3D()
-    layout.plainTiles.forEach((tile, i) => {
-      dummy.position.set(tile.x, layout.ceilingY, tile.z)
-      dummy.rotation.set(Math.PI / 2, 0, 0)
-      dummy.scale.set(
-        Math.max(0, tile.width - CEILING_TILE_GAP),
-        Math.max(0, layout.tileDepth - CEILING_TILE_GAP),
-        1,
-      )
-      dummy.updateMatrix()
-      mesh.setMatrixAt(i, dummy.matrix)
-      mesh.setColorAt(i, tile.dead ? DEAD_PANEL_COLOR : TILE_COLOR)
+  const ceilingMaterial = useMemo(() => {
+    const texture = tileTexture(ceilingColorMap, ROOM_WIDTH / CEILING_IMAGE_SIZE, depth / CEILING_IMAGE_SIZE)
+    return new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.85,
+      // Évite le scintillement (z-fighting) avec la face plafond de
+      // RoomShell, exactement à la même hauteur plutôt que décalée.
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     })
-    mesh.instanceMatrix.needsUpdate = true
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-  }, [layout])
+  }, [ceilingColorMap, depth])
 
   return (
     <>
-      {/* Géométrie unitaire (1x1) : chaque instance obtient sa propre taille
-          via sa matrice d'échelle, ce qui permet aux colonnes de bord
-          partielles de partager le même InstancedMesh que les dalles pleines. */}
-      <instancedMesh
-        ref={tilesRef}
-        args={[undefined, undefined, layout.plainTiles.length]}
+      <mesh
+        position={[0, layout.ceilingY, centerZ]}
+        rotation={[Math.PI / 2, 0, 0]}
+        material={ceilingMaterial}
         receiveShadow
       >
-        <planeGeometry args={[1, 1]} />
-        <meshStandardMaterial roughness={0.85} />
-      </instancedMesh>
+        <planeGeometry args={[ROOM_WIDTH, depth]} />
+      </mesh>
 
       {layout.lightPanels.map((panel, i) => (
         <CeilingLightPanel
           key={i}
           position={[panel.x, layout.ceilingY, panel.z]}
-          size={[
-            Math.max(0, panel.width - CEILING_TILE_GAP),
-            Math.max(0, layout.tileDepth - CEILING_TILE_GAP),
-          ]}
+          size={[LIGHT_PANEL_SIZE, LIGHT_PANEL_SIZE]}
           state={panel.state}
+          zoneMinZ={centerZ - depth / 2}
+          zoneMaxZ={centerZ + depth / 2}
         />
       ))}
     </>

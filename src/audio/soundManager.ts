@@ -7,7 +7,9 @@ const footstepAudios = FOOTSTEP_SOURCES.map((src) => {
 })
 let footstepIndex = 0
 
-const landingAudio = new Audio('/audio/landing.wav')
+// TODO: remplacer par un vrai son d'atterrissage une fois ajouté dans
+// public/audio — en attendant, réutilise un bruit de pas pour éviter le 404.
+const landingAudio = new Audio('/audio/footstep1.wav')
 landingAudio.volume = 0.2
 
 const doorOpenAudio = new Audio('/audio/door_open.wav')

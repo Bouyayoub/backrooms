@@ -14,5 +14,10 @@ export const ROOM_DEPTH = 46
 // position en Z ; la place en plus apparaît alors uniquement côté profond (-Z).
 export const EXISTING_ZONE_OFFSET_Z = ROOM_DEPTH / 2 - 8
 
+// Taille (en unités) d'une "petite case" du quadrillage dessiné dans la
+// texture du plafond (voir CeilingGrid) — une case du papier peint d'origine.
 export const CEILING_TILE_SIZE = 0.9
-export const CEILING_TILE_GAP = 0.05
+
+// Distance où le brouillard devient totalement opaque.
+export const FOG_NEAR = 5
+export const FOG_FAR = 22
