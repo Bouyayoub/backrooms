@@ -2,7 +2,17 @@
 // pour rester cohérentes entre elles.
 export const ROOM_WIDTH = 8
 export const ROOM_HEIGHT = 3
-export const ROOM_DEPTH = 16
+export const ROOM_DEPTH = 46
+
+// La salle de spawn et la salle 2 d'origine ont été conçues avec
+// ROOM_DEPTH = 16 (donc une face proche, côté spawn, à +8). En agrandissant
+// la profondeur totale pour ajouter la salle à piliers plus loin dans les
+// backrooms, toute la boîte s'étire autour de son centre (0,0,0) — sans ce
+// décalage, la salle de spawn se retrouverait repoussée au milieu de la
+// carte au lieu de rester près de l'entrée. Tout ce qui existait avant
+// (spawn, mur séparateur, tableau, téléphone) ajoute ce décalage à sa
+// position en Z ; la place en plus apparaît alors uniquement côté profond (-Z).
+export const EXISTING_ZONE_OFFSET_Z = ROOM_DEPTH / 2 - 8
 
 export const CEILING_TILE_SIZE = 0.9
 export const CEILING_TILE_GAP = 0.05

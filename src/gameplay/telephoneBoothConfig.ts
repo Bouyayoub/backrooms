@@ -1,8 +1,8 @@
-import { ROOM_WIDTH } from '../scene/dimensions'
+import { ROOM_WIDTH, EXISTING_ZONE_OFFSET_Z } from '../scene/dimensions'
 
 // Contre le mur droit (+X) de la salle de spawn, en face du tableau d'objectifs.
 export const PHONE_X = ROOM_WIDTH / 2 - 0.5
-export const PHONE_Z = 4
+export const PHONE_Z = 4 + EXISTING_ZONE_OFFSET_Z
 
 // Le modèle est réorienté pour faire face à l'intérieur du couloir (-X
 // depuis le mur droit) ; si le sens est inversé une fois affiché, il suffit

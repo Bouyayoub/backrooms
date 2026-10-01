@@ -1,5 +1,7 @@
+import { EXISTING_ZONE_OFFSET_Z } from '../scene/dimensions'
+
 // Constantes partagées pour le mur séparateur et son passage secret en scotch bleu.
-export const SECRET_WALL_Z = 0
+export const SECRET_WALL_Z = 0 + EXISTING_ZONE_OFFSET_Z
 export const SECRET_WALL_THICKNESS = 0.15
 
 export const SECRET_DOOR_WIDTH = 1.2

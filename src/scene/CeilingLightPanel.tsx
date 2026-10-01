@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import type { PointLight } from 'three'
 
 import { ROOM_WIDTH, ROOM_DEPTH } from './dimensions'
+import { SECRET_WALL_Z } from '../gameplay/secretWallConfig'
+import { playerPosition } from '../player/playerState'
 
 export type LightPanelState = 'on-steady' | 'on-flicker' | 'off'
 
@@ -14,12 +16,32 @@ type CeilingLightPanelProps = {
 
 const BASE_INTENSITY = 4.5
 
+// Au-delà de cette distance (portée de 7.5 + marge), la lumière n'éclaire
+// plus rien de visible — mais une pointLight active coûte cher au rendu
+// même sans rien éclairer : chaque lumière de la scène est évaluée dans le
+// shader de chaque surface éclairée, où qu'elle soit. Avec la carte qui
+// s'agrandit, laisser toutes les dalles allumées en permanence ferait vite
+// grimper ce nombre. On désactive donc (visible = false, pas juste
+// intensité à 0) celles trop loin du joueur, ce qui les retire vraiment
+// du calcul plutôt que de les garder inactives mais comptées.
+const CULL_DISTANCE = 14
+
 export function CeilingLightPanel({ position, size, state }: CeilingLightPanelProps) {
   const lightRef = useRef<PointLight>(null)
   const lit = state !== 'off'
 
   useFrame((frameState) => {
-    if (state !== 'on-flicker' || !lightRef.current) return
+    if (!lightRef.current) return
+
+    const dx = position[0] - playerPosition.x
+    const dz = position[2] - playerPosition.z
+    if (dx * dx + dz * dz > CULL_DISTANCE * CULL_DISTANCE) {
+      lightRef.current.visible = false
+      return
+    }
+    lightRef.current.visible = true
+
+    if (state !== 'on-flicker') return
     const hum = 0.95 + Math.sin(frameState.clock.elapsedTime * 40) * 0.02
     const dropout = Math.random() > 0.97 ? Math.random() * 0.3 : 1
     lightRef.current.intensity = BASE_INTENSITY * hum * dropout
@@ -40,11 +62,11 @@ export function CeilingLightPanel({ position, size, state }: CeilingLightPanelPr
   } else if (position[2] > halfDepth - 0.8) {
     // Mur extérieur arrière (+Z)
     lightOffsetZ = -0.35
-  } else if (position[2] > -0.8 && position[2] < 0) {
-    // Mur séparateur (côté deuxième salle, Z = 0)
+  } else if (position[2] > SECRET_WALL_Z - 0.8 && position[2] < SECRET_WALL_Z) {
+    // Mur séparateur (côté salle profonde)
     lightOffsetZ = -0.35
-  } else if (position[2] >= 0 && position[2] < 0.8) {
-    // Mur séparateur (côté salle spawn, Z = 0)
+  } else if (position[2] >= SECRET_WALL_Z && position[2] < SECRET_WALL_Z + 0.8) {
+    // Mur séparateur (côté salle spawn)
     lightOffsetZ = 0.35
   }
 

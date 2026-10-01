@@ -2,6 +2,7 @@ import { Room } from './Room'
 import { CeilingGrid } from './CeilingGrid'
 import { FULLY_LIT_SINGLE_FLICKER } from './ceilingPresets'
 import { SecretWall } from '../gameplay/SecretWall'
+import { PillarField } from './PillarField'
 import { ObjectiveBoard } from '../gameplay/ObjectiveBoard'
 import { TelephoneBooth } from '../gameplay/TelephoneBooth'
 import { RemotePlayer } from '../network/RemotePlayer'
@@ -16,6 +17,7 @@ export function Scene() {
       <Room />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} />
       <SecretWall />
+      <PillarField />
       <ObjectiveBoard />
       <TelephoneBooth />
       <RemotePlayer />

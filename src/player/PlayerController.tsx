@@ -12,7 +12,7 @@ import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
 import { CharacterModel } from './CharacterModel'
-import { ROOM_WIDTH, ROOM_DEPTH, ROOM_HEIGHT } from '../scene/dimensions'
+import { ROOM_WIDTH, ROOM_DEPTH, ROOM_HEIGHT, EXISTING_ZONE_OFFSET_Z } from '../scene/dimensions'
 
 const MOVE_SPEED = 3.2 // unités par seconde
 const STANDING_EYE_HEIGHT = 1.6
@@ -178,7 +178,7 @@ export function PlayerController() {
   })
 
   return (
-    <group ref={groupRef} position={[0, FLOOR_Y + STANDING_EYE_HEIGHT, 6]}>
+    <group ref={groupRef} position={[0, FLOOR_Y + STANDING_EYE_HEIGHT, 6 + EXISTING_ZONE_OFFSET_Z]}>
       <PerspectiveCamera
         ref={cameraRef}
         makeDefault
