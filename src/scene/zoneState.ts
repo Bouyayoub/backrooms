@@ -45,19 +45,6 @@ export function getWalkableZBounds(): ZoneBounds {
   return { minZ, maxZ }
 }
 
-// Bornes de la zone où se trouve actuellement la position donnée (sert à la
-// caméra : contrairement au joueur, elle doit rester bloquée par la
-// frontière de la zone courante même si celle-ci est un passage franchissable
-// par le joueur — ex: le mur secret — pour ne jamais voir au travers tant
-// qu'on ne l'a pas réellement traversé soi-même).
-export function getCurrentZoneBounds(z: number): ZoneBounds {
-  for (const zone of ZONES) {
-    if (!unlockedZoneIds.has(zone.id)) continue
-    if (z >= zone.bounds.minZ && z <= zone.bounds.maxZ) return zone.bounds
-  }
-  return getWalkableZBounds()
-}
-
 export function useIsZoneUnlocked(id: ZoneId) {
   return useSyncExternalStore(
     (listener) => {
