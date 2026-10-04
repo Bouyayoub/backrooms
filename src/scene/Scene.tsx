@@ -3,6 +3,7 @@ import { CeilingGrid } from './CeilingGrid'
 import { FULLY_LIT_SINGLE_FLICKER } from './ceilingPresets'
 import { SecretWall } from '../gameplay/SecretWall'
 import { SightBaffleWalls } from '../gameplay/SightBaffleWalls'
+import { TeddyBear } from '../gameplay/TeddyBear'
 import { ObjectiveBoard } from '../gameplay/ObjectiveBoard'
 import { TelephoneBooth } from '../gameplay/TelephoneBooth'
 import { RemotePlayer } from '../network/RemotePlayer'
@@ -45,6 +46,7 @@ export function Scene() {
             centerZ={(SECOND_ROOM_BOUNDS.minZ + SECOND_ROOM_BOUNDS.maxZ) / 2}
           />
           <SightBaffleWalls />
+          <TeddyBear />
         </>
       )}
 

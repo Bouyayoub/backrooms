@@ -1,15 +1,18 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useGLTF } from '@react-three/drei'
-import { ROOM_HEIGHT } from '../scene/dimensions'
+import { ROOM_HEIGHT, ROOM_WIDTH } from '../scene/dimensions'
 import { ModelBoundary } from '../scene/ModelBoundary'
 import { registerDetectable } from '../photo/objectDetection'
+import { getZoneBounds } from '../scene/zoneConfig'
 
 const MODEL_PATH = '/models/props/teddy_bear.glb'
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
-// Derrière la porte (le mur est à z = -3), au sol, un peu décalé du centre
-const POSITION = new THREE.Vector3(0.9, FLOOR_Y, -6.5)
+const SECOND_ROOM_BOUNDS = getZoneBounds('second-room')
+// Coin fond-droite de la deuxième salle : côté du muret droit, derrière lui
+// vu depuis l'entrée (le mur secret), donc caché le temps qu'on le contourne.
+const POSITION = new THREE.Vector3(ROOM_WIDTH / 2 - 1, FLOOR_Y, SECOND_ROOM_BOUNDS.minZ + 1.2)
 const ROTATION_Y = 0.8
 const TARGET_SIZE = 0.45 // plus grande dimension du modèle, en unités
 const MAX_PHOTO_DISTANCE = 8
