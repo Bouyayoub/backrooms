@@ -4,6 +4,9 @@ import { FULLY_LIT_SINGLE_FLICKER } from './ceilingPresets'
 import { SecretWall } from '../gameplay/SecretWall'
 import { SightBaffleWalls } from '../gameplay/SightBaffleWalls'
 import { TeddyBear } from '../gameplay/TeddyBear'
+import { DividerWall } from '../gameplay/DividerWall'
+import { Door } from '../gameplay/Door'
+import { PressurePlate } from '../gameplay/PressurePlate'
 import { ObjectiveBoard } from '../gameplay/ObjectiveBoard'
 import { TelephoneBooth } from '../gameplay/TelephoneBooth'
 import { RemotePlayer } from '../network/RemotePlayer'
@@ -14,9 +17,11 @@ import { useDebugFlag } from '../debug/debugFlags'
 
 const SPAWN_BOUNDS = getZoneBounds('spawn')
 const SECOND_ROOM_BOUNDS = getZoneBounds('second-room')
+const THIRD_ROOM_BOUNDS = getZoneBounds('third-room')
 
 export function Scene() {
   const secondRoomUnlocked = useIsZoneUnlocked('second-room')
+  const thirdRoomUnlocked = useIsZoneUnlocked('third-room')
   const showSecondRoomShell = useDebugFlag('secondRoomShell')
   const showSightBaffleWalls = useDebugFlag('sightBaffleWalls')
   const showTeddyBear = useDebugFlag('teddyBear')
@@ -44,7 +49,12 @@ export function Scene() {
       {secondRoomUnlocked && (
         <>
           {showSecondRoomShell && (
-            <RoomShell minZ={SECOND_ROOM_BOUNDS.minZ} maxZ={SECOND_ROOM_BOUNDS.maxZ} capMaxZ={false} />
+            <RoomShell
+              minZ={SECOND_ROOM_BOUNDS.minZ}
+              maxZ={SECOND_ROOM_BOUNDS.maxZ}
+              capMaxZ={false}
+              capMinZ={false}
+            />
           )}
           <CeilingGrid
             preset={FULLY_LIT_SINGLE_FLICKER}
@@ -53,6 +63,26 @@ export function Scene() {
           />
           {showSightBaffleWalls && <SightBaffleWalls />}
           {showTeddyBear && <TeddyBear />}
+          {/* Frontière avec la troisième salle : un mur avec une porte au
+              centre, bloquée tant que la plaque de pression n'a pas été
+              actionnée. */}
+          <DividerWall />
+          <Door />
+          <PressurePlate />
+        </>
+      )}
+
+      {/* Troisième salle : montée seulement une fois la porte franchie
+          (donc après avoir trouvé et actionné la plaque de pression). Même
+          modèle de salle carrée standard que la deuxième. */}
+      {thirdRoomUnlocked && (
+        <>
+          <RoomShell minZ={THIRD_ROOM_BOUNDS.minZ} maxZ={THIRD_ROOM_BOUNDS.maxZ} capMaxZ={false} />
+          <CeilingGrid
+            preset={FULLY_LIT_SINGLE_FLICKER}
+            depth={THIRD_ROOM_BOUNDS.maxZ - THIRD_ROOM_BOUNDS.minZ}
+            centerZ={(THIRD_ROOM_BOUNDS.minZ + THIRD_ROOM_BOUNDS.maxZ) / 2}
+          />
         </>
       )}
 

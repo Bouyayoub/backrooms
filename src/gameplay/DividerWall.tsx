@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { useTexture } from '@react-three/drei'
 import { ROOM_WIDTH, ROOM_HEIGHT } from '../scene/dimensions'
 import { setCollider, removeCollider, setAirborneCollider, removeAirborneCollider } from '../scene/colliders'
-import { WALL_Z, WALL_THICKNESS, DOOR_WIDTH, DOOR_HEIGHT } from './doorPuzzleConfig'
+import { DOOR_Z, WALL_THICKNESS, DOOR_WIDTH, DOOR_HEIGHT } from './doorPuzzleConfig'
 import { tileTexture } from '../scene/textureUtils'
 
 const WALL_TILE_SIZE = 2
@@ -57,8 +57,8 @@ export function DividerWall() {
   )
 
   useEffect(() => {
-    const minZ = WALL_Z - WALL_THICKNESS / 2
-    const maxZ = WALL_Z + WALL_THICKNESS / 2
+    const minZ = DOOR_Z - WALL_THICKNESS / 2
+    const maxZ = DOOR_Z + WALL_THICKNESS / 2
     setCollider('divider-wall-left', { minX: -halfRoom, maxX: -halfDoor, minZ, maxZ })
     setCollider('divider-wall-right', { minX: halfDoor, maxX: halfRoom, minZ, maxZ })
     // Le linteau est permanent (contrairement à la porte) : au sol, on passe
@@ -78,7 +78,7 @@ export function DividerWall() {
   }, [halfRoom, halfDoor, lintelBottomY])
 
   return (
-    <group position={[0, 0, WALL_Z]}>
+    <group position={[0, 0, DOOR_Z]}>
       <mesh position={[-sideCenterX, 0, 0]} material={sideMaterials} receiveShadow>
         <boxGeometry args={[sideWidth, ROOM_HEIGHT, WALL_THICKNESS]} />
       </mesh>

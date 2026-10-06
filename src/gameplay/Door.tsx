@@ -4,7 +4,7 @@ import { useTexture } from '@react-three/drei'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { setCollider, removeCollider } from '../scene/colliders'
 import { isDoorOpen, subscribeDoor } from './doorState'
-import { WALL_Z, DOOR_WIDTH, DOOR_HEIGHT, DOOR_THICKNESS } from './doorPuzzleConfig'
+import { DOOR_Z, DOOR_WIDTH, DOOR_HEIGHT, DOOR_THICKNESS } from './doorPuzzleConfig'
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
 const COLLIDER_ID = 'door'
@@ -41,8 +41,8 @@ export function Door() {
     setCollider(COLLIDER_ID, {
       minX: -DOOR_WIDTH / 2,
       maxX: DOOR_WIDTH / 2,
-      minZ: WALL_Z - DOOR_THICKNESS / 2,
-      maxZ: WALL_Z + DOOR_THICKNESS / 2,
+      minZ: DOOR_Z - DOOR_THICKNESS / 2,
+      maxZ: DOOR_Z + DOOR_THICKNESS / 2,
     })
     return () => removeCollider(COLLIDER_ID)
   }, [open])
@@ -50,7 +50,7 @@ export function Door() {
   if (open) return null
 
   return (
-    <mesh position={[0, FLOOR_Y + DOOR_HEIGHT / 2, WALL_Z]} material={materials} receiveShadow>
+    <mesh position={[0, FLOOR_Y + DOOR_HEIGHT / 2, DOOR_Z]} material={materials} receiveShadow>
       <boxGeometry args={[DOOR_WIDTH, DOOR_HEIGHT, DOOR_THICKNESS]} />
     </mesh>
   )

@@ -1,12 +1,19 @@
-// Constantes partagées entre DividerWall, Door et PressurePlate, pour que
-// le mur, la porte et le déclencheur restent alignés entre eux.
-export const WALL_Z = -3 // position du mur/porte le long du couloir
+import { ROOM_WIDTH } from '../scene/dimensions'
+import { DOOR_Z, getZoneBounds } from '../scene/zoneConfig'
+
+export { DOOR_Z }
+
 export const WALL_THICKNESS = 0.3
 export const DOOR_WIDTH = 1.2
 export const DOOR_HEIGHT = 2.2
 export const DOOR_THICKNESS = 0.15
 
-export const PLATE_Z = 1 // position de la plaque de pression (avant le mur)
+// Plaque cachée dans l'angle fond-gauche de la deuxième salle, juste
+// derrière le muret gauche vu depuis le mur secret — il faut la trouver
+// avant de pouvoir repérer la porte.
+const SECOND_ROOM_BOUNDS = getZoneBounds('second-room')
+export const PLATE_X = -(ROOM_WIDTH / 2 - 1)
+export const PLATE_Z = SECOND_ROOM_BOUNDS.minZ + 1
 export const PLATE_SIZE = 0.8
 export const PLATE_HEIGHT = 0.06
 export const PLATE_TRIGGER_RADIUS = 0.6
