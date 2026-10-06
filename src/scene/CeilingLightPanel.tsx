@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber'
 import type { PointLight } from 'three'
 
 import { ROOM_WIDTH } from './dimensions'
-import { playerPosition } from '../player/playerState'
 
 export type LightPanelState = 'on-steady' | 'on-flicker' | 'off'
 
@@ -31,34 +30,27 @@ const BASE_INTENSITY = 3.2
 // d'un bug de caméra (voir PlayerController), pas de ce réglage.
 const LIGHT_DISTANCE = 6
 
-// Au-delà de cette distance, la lumière n'éclaire plus rien de visible —
-// mais une pointLight active coûte cher au rendu même sans rien éclairer :
-// chaque lumière de la scène est évaluée dans le shader de chaque surface
-// éclairée, où qu'elle soit. On désactive donc (visible = false, pas juste
-// intensité à 0) celles trop loin du joueur, ce qui les retire vraiment
-// du calcul plutôt que de les garder inactives mais comptées.
-const CULL_DISTANCE = 10
-
+// Note : on ne désactive plus les lumières trop loin du joueur avec
+// light.visible = false. C'était la vraie cause des freezes d'une demi à
+// une seconde+ observés en jeu (confirmé par un journal de perf : le nombre
+// de shaders compilés — renderer.info.programs — montait en continu).
+// Changer .visible modifie le nombre de lumières actives vues par le
+// matériau de chaque surface éclairée, ce qui force Three.js à recompiler
+// un nouveau shader à chaque changement — bien plus coûteux que les
+// quelques lumières en trop qu'on cherchait à économiser dans la boucle de
+// fragment. La portée (LIGHT_DISTANCE) et l'atténuation (decay) suffisent
+// déjà à rendre une lumière lointaine négligeable sans y toucher.
 export function CeilingLightPanel({ position, size, state, zoneMinZ, zoneMaxZ }: CeilingLightPanelProps) {
   const lightRef = useRef<PointLight>(null)
-  const lit = state !== 'off'
 
   useFrame((frameState) => {
-    if (!lightRef.current) return
-
-    const dx = position[0] - playerPosition.x
-    const dz = position[2] - playerPosition.z
-    if (dx * dx + dz * dz > CULL_DISTANCE * CULL_DISTANCE) {
-      lightRef.current.visible = false
-      return
-    }
-    lightRef.current.visible = true
-
-    if (state !== 'on-flicker') return
+    if (!lightRef.current || state !== 'on-flicker') return
     const hum = 0.95 + Math.sin(frameState.clock.elapsedTime * 40) * 0.02
     const dropout = Math.random() > 0.97 ? Math.random() * 0.3 : 1
     lightRef.current.intensity = BASE_INTENSITY * hum * dropout
   })
+
+  const lit = state !== 'off'
 
   // Si la dalle est collée à un mur (latéral ou de face), on décale
   // la source de lumière vers l'intérieur de la pièce pour éviter de brûler le mur

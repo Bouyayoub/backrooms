@@ -10,12 +10,16 @@ import { RemotePlayer } from '../network/RemotePlayer'
 import { getZoneBounds } from './zoneConfig'
 import { useIsZoneUnlocked } from './zoneState'
 import { FOG_NEAR, FOG_FAR } from './dimensions'
+import { useDebugFlag } from '../debug/debugFlags'
 
 const SPAWN_BOUNDS = getZoneBounds('spawn')
 const SECOND_ROOM_BOUNDS = getZoneBounds('second-room')
 
 export function Scene() {
   const secondRoomUnlocked = useIsZoneUnlocked('second-room')
+  const showSecondRoomShell = useDebugFlag('secondRoomShell')
+  const showSightBaffleWalls = useDebugFlag('sightBaffleWalls')
+  const showTeddyBear = useDebugFlag('teddyBear')
 
   return (
     <>
@@ -39,14 +43,16 @@ export function Scene() {
           volontairement petite plutôt qu'un grand couloir à charger d'un coup. */}
       {secondRoomUnlocked && (
         <>
-          <RoomShell minZ={SECOND_ROOM_BOUNDS.minZ} maxZ={SECOND_ROOM_BOUNDS.maxZ} capMaxZ={false} />
+          {showSecondRoomShell && (
+            <RoomShell minZ={SECOND_ROOM_BOUNDS.minZ} maxZ={SECOND_ROOM_BOUNDS.maxZ} capMaxZ={false} />
+          )}
           <CeilingGrid
             preset={FULLY_LIT_SINGLE_FLICKER}
             depth={SECOND_ROOM_BOUNDS.maxZ - SECOND_ROOM_BOUNDS.minZ}
             centerZ={(SECOND_ROOM_BOUNDS.minZ + SECOND_ROOM_BOUNDS.maxZ) / 2}
           />
-          <SightBaffleWalls />
-          <TeddyBear />
+          {showSightBaffleWalls && <SightBaffleWalls />}
+          {showTeddyBear && <TeddyBear />}
         </>
       )}
 

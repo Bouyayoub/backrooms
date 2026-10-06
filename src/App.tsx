@@ -21,6 +21,8 @@ import { useKeyboardActions } from './input/useKeyboardActions'
 import { useKeyboardPhoto } from './input/useKeyboardPhoto'
 import { useKeyboardInteract } from './input/useKeyboardInteract'
 import { useAmbientSound } from './audio/useAmbientSound'
+import { PerfMonitor } from './debug/PerfMonitor'
+import './debug/debugFlags'
 import './App.css'
 
 function App() {
@@ -38,6 +40,7 @@ function App() {
           <Scene />
           <PlayerController />
         </Suspense>
+        {import.meta.env.DEV && <PerfMonitor />}
         <CameraFlash />
         <PhotoCapture />
         <InteractionSystem />

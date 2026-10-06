@@ -17,6 +17,12 @@ export function setCollider(id: string, box: BoxCollider) {
   colliders.set(id, box)
 }
 
+// Debug uniquement (voir PerfMonitor) : une croissance continue indiquerait
+// une fuite (un collider enregistré sans jamais être retiré).
+export function getColliderCounts() {
+  return { colliders: colliders.size, airborneColliders: airborneColliders.size }
+}
+
 export function removeCollider(id: string) {
   colliders.delete(id)
 }

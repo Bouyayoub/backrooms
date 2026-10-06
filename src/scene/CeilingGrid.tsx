@@ -5,6 +5,7 @@ import { ROOM_HEIGHT, ROOM_WIDTH, CEILING_TILE_SIZE } from './dimensions'
 import { CeilingLightPanel, type LightPanelState } from './CeilingLightPanel'
 import { FULLY_LIT_SINGLE_FLICKER, type CeilingLightingPreset } from './ceilingPresets'
 import { tileTexture } from './textureUtils'
+import { useDebugFlag } from '../debug/debugFlags'
 
 // La texture ceiling_color.jpg dessine déjà, à l'intérieur de l'image, le
 // quadrillage de 2x2 "petites cases" (l'ancienne unité CEILING_TILE_SIZE) —
@@ -76,6 +77,8 @@ type CeilingGridProps = {
 }
 
 export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER, depth, centerZ }: CeilingGridProps) {
+  const showPlane = useDebugFlag('ceilingPlane')
+  const showLights = useDebugFlag('ceilingLights')
   const ceilingColorMap = useTexture('/textures/ceiling/ceiling_color.jpg')
   const layout = useMemo(() => buildLayout(preset, depth, centerZ), [preset, depth, centerZ])
 
@@ -94,25 +97,28 @@ export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER, depth, centerZ 
 
   return (
     <>
-      <mesh
-        position={[0, layout.ceilingY, centerZ]}
-        rotation={[Math.PI / 2, 0, 0]}
-        material={ceilingMaterial}
-        receiveShadow
-      >
-        <planeGeometry args={[ROOM_WIDTH, depth]} />
-      </mesh>
+      {showPlane && (
+        <mesh
+          position={[0, layout.ceilingY, centerZ]}
+          rotation={[Math.PI / 2, 0, 0]}
+          material={ceilingMaterial}
+          receiveShadow
+        >
+          <planeGeometry args={[ROOM_WIDTH, depth]} />
+        </mesh>
+      )}
 
-      {layout.lightPanels.map((panel, i) => (
-        <CeilingLightPanel
-          key={i}
-          position={[panel.x, layout.ceilingY, panel.z]}
-          size={[LIGHT_PANEL_SIZE, LIGHT_PANEL_SIZE]}
-          state={panel.state}
-          zoneMinZ={centerZ - depth / 2}
-          zoneMaxZ={centerZ + depth / 2}
-        />
-      ))}
+      {showLights &&
+        layout.lightPanels.map((panel, i) => (
+          <CeilingLightPanel
+            key={i}
+            position={[panel.x, layout.ceilingY, panel.z]}
+            size={[LIGHT_PANEL_SIZE, LIGHT_PANEL_SIZE]}
+            state={panel.state}
+            zoneMinZ={centerZ - depth / 2}
+            zoneMaxZ={centerZ + depth / 2}
+          />
+        ))}
     </>
   )
 }
