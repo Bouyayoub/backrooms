@@ -7,7 +7,7 @@ import { getLookState } from '../input/lookInput'
 import { consumeJumpRequest, isCrouching } from '../input/actionInput'
 import { playFootstep, playLanding } from '../audio/soundManager'
 import { resolveCollisions, clampHeadHeight } from '../scene/colliders'
-import { playerPosition, setPlayerGrounded, setEyeHeight, setCameraBlend } from './playerState'
+import { playerPosition, setPlayerGrounded, setEyeHeight, setCameraBlend, setForcedCrouch } from './playerState'
 import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
@@ -150,8 +150,14 @@ export function PlayerController() {
       stepDistance.current = 0
     }
 
+    // Sous un plafond bas (conduit), impossible de se relever : on reste
+    // accroupi même touche relâchée, jusqu'à en être sorti.
+    const ceilingY = clampHeadHeight(group.position.x, group.position.z, PLAYER_RADIUS, Infinity)
+    const lowCeiling = ceilingY < FLOOR_Y + STANDING_EYE_HEIGHT + HEAD_CLEARANCE
+    setForcedCrouch(lowCeiling)
+
     // Transition douce (pas instantanée) entre hauteur debout et accroupie
-    const targetEyeHeight = isCrouching() ? CROUCH_EYE_HEIGHT : STANDING_EYE_HEIGHT
+    const targetEyeHeight = isCrouching() || lowCeiling ? CROUCH_EYE_HEIGHT : STANDING_EYE_HEIGHT
     eyeHeight.current = THREE.MathUtils.damp(
       eyeHeight.current,
       targetEyeHeight,
@@ -176,9 +182,11 @@ export function PlayerController() {
     }
 
     // Toujours résolu, même sans déplacement horizontal (les murs internes
-    // n'ont pas besoin qu'on bouge pour nous repousser). En l'air, un
-    // linteau bloque comme un mur plein — au sol, on passe librement dessous.
-    const resolved = resolveCollisions(group.position.x, group.position.z, PLAYER_RADIUS, jumpOffset.current > 0)
+    // n'ont pas besoin qu'on bouge pour nous repousser). Un obstacle en
+    // hauteur ne bloque que si la tête le dépasse : linteau franchi debout
+    // mais pas en sautant, conduit franchi seulement accroupi.
+    const headY = FLOOR_Y + eyeHeight.current + jumpOffset.current + HEAD_CLEARANCE
+    const resolved = resolveCollisions(group.position.x, group.position.z, PLAYER_RADIUS, headY)
     group.position.x = resolved.x
     group.position.z = resolved.z
 

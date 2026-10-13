@@ -19,6 +19,18 @@ export function isPlayerGrounded() {
   return grounded
 }
 
+// Accroupi forcé : le joueur est sous un plafond bas (conduit) et ne peut
+// pas se relever, même touche relâchée. Sert à l'animation (CharacterModel).
+let forcedCrouch = false
+
+export function setForcedCrouch(value: boolean) {
+  forcedCrouch = value
+}
+
+export function isForcedCrouch() {
+  return forcedCrouch
+}
+
 // Hauteur actuelle des yeux au-dessus du sol (varie en douceur entre debout
 // et accroupi) — sert à positionner verticalement le modèle 3D du joueur,
 // dont les pieds doivent rester au sol pendant que la caméra, elle, est à

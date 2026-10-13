@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useTexture } from '@react-three/drei'
 import { ROOM_WIDTH, ROOM_HEIGHT } from '../scene/dimensions'
-import { setCollider, removeCollider, setAirborneCollider, removeAirborneCollider } from '../scene/colliders'
+import { setCollider, removeCollider, setOverheadCollider, removeOverheadCollider } from '../scene/colliders'
 import { DOOR_Z, WALL_THICKNESS, DOOR_WIDTH, DOOR_HEIGHT } from './doorPuzzleConfig'
 import { tileTexture } from '../scene/textureUtils'
 
@@ -62,8 +62,8 @@ export function DividerWall() {
     setCollider('divider-wall-left', { minX: -halfRoom, maxX: -halfDoor, minZ, maxZ })
     setCollider('divider-wall-right', { minX: halfDoor, maxX: halfRoom, minZ, maxZ })
     // Le linteau est permanent (contrairement à la porte) : au sol, on passe
-    // librement dessous ; en l'air (saut), il bloque comme un mur plein.
-    setAirborneCollider('divider-wall-lintel', {
+    // librement dessous ; en sautant, il bloque comme un mur plein.
+    setOverheadCollider('divider-wall-lintel', {
       minX: -halfDoor,
       maxX: halfDoor,
       minZ,
@@ -73,7 +73,7 @@ export function DividerWall() {
     return () => {
       removeCollider('divider-wall-left')
       removeCollider('divider-wall-right')
-      removeAirborneCollider('divider-wall-lintel')
+      removeOverheadCollider('divider-wall-lintel')
     }
   }, [halfRoom, halfDoor, lintelBottomY])
 

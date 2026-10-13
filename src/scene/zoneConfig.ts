@@ -3,7 +3,16 @@ import { SECRET_WALL_Z } from '../gameplay/secretWallConfig'
 import { isDoorOpen } from '../gameplay/doorState'
 import { isSyncPassageOpen } from '../gameplay/syncButtonsState'
 
-export type ZoneId = 'spawn' | 'second-room' | 'hub' | 'sync-buttons-room' | 'mirror-room'
+export type ZoneId =
+  | 'spawn'
+  | 'second-room'
+  | 'hub'
+  | 'sync-buttons-room'
+  | 'mirror-room'
+  | 'vent-room'
+  | 'vent-duct'
+  | 'vent-door-corridor'
+  | 'vent-exit-room'
 
 // Une zone est un rectangle au sol (vu de dessus) : les salles n'ont plus
 // toutes la même largeur (le hub est deux fois plus large que le couloir du
@@ -37,9 +46,11 @@ const HUB_BOUNDS: ZoneBounds = {
   minZ: DOOR_Z - HUB_SIZE,
   maxZ: DOOR_Z,
 }
-// Ouverture (sans porte) du hub vers la branche droite, au milieu du mur est.
+// Ouvertures (sans porte) du hub vers les branches droite et gauche, au
+// milieu des murs est et ouest.
 export const HUB_EXIT_WIDTH = 2
 export const HUB_EAST_EXIT_Z = (HUB_BOUNDS.minZ + HUB_BOUNDS.maxZ) / 2
+export const HUB_WEST_EXIT_Z = HUB_EAST_EXIT_Z
 
 // BRANCHE DROITE, salle 1 : énigme 2 (boutons synchronisés). Grande salle
 // collée au mur est du hub, centrée sur son ouverture.
@@ -59,6 +70,52 @@ const MIRROR_ROOM_BOUNDS: ZoneBounds = {
   maxX: SYNC_ROOM_BOUNDS.maxX + STANDARD_ZONE_DEPTH,
   minZ: HUB_EAST_EXIT_Z - STANDARD_ZONE_DEPTH / 2,
   maxZ: HUB_EAST_EXIT_Z + STANDARD_ZONE_DEPTH / 2,
+}
+
+// BRANCHE GAUCHE : énigme 3 (conduit). Deux salles séparées par un
+// massif de VENT_BLOCK_DEPTH mètres, traversé par deux passages :
+// - un couloir fermé par une porte (côté salle A), qui s'ouvre avec un
+//   levier situé côté salle B ;
+// - un conduit d'aération bas (à franchir accroupi), fermé côté salle A par
+//   une grille qu'un joueur doit maintenir levée avec une manivelle.
+const VENT_ROOM_WIDTH = 10 // en X
+const VENT_ROOM_DEPTH = 12 // en Z
+const VENT_ROOM_BOUNDS: ZoneBounds = {
+  minX: HUB_BOUNDS.minX - VENT_ROOM_WIDTH,
+  maxX: HUB_BOUNDS.minX,
+  minZ: HUB_WEST_EXIT_Z - VENT_ROOM_DEPTH / 2,
+  maxZ: HUB_WEST_EXIT_Z + VENT_ROOM_DEPTH / 2,
+}
+const VENT_BLOCK_DEPTH = 5
+const VENT_BLOCK_MIN_X = VENT_ROOM_BOUNDS.minX - VENT_BLOCK_DEPTH
+
+// Couloir de la porte, aligné sur l'entrée depuis le hub.
+export const VENT_DOOR_WIDTH = 1.2
+export const VENT_DOOR_Z = HUB_WEST_EXIT_Z
+const VENT_DOOR_CORRIDOR_BOUNDS: ZoneBounds = {
+  minX: VENT_BLOCK_MIN_X,
+  maxX: VENT_ROOM_BOUNDS.minX,
+  minZ: VENT_DOOR_Z - VENT_DOOR_WIDTH / 2,
+  maxZ: VENT_DOOR_Z + VENT_DOOR_WIDTH / 2,
+}
+
+// Conduit : 1 m de large, plus au nord.
+export const DUCT_WIDTH = 1
+export const DUCT_Z = HUB_WEST_EXIT_Z + 4
+const VENT_DUCT_BOUNDS: ZoneBounds = {
+  minX: VENT_BLOCK_MIN_X,
+  maxX: VENT_ROOM_BOUNDS.minX,
+  minZ: DUCT_Z - DUCT_WIDTH / 2,
+  maxZ: DUCT_Z + DUCT_WIDTH / 2,
+}
+
+// Salle B, derrière le massif. Pour l'instant une salle simple : le couloir
+// des néons (énigme 8) partira d'ici.
+const VENT_EXIT_ROOM_BOUNDS: ZoneBounds = {
+  minX: VENT_BLOCK_MIN_X - STANDARD_ZONE_DEPTH,
+  maxX: VENT_BLOCK_MIN_X,
+  minZ: HUB_WEST_EXIT_Z - 5,
+  maxZ: HUB_WEST_EXIT_Z + 5,
 }
 
 // Le joueur (son centre) ne peut pas sortir des zones débloquées : sans
@@ -96,6 +153,32 @@ export const ZONES: ZoneDef[] = [
     id: 'mirror-room',
     bounds: MIRROR_ROOM_BOUNDS,
     unlocksWhen: (pos) => isSyncPassageOpen() && pos.x >= SYNC_ROOM_BOUNDS.maxX - ZONE_UNLOCK_MARGIN,
+  },
+  {
+    id: 'vent-room',
+    bounds: VENT_ROOM_BOUNDS,
+    // Ouverture libre : débloquée en approchant le mur ouest du hub.
+    unlocksWhen: (pos) => pos.x <= HUB_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
+  },
+  {
+    // La grille fermée (un collider) bloque physiquement l'entrée : la zone
+    // peut se débloquer dès qu'on approche du mur.
+    id: 'vent-duct',
+    bounds: VENT_DUCT_BOUNDS,
+    unlocksWhen: (pos) => pos.x <= VENT_ROOM_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
+  },
+  {
+    // Praticable des deux côtés jusqu'à la porte : depuis la salle B (on
+    // doit pouvoir s'approcher de la porte fermée), et depuis la salle A une
+    // fois la porte ouverte. La porte fermée (un collider) bloque le reste.
+    id: 'vent-door-corridor',
+    bounds: VENT_DOOR_CORRIDOR_BOUNDS,
+    unlocksWhen: (pos) => pos.x <= VENT_ROOM_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
+  },
+  {
+    id: 'vent-exit-room',
+    bounds: VENT_EXIT_ROOM_BOUNDS,
+    unlocksWhen: (pos) => pos.x <= VENT_BLOCK_MIN_X + ZONE_UNLOCK_MARGIN,
   },
 ]
 

@@ -5,13 +5,13 @@ export type BoxCollider = { minX: number; maxX: number; minZ: number; maxZ: numb
 // Bloquent en permanence, quelle que soit la posture du joueur.
 const colliders = new Map<string, BoxCollider>()
 
-// Ne bloquent qu'en l'air (ex: un linteau) : au sol, on marche dessous
-// librement ; en sautant dedans, ça se comporte comme un mur plein — le
-// joueur est stoppé net et doit retomber avant de pouvoir avancer à nouveau.
-// minY sert au second mécanisme ci-dessous (clampHeadHeight), pour le cas où
-// le joueur est déjà pile centré dans l'obstacle (saut sur place).
-export type AirborneCollider = BoxCollider & { minY: number }
-const airborneColliders = new Map<string, AirborneCollider>()
+// Obstacles en hauteur (linteau, plafond bas d'un conduit) : ils ne bloquent
+// que si la tête du joueur dépasse leur bas (minY). On passe sous un linteau
+// debout, mais pas en sautant ; on n'entre dans un conduit qu'accroupi.
+// minY sert aussi au second mécanisme ci-dessous (clampHeadHeight), pour le
+// cas où le joueur est déjà dessous (saut sur place, se relever).
+export type OverheadCollider = BoxCollider & { minY: number }
+const overheadColliders = new Map<string, OverheadCollider>()
 
 export function setCollider(id: string, box: BoxCollider) {
   colliders.set(id, box)
@@ -20,19 +20,19 @@ export function setCollider(id: string, box: BoxCollider) {
 // Debug uniquement (voir PerfMonitor) : une croissance continue indiquerait
 // une fuite (un collider enregistré sans jamais être retiré).
 export function getColliderCounts() {
-  return { colliders: colliders.size, airborneColliders: airborneColliders.size }
+  return { colliders: colliders.size, overheadColliders: overheadColliders.size }
 }
 
 export function removeCollider(id: string) {
   colliders.delete(id)
 }
 
-export function setAirborneCollider(id: string, box: AirborneCollider) {
-  airborneColliders.set(id, box)
+export function setOverheadCollider(id: string, box: OverheadCollider) {
+  overheadColliders.set(id, box)
 }
 
-export function removeAirborneCollider(id: string) {
-  airborneColliders.delete(id)
+export function removeOverheadCollider(id: string) {
+  overheadColliders.delete(id)
 }
 
 function clampValue(value: number, min: number, max: number) {
@@ -46,7 +46,8 @@ export function resolveCollisions(
   x: number,
   z: number,
   radius: number,
-  airborne: boolean,
+  // Hauteur (monde) du sommet de la tête du joueur
+  headY: number,
 ): { x: number; z: number } {
   let resultX = x
   let resultZ = z
@@ -84,7 +85,9 @@ export function resolveCollisions(
   }
 
   colliders.forEach((box) => pushOut(box, true))
-  if (airborne) airborneColliders.forEach((box) => pushOut(box, false))
+  overheadColliders.forEach((box) => {
+    if (headY > box.minY) pushOut(box, false)
+  })
 
   return { x: resultX, z: resultZ }
 }
@@ -95,7 +98,7 @@ export function resolveCollisions(
 export function clampHeadHeight(x: number, z: number, radius: number, headY: number): number {
   let maxHeadY = Infinity
 
-  airborneColliders.forEach((box) => {
+  overheadColliders.forEach((box) => {
     const closestX = clampValue(x, box.minX, box.maxX)
     const closestZ = clampValue(z, box.minZ, box.maxZ)
     const dx = x - closestX

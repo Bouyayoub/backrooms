@@ -12,10 +12,20 @@ import { ObjectiveBoard } from '../gameplay/ObjectiveBoard'
 import { TelephoneBooth } from '../gameplay/TelephoneBooth'
 import { SyncButtonsPuzzle } from '../gameplay/SyncButtonsPuzzle'
 import { SYNC_DOOR_Z, SYNC_DOOR_WIDTH } from '../gameplay/syncButtonsConfig'
+import { VentPuzzle } from '../gameplay/VentPuzzle'
 import { RemotePlayer } from '../network/RemotePlayer'
 import { HubPillars } from './HubPillars'
 import { HUB_PILLARS } from './hubConfig'
-import { getZoneBounds, HUB_EAST_EXIT_Z, HUB_EXIT_WIDTH } from './zoneConfig'
+import {
+  getZoneBounds,
+  HUB_EAST_EXIT_Z,
+  HUB_WEST_EXIT_Z,
+  HUB_EXIT_WIDTH,
+  VENT_DOOR_Z,
+  VENT_DOOR_WIDTH,
+  DUCT_Z,
+  DUCT_WIDTH,
+} from './zoneConfig'
 import type { WallOpenings } from './RoomShell'
 import { FOG_NEAR, FOG_FAR } from './dimensions'
 import { useDebugFlag } from '../debug/debugFlags'
@@ -25,6 +35,10 @@ const SECOND_ROOM_BOUNDS = getZoneBounds('second-room')
 const HUB_BOUNDS = getZoneBounds('hub')
 const SYNC_ROOM_BOUNDS = getZoneBounds('sync-buttons-room')
 const MIRROR_ROOM_BOUNDS = getZoneBounds('mirror-room')
+const VENT_ROOM_BOUNDS = getZoneBounds('vent-room')
+const VENT_DUCT_BOUNDS = getZoneBounds('vent-duct')
+const VENT_DOOR_CORRIDOR_BOUNDS = getZoneBounds('vent-door-corridor')
+const VENT_EXIT_ROOM_BOUNDS = getZoneBounds('vent-exit-room')
 
 // Ouvertures dans les murs de chaque salle (voir RoomShell). Constantes de
 // module : RoomShell recalcule ses murs si l'objet change de référence.
@@ -33,12 +47,27 @@ const MIRROR_ROOM_BOUNDS = getZoneBounds('mirror-room')
 const CORRIDOR_FULL_WIDTH = { from: SECOND_ROOM_BOUNDS.minX, to: SECOND_ROOM_BOUNDS.maxX }
 const HUB_EAST_EXIT = { from: HUB_EAST_EXIT_Z - HUB_EXIT_WIDTH / 2, to: HUB_EAST_EXIT_Z + HUB_EXIT_WIDTH / 2 }
 const SYNC_DOOR_OPENING = { from: SYNC_DOOR_Z - SYNC_DOOR_WIDTH / 2, to: SYNC_DOOR_Z + SYNC_DOOR_WIDTH / 2 }
+const HUB_WEST_EXIT = { from: HUB_WEST_EXIT_Z - HUB_EXIT_WIDTH / 2, to: HUB_WEST_EXIT_Z + HUB_EXIT_WIDTH / 2 }
+const VENT_DOOR_OPENING = { from: VENT_DOOR_Z - VENT_DOOR_WIDTH / 2, to: VENT_DOOR_Z + VENT_DOOR_WIDTH / 2 }
+const DUCT_OPENING = { from: DUCT_Z - DUCT_WIDTH / 2, to: DUCT_Z + DUCT_WIDTH / 2 }
+// Toute la largeur d'un passage étroit (couloir, conduit) : ses deux bouts
+// sont ouverts, les murs des salles A et B les encadrent.
+const DUCT_ENDS = { from: VENT_DUCT_BOUNDS.minZ, to: VENT_DUCT_BOUNDS.maxZ }
+const VENT_CORRIDOR_ENDS = { from: VENT_DOOR_CORRIDOR_BOUNDS.minZ, to: VENT_DOOR_CORRIDOR_BOUNDS.maxZ }
 
 const SPAWN_OPENINGS: WallOpenings = { minZ: [CORRIDOR_FULL_WIDTH] }
 const SECOND_ROOM_OPENINGS: WallOpenings = { minZ: [CORRIDOR_FULL_WIDTH], maxZ: [CORRIDOR_FULL_WIDTH] }
-const HUB_OPENINGS: WallOpenings = { maxZ: [CORRIDOR_FULL_WIDTH], maxX: [HUB_EAST_EXIT] }
+const HUB_OPENINGS: WallOpenings = {
+  maxZ: [CORRIDOR_FULL_WIDTH],
+  maxX: [HUB_EAST_EXIT],
+  minX: [HUB_WEST_EXIT],
+}
 const SYNC_ROOM_OPENINGS: WallOpenings = { minX: [HUB_EAST_EXIT], maxX: [SYNC_DOOR_OPENING] }
 const MIRROR_ROOM_OPENINGS: WallOpenings = { minX: [SYNC_DOOR_OPENING] }
+const VENT_ROOM_OPENINGS: WallOpenings = { maxX: [HUB_WEST_EXIT], minX: [VENT_DOOR_OPENING, DUCT_OPENING] }
+const VENT_DUCT_OPENINGS: WallOpenings = { minX: [DUCT_ENDS], maxX: [DUCT_ENDS] }
+const VENT_CORRIDOR_OPENINGS: WallOpenings = { minX: [VENT_CORRIDOR_ENDS], maxX: [VENT_CORRIDOR_ENDS] }
+const VENT_EXIT_ROOM_OPENINGS: WallOpenings = { maxX: [VENT_DOOR_OPENING, DUCT_OPENING] }
 
 export function Scene() {
   const showSecondRoomShell = useDebugFlag('secondRoomShell')
@@ -82,8 +111,8 @@ export function Scene() {
       <Door />
       <PressurePlates />
 
-      {/* HUB : grande salle à piliers, carrefour des branches. Sortie à
-          droite (branche droite) ; la branche gauche viendra plus tard. */}
+      {/* HUB : grande salle à piliers, carrefour des branches gauche et
+          droite. */}
       <RoomShell id="hub" bounds={HUB_BOUNDS} openings={HUB_OPENINGS} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={HUB_BOUNDS} blockers={HUB_PILLARS} />
       <HubPillars />
@@ -97,6 +126,21 @@ export function Scene() {
           l'instant une simple salle derrière la porte des boutons. */}
       <RoomShell id="mirror-room" bounds={MIRROR_ROOM_BOUNDS} openings={MIRROR_ROOM_OPENINGS} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MIRROR_ROOM_BOUNDS} />
+
+      {/* Branche gauche, salle A : énigme 3, le conduit. Le massif entre A
+          et B est traversé par le couloir de la porte et par le conduit,
+          tous deux bas de plafond et sans plafonnier : ils restent
+          sombres. */}
+      <RoomShell id="vent-room" bounds={VENT_ROOM_BOUNDS} openings={VENT_ROOM_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={VENT_ROOM_BOUNDS} />
+      <RoomShell id="vent-duct" bounds={VENT_DUCT_BOUNDS} openings={VENT_DUCT_OPENINGS} />
+      <RoomShell id="vent-door-corridor" bounds={VENT_DOOR_CORRIDOR_BOUNDS} openings={VENT_CORRIDOR_OPENINGS} />
+      <VentPuzzle />
+
+      {/* Branche gauche, salle B : arrivée du conduit et levier de la
+          porte. Le couloir des néons (énigme 8) partira d'ici. */}
+      <RoomShell id="vent-exit-room" bounds={VENT_EXIT_ROOM_BOUNDS} openings={VENT_EXIT_ROOM_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={VENT_EXIT_ROOM_BOUNDS} />
 
       <RemotePlayer />
     </>

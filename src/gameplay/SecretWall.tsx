@@ -5,8 +5,8 @@ import { ROOM_WIDTH, ROOM_HEIGHT } from '../scene/dimensions'
 import {
   setCollider,
   removeCollider,
-  setAirborneCollider,
-  removeAirborneCollider,
+  setOverheadCollider,
+  removeOverheadCollider,
 } from '../scene/colliders'
 import {
   SECRET_WALL_Z,
@@ -117,7 +117,7 @@ export function SecretWall() {
     })
 
     // Linteau au-dessus du passage (bloque seulement si le joueur saute dans le haut du mur)
-    setAirborneCollider('secret-wall-lintel', {
+    setOverheadCollider('secret-wall-lintel', {
       minX: -halfDoor,
       maxX: halfDoor,
       minZ,
@@ -128,7 +128,7 @@ export function SecretWall() {
     return () => {
       removeCollider('secret-wall-left')
       removeCollider('secret-wall-right')
-      removeAirborneCollider('secret-wall-lintel')
+      removeOverheadCollider('secret-wall-lintel')
     }
   }, [])
 

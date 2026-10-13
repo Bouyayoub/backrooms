@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { ROOM_HEIGHT, WALL_THICKNESS } from '../scene/dimensions'
-import { tileTexture } from '../scene/textureUtils'
-import { setCollider, removeCollider, setAirborneCollider, removeAirborneCollider } from '../scene/colliders'
+import { setCollider, removeCollider } from '../scene/colliders'
+import { SinkingDoor } from './SinkingDoor'
 import { registerInteractable } from '../interaction/interactionState'
 import { playerPosition } from '../player/playerState'
 import { registerDebugKey } from '../debug/debugKeys'
@@ -42,11 +41,6 @@ const LAMP_ON = new THREE.Color('#5dff6a')
 
 const pedestalMaterial = new THREE.MeshStandardMaterial({ color: '#4a4a48', roughness: 0.7, metalness: 0.4 })
 const panelMaterial = new THREE.MeshStandardMaterial({ color: '#202020', roughness: 0.8 })
-const doorMaterial = new THREE.MeshStandardMaterial({ color: '#5c5f63', roughness: 0.5, metalness: 0.6 })
-// Dessous du linteau : même couleur unie que les rebords du mur du sas
-// (DividerWall), les faces avant/arrière portent le papier peint.
-const lintelEdgeMaterial = new THREE.MeshLambertMaterial({ color: '#7a6b45' })
-const WALL_TILE_SIZE = 2
 
 // --- Pupitres ---------------------------------------------------------------
 
@@ -160,79 +154,18 @@ function IndicatorPanel() {
 }
 
 // --- Porte de sortie ------------------------------------------------------
-// Une fois le passage ouvert, elle s'enfonce dans le sol (en dessous, il n'y
-// a rien à voir, la caméra n'y va jamais) et ne remonte plus.
-
-const DOOR_THICKNESS = 0.08
-// Le linteau prolonge le mur épais au-dessus de la porte
-const LINTEL_THICKNESS = WALL_THICKNESS
-const DOOR_CLOSED_Y = FLOOR_Y + SYNC_DOOR_HEIGHT / 2
-const DOOR_OPEN_Y = FLOOR_Y - SYNC_DOOR_HEIGHT / 2 - 0.05
-const DOOR_SLIDE_SPEED = 2.5
 
 function SyncDoor() {
   const open = useSyncExternalStore(subscribeSyncButtons, isSyncPassageOpen)
-  const doorRef = useRef<THREE.Mesh>(null)
-  const halfWidth = SYNC_DOOR_WIDTH / 2
-  const lintelBottomY = FLOOR_Y + SYNC_DOOR_HEIGHT
-  const lintelHeight = ROOM_HEIGHT / 2 + 0.05 - lintelBottomY
-  const wallColorMap = useTexture('/textures/wall/wall_color.jpg')
-
-  // Ordre des faces de BoxGeometry : +x, -x, +y, -y, +z, -z. Les faces ±x
-  // sont celles vues depuis les deux salles : papier peint des murs.
-  const lintelMaterials = useMemo(() => {
-    const texture = tileTexture(wallColorMap, SYNC_DOOR_WIDTH / WALL_TILE_SIZE, lintelHeight / WALL_TILE_SIZE)
-    const front = new THREE.MeshLambertMaterial({ map: texture })
-    return [front, front, lintelEdgeMaterial, lintelEdgeMaterial, lintelEdgeMaterial, lintelEdgeMaterial]
-  }, [wallColorMap, lintelHeight])
-
-  // Linteau permanent : au sol on passe dessous, en sautant il bloque.
-  useEffect(() => {
-    setAirborneCollider('sync-door-lintel', {
-      minX: SYNC_DOOR_X - LINTEL_THICKNESS / 2,
-      maxX: SYNC_DOOR_X + LINTEL_THICKNESS / 2,
-      minZ: SYNC_DOOR_Z - halfWidth,
-      maxZ: SYNC_DOOR_Z + halfWidth,
-      minY: lintelBottomY,
-    })
-    return () => removeAirborneCollider('sync-door-lintel')
-  }, [halfWidth, lintelBottomY])
-
-  useEffect(() => {
-    if (open) return
-    setCollider('sync-door', {
-      minX: SYNC_DOOR_X - DOOR_THICKNESS / 2,
-      maxX: SYNC_DOOR_X + DOOR_THICKNESS / 2,
-      minZ: SYNC_DOOR_Z - halfWidth,
-      maxZ: SYNC_DOOR_Z + halfWidth,
-    })
-    return () => removeCollider('sync-door')
-  }, [open, halfWidth])
-
-  useFrame((_, delta) => {
-    const door = doorRef.current
-    if (!door || !open) return
-    door.position.y = THREE.MathUtils.damp(door.position.y, DOOR_OPEN_Y, DOOR_SLIDE_SPEED, delta)
-  })
-
   return (
-    <>
-      <mesh
-        position={[SYNC_DOOR_X, lintelBottomY + lintelHeight / 2, SYNC_DOOR_Z]}
-        material={lintelMaterials}
-        receiveShadow
-      >
-        <boxGeometry args={[LINTEL_THICKNESS, lintelHeight, SYNC_DOOR_WIDTH]} />
-      </mesh>
-      <mesh
-        ref={doorRef}
-        position={[SYNC_DOOR_X, DOOR_CLOSED_Y, SYNC_DOOR_Z]}
-        material={doorMaterial}
-        receiveShadow
-      >
-        <boxGeometry args={[DOOR_THICKNESS, SYNC_DOOR_HEIGHT, SYNC_DOOR_WIDTH]} />
-      </mesh>
-    </>
+    <SinkingDoor
+      id="sync-door"
+      x={SYNC_DOOR_X}
+      z={SYNC_DOOR_Z}
+      width={SYNC_DOOR_WIDTH}
+      height={SYNC_DOOR_HEIGHT}
+      open={open}
+    />
   )
 }
 

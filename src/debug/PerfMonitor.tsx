@@ -49,7 +49,7 @@ export function PerfMonitor() {
           `drawCalls=${gl.info.render.calls} triangles=${gl.info.render.triangles} ` +
           `geometries=${gl.info.memory.geometries} textures=${gl.info.memory.textures} ` +
           `programs=${gl.info.programs?.length ?? '?'} heapMB=${getUsedHeapMB() ?? '?'} ` +
-          `colliders=${counts.colliders}/${counts.airborneColliders}`,
+          `colliders=${counts.colliders}/${counts.overheadColliders}`,
       )
     }
 
@@ -64,7 +64,7 @@ export function PerfMonitor() {
           `zone=${currentZoneLabel(playerPosition.z)} drawCalls=${gl.info.render.calls} ` +
           `triangles=${gl.info.render.triangles} geometries=${gl.info.memory.geometries} ` +
           `textures=${gl.info.memory.textures} programs=${gl.info.programs?.length ?? '?'} ` +
-          `heapMB=${getUsedHeapMB() ?? '?'} colliders=${counts.colliders}/${counts.airborneColliders}`,
+          `heapMB=${getUsedHeapMB() ?? '?'} colliders=${counts.colliders}/${counts.overheadColliders}`,
       )
       frameTimes.current = []
       windowStart.current = now

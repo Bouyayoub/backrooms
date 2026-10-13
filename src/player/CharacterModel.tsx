@@ -4,7 +4,13 @@ import { useGLTF, useAnimations } from '@react-three/drei'
 import type * as THREE from 'three'
 import { getMovementVector } from '../input/movementInput'
 import { isCrouching } from '../input/actionInput'
-import { isPlayerGrounded, getEyeHeight, getCameraBlend, setLocalAnimationName } from './playerState'
+import {
+  isPlayerGrounded,
+  isForcedCrouch,
+  getEyeHeight,
+  getCameraBlend,
+  setLocalAnimationName,
+} from './playerState'
 import {
   MODEL_PATH,
   MODEL_SCALE,
@@ -29,7 +35,7 @@ function pickAnimation(): AnimationName {
   getMovementVector(movement)
   const moving = movement.x !== 0 || movement.z !== 0
 
-  if (isCrouching()) return moving ? 'crouchwalk' : 'crouch'
+  if (isCrouching() || isForcedCrouch()) return moving ? 'crouchwalk' : 'crouch'
   return moving ? WALK_ANIMATION : 'idle'
 }
 
