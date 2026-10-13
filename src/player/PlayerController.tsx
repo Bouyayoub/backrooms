@@ -12,8 +12,8 @@ import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
 import { CharacterModel } from './CharacterModel'
-import { ROOM_WIDTH, ROOM_HEIGHT, EXISTING_ZONE_OFFSET_Z } from '../scene/dimensions'
-import { checkZoneUnlocks, getWalkableZBounds } from '../scene/zoneState'
+import { ROOM_HEIGHT, EXISTING_ZONE_OFFSET_Z } from '../scene/dimensions'
+import { checkZoneUnlocks, isInsideUnlockedZones } from '../scene/zoneState'
 
 const MOVE_SPEED = 3.2 // unités par seconde
 const STANDING_EYE_HEIGHT = 1.6
@@ -93,23 +93,34 @@ export function PlayerController() {
       const worldX = movement.x * Math.cos(yaw) + movement.z * Math.sin(yaw)
       const worldZ = -movement.x * Math.sin(yaw) + movement.z * Math.cos(yaw)
 
+      const previousX = group.position.x
+      const previousZ = group.position.z
       group.position.x += worldX * MOVE_SPEED * delta
       group.position.z += worldZ * MOVE_SPEED * delta
 
-      // Vérifié avant le clamp ci-dessous : si le joueur vient d'atteindre la
-      // frontière de la zone suivante, elle se débloque et les bornes
-      // praticables s'élargissent dans la foulée, sans à-coup d'un frame à
-      // l'autre.
+      // Vérifié avant le test ci-dessous : si le joueur vient d'atteindre la
+      // frontière de la zone suivante, elle se débloque dans la foulée, sans
+      // à-coup d'un frame à l'autre.
       checkZoneUnlocks({ x: group.position.x, z: group.position.z })
 
-      const halfWidth = ROOM_WIDTH / 2 - PLAYER_RADIUS
-      const zBounds = getWalkableZBounds()
-      group.position.x = THREE.MathUtils.clamp(group.position.x, -halfWidth, halfWidth)
-      group.position.z = THREE.MathUtils.clamp(
-        group.position.z,
-        zBounds.minZ + PLAYER_RADIUS,
-        zBounds.maxZ - PLAYER_RADIUS,
-      )
+      // Le centre du joueur doit rester dans les zones débloquées (les murs
+      // eux-mêmes sont des colliders, voir RoomShell). Si le déplacement en
+      // sort, on annule un seul axe d'abord pour pouvoir glisser le long de
+      // la frontière plutôt que s'y coller. Déjà dehors (repoussé par un
+      // collider, par exemple) : on laisse bouger pour ne jamais bloquer.
+      if (
+        isInsideUnlockedZones(previousX, previousZ) &&
+        !isInsideUnlockedZones(group.position.x, group.position.z)
+      ) {
+        if (isInsideUnlockedZones(previousX, group.position.z)) {
+          group.position.x = previousX
+        } else if (isInsideUnlockedZones(group.position.x, previousZ)) {
+          group.position.z = previousZ
+        } else {
+          group.position.x = previousX
+          group.position.z = previousZ
+        }
+      }
 
       // Pas de bruit de pas en l'air — seulement au sol (debout ou accroupi)
       if (jumpOffset.current === 0) {

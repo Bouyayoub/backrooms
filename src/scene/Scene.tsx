@@ -10,14 +10,35 @@ import { Door } from '../gameplay/Door'
 import { PressurePlates } from '../gameplay/PressurePlate'
 import { ObjectiveBoard } from '../gameplay/ObjectiveBoard'
 import { TelephoneBooth } from '../gameplay/TelephoneBooth'
+import { SyncButtonsPuzzle } from '../gameplay/SyncButtonsPuzzle'
+import { SYNC_DOOR_Z, SYNC_DOOR_WIDTH } from '../gameplay/syncButtonsConfig'
 import { RemotePlayer } from '../network/RemotePlayer'
-import { getZoneBounds } from './zoneConfig'
+import { HubPillars } from './HubPillars'
+import { HUB_PILLARS } from './hubConfig'
+import { getZoneBounds, HUB_EAST_EXIT_Z, HUB_EXIT_WIDTH } from './zoneConfig'
+import type { WallOpenings } from './RoomShell'
 import { FOG_NEAR, FOG_FAR } from './dimensions'
 import { useDebugFlag } from '../debug/debugFlags'
 
 const SPAWN_BOUNDS = getZoneBounds('spawn')
 const SECOND_ROOM_BOUNDS = getZoneBounds('second-room')
-const THIRD_ROOM_BOUNDS = getZoneBounds('third-room')
+const HUB_BOUNDS = getZoneBounds('hub')
+const SYNC_ROOM_BOUNDS = getZoneBounds('sync-buttons-room')
+const MIRROR_ROOM_BOUNDS = getZoneBounds('mirror-room')
+
+// Ouvertures dans les murs de chaque salle (voir RoomShell). Constantes de
+// module : RoomShell recalcule ses murs si l'objet change de référence.
+// Une ouverture sur toute la largeur = frontière fournie par un autre
+// composant (mur secret, mur de la porte du sas).
+const CORRIDOR_FULL_WIDTH = { from: SECOND_ROOM_BOUNDS.minX, to: SECOND_ROOM_BOUNDS.maxX }
+const HUB_EAST_EXIT = { from: HUB_EAST_EXIT_Z - HUB_EXIT_WIDTH / 2, to: HUB_EAST_EXIT_Z + HUB_EXIT_WIDTH / 2 }
+const SYNC_DOOR_OPENING = { from: SYNC_DOOR_Z - SYNC_DOOR_WIDTH / 2, to: SYNC_DOOR_Z + SYNC_DOOR_WIDTH / 2 }
+
+const SPAWN_OPENINGS: WallOpenings = { minZ: [CORRIDOR_FULL_WIDTH] }
+const SECOND_ROOM_OPENINGS: WallOpenings = { minZ: [CORRIDOR_FULL_WIDTH], maxZ: [CORRIDOR_FULL_WIDTH] }
+const HUB_OPENINGS: WallOpenings = { maxZ: [CORRIDOR_FULL_WIDTH], maxX: [HUB_EAST_EXIT] }
+const SYNC_ROOM_OPENINGS: WallOpenings = { minX: [HUB_EAST_EXIT], maxX: [SYNC_DOOR_OPENING] }
+const MIRROR_ROOM_OPENINGS: WallOpenings = { minX: [SYNC_DOOR_OPENING] }
 
 export function Scene() {
   const showSecondRoomShell = useDebugFlag('secondRoomShell')
@@ -38,50 +59,44 @@ export function Scene() {
           déclenchait un téléchargement et une recompilation des shaders de
           toute la scène (nouvelles lumières), donc un freeze. Le passage
           d'une salle à l'autre reste bloqué côté déplacement par zoneState
-          (getWalkableZBounds), et par le mur secret / la porte.
+          (isInsideUnlockedZones), et par les murs / portes.
 
           Salle de spawn */}
-      <RoomShell minZ={SPAWN_BOUNDS.minZ} maxZ={SPAWN_BOUNDS.maxZ} capMinZ={false} />
-      <CeilingGrid
-        preset={FULLY_LIT_SINGLE_FLICKER}
-        depth={SPAWN_BOUNDS.maxZ - SPAWN_BOUNDS.minZ}
-        centerZ={(SPAWN_BOUNDS.minZ + SPAWN_BOUNDS.maxZ) / 2}
-      />
+      <RoomShell id="spawn" bounds={SPAWN_BOUNDS} openings={SPAWN_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={SPAWN_BOUNDS} />
       <ObjectiveBoard />
       <TelephoneBooth />
       <SecretWall />
 
       {/* Deuxième salle, derrière le mur secret */}
       {showSecondRoomShell && (
-        <RoomShell
-          minZ={SECOND_ROOM_BOUNDS.minZ}
-          maxZ={SECOND_ROOM_BOUNDS.maxZ}
-          capMaxZ={false}
-          capMinZ={false}
-        />
+        <RoomShell id="second-room" bounds={SECOND_ROOM_BOUNDS} openings={SECOND_ROOM_OPENINGS} />
       )}
-      <CeilingGrid
-        preset={FULLY_LIT_SINGLE_FLICKER}
-        depth={SECOND_ROOM_BOUNDS.maxZ - SECOND_ROOM_BOUNDS.minZ}
-        centerZ={(SECOND_ROOM_BOUNDS.minZ + SECOND_ROOM_BOUNDS.maxZ) / 2}
-      />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={SECOND_ROOM_BOUNDS} />
       {showSightBaffleWalls && <SightBaffleWalls />}
       {showTeddyBear && <TeddyBear />}
-      {/* Frontière avec la troisième salle : un sas, un mur avec une porte
-          au centre, ouverte seulement tant qu'une des deux plaques (une de
-          chaque côté) est pressée. */}
+      {/* Frontière avec le hub : un sas, un mur avec une porte au centre,
+          ouverte seulement tant qu'une des deux plaques (une de chaque
+          côté) est pressée. */}
       <DividerWall />
       <Door />
       <PressurePlates />
 
-      {/* Troisième salle, derrière la porte (ouverte par la plaque de
-          pression). Même modèle de salle carrée standard que la deuxième. */}
-      <RoomShell minZ={THIRD_ROOM_BOUNDS.minZ} maxZ={THIRD_ROOM_BOUNDS.maxZ} capMaxZ={false} />
-      <CeilingGrid
-        preset={FULLY_LIT_SINGLE_FLICKER}
-        depth={THIRD_ROOM_BOUNDS.maxZ - THIRD_ROOM_BOUNDS.minZ}
-        centerZ={(THIRD_ROOM_BOUNDS.minZ + THIRD_ROOM_BOUNDS.maxZ) / 2}
-      />
+      {/* HUB : grande salle à piliers, carrefour des branches. Sortie à
+          droite (branche droite) ; la branche gauche viendra plus tard. */}
+      <RoomShell id="hub" bounds={HUB_BOUNDS} openings={HUB_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={HUB_BOUNDS} blockers={HUB_PILLARS} />
+      <HubPillars />
+
+      {/* Branche droite, salle 1 : énigme 2, boutons synchronisés */}
+      <RoomShell id="sync-buttons-room" bounds={SYNC_ROOM_BOUNDS} openings={SYNC_ROOM_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={SYNC_ROOM_BOUNDS} />
+      <SyncButtonsPuzzle />
+
+      {/* Branche droite, salle 2 : future énigme 7 (salles miroir), pour
+          l'instant une simple salle derrière la porte des boutons. */}
+      <RoomShell id="mirror-room" bounds={MIRROR_ROOM_BOUNDS} openings={MIRROR_ROOM_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MIRROR_ROOM_BOUNDS} />
 
       <RemotePlayer />
     </>

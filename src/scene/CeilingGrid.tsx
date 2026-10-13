@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useTexture } from '@react-three/drei'
-import { ROOM_HEIGHT, ROOM_WIDTH, CEILING_TILE_SIZE } from './dimensions'
+import { ROOM_HEIGHT, CEILING_TILE_SIZE } from './dimensions'
+import type { ZoneBounds } from './zoneConfig'
+import type { BoxCollider } from './colliders'
 import { FULLY_LIT_SINGLE_FLICKER, type CeilingLightingPreset, type LightPanelState } from './ceilingPresets'
 import { tileTexture } from './textureUtils'
 import { registerLightSources, type LightSource } from './lightPanelRegistry'
@@ -19,12 +21,14 @@ const CEILING_IMAGE_SIZE = CEILING_TILE_SIZE * 2
 // légère marge pour ne pas chevaucher les lignes de grille voisines.
 const LIGHT_PANEL_SIZE = CEILING_TILE_SIZE - 0.03
 
-// Nombre de cadres lumineux par axe, dans chaque salle — indépendant de la
-// taille de l'image du plafond (un essai précédent calait l'espacement sur
-// cette taille, ce qui pouvait ne laisser la place que pour une seule
-// lumière selon la taille de la salle). 3 par axe reproduit à peu près la
-// densité de l'ancien plafond (avant la texture ceiling_color).
-const LIGHTS_PER_AXIS = 3
+// Espacement visé entre deux cadres lumineux : le nombre de cadres par axe
+// suit la taille de la salle (3 pour une salle standard de 8, 6 pour le hub
+// de 16), pour garder la même densité de lumière partout.
+const LIGHT_SPACING = 8 / 3
+
+// Un cadre ne doit pas tomber au-dessus d'un pilier (il serait caché dans
+// le pilier, et sa lumière avec) : marge autour de l'obstacle.
+const BLOCKER_MARGIN = 0.5
 
 // La source de lumière est légèrement abaissée sous la dalle : au ras du
 // plafond, l'angle rasant fait que la lumière diffuse n'éclaire presque plus
@@ -73,10 +77,10 @@ function snapToTileCenter(value: number, originMin: number): number {
 // chacune sur le carreau du quadrillage le plus proche pour que le cadre
 // lumineux tombe pile dedans plutôt qu'à cheval sur deux carreaux.
 function buildAxisPositions(span: number, originMin: number): number[] {
-  if (LIGHTS_PER_AXIS <= 1) return [snapToTileCenter(originMin + span / 2, originMin)]
-  const spacing = span / LIGHTS_PER_AXIS
+  const count = Math.max(1, Math.round(span / LIGHT_SPACING))
+  const spacing = span / count
   const start = originMin + spacing / 2
-  return Array.from({ length: LIGHTS_PER_AXIS }, (_, i) =>
+  return Array.from({ length: count }, (_, i) =>
     snapToTileCenter(start + i * spacing, originMin),
   )
 }
@@ -88,31 +92,39 @@ function offsetFromEdges(value: number, min: number, max: number) {
   return 0
 }
 
-function buildLayout(preset: CeilingLightingPreset, depth: number, centerZ: number) {
-  const xs = buildAxisPositions(ROOM_WIDTH, -ROOM_WIDTH / 2)
-  const zsLocal = buildAxisPositions(depth, -depth / 2)
-  const totalLights = xs.length * zsLocal.length
+function isUnderBlocker(x: number, z: number, blockers: BoxCollider[]) {
+  return blockers.some(
+    (b) =>
+      x > b.minX - BLOCKER_MARGIN &&
+      x < b.maxX + BLOCKER_MARGIN &&
+      z > b.minZ - BLOCKER_MARGIN &&
+      z < b.maxZ + BLOCKER_MARGIN,
+  )
+}
+
+function buildLayout(preset: CeilingLightingPreset, bounds: ZoneBounds, blockers: BoxCollider[]) {
+  const xs = buildAxisPositions(bounds.maxX - bounds.minX, bounds.minX)
+  const zs = buildAxisPositions(bounds.maxZ - bounds.minZ, bounds.minZ)
+  const totalLights = xs.length * zs.length
   const ceilingY = ROOM_HEIGHT / 2
-  const zoneMinZ = centerZ - depth / 2
-  const zoneMaxZ = centerZ + depth / 2
 
   const panels: LightPanel[] = []
   const lightSources: LightSource[] = []
   let lightIndex = 0
-  zsLocal.forEach((zLocal) => {
+  zs.forEach((z) => {
     xs.forEach((x) => {
       const state = preset.getState(lightIndex, totalLights)
       lightIndex++
-      const z = centerZ + zLocal
+      if (isUnderBlocker(x, z, blockers)) return
       panels.push({ position: new THREE.Vector3(x, ceilingY, z), state })
 
       // Une dalle éteinte n'éclaire rien : pas de source de lumière.
       if (state === 'off') return
       lightSources.push({
         position: new THREE.Vector3(
-          x + offsetFromEdges(x, -ROOM_WIDTH / 2, ROOM_WIDTH / 2),
+          x + offsetFromEdges(x, bounds.minX, bounds.maxX),
           ceilingY - LIGHT_SOURCE_DROP,
-          z + offsetFromEdges(z, zoneMinZ, zoneMaxZ),
+          z + offsetFromEdges(z, bounds.minZ, bounds.maxZ),
         ),
         flicker: state === 'on-flicker',
       })
@@ -156,18 +168,27 @@ type CeilingGridProps = {
   preset?: CeilingLightingPreset
   // Étendue de la zone couverte par cette grille — une zone = une grille,
   // chacune déclarant ses propres sources de lumière (voir lightPanelRegistry).
-  depth: number
-  centerZ: number
+  bounds: ZoneBounds
+  // Obstacles qui montent jusqu'au plafond (piliers) : pas de cadre au-dessus.
+  blockers?: BoxCollider[]
 }
 
-export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER, depth, centerZ }: CeilingGridProps) {
+const NO_BLOCKERS: BoxCollider[] = []
+
+export function CeilingGrid({
+  preset = FULLY_LIT_SINGLE_FLICKER,
+  bounds,
+  blockers = NO_BLOCKERS,
+}: CeilingGridProps) {
   const showPlane = useDebugFlag('ceilingPlane')
   const showLights = useDebugFlag('ceilingLights')
   const ceilingColorMap = useTexture('/textures/ceiling/ceiling_color.jpg')
-  const layout = useMemo(() => buildLayout(preset, depth, centerZ), [preset, depth, centerZ])
+  const layout = useMemo(() => buildLayout(preset, bounds, blockers), [preset, bounds, blockers])
+  const width = bounds.maxX - bounds.minX
+  const depth = bounds.maxZ - bounds.minZ
 
   const ceilingMaterial = useMemo(() => {
-    const texture = tileTexture(ceilingColorMap, ROOM_WIDTH / CEILING_IMAGE_SIZE, depth / CEILING_IMAGE_SIZE)
+    const texture = tileTexture(ceilingColorMap, width / CEILING_IMAGE_SIZE, depth / CEILING_IMAGE_SIZE)
     return new THREE.MeshLambertMaterial({
       map: texture,
       // Évite le scintillement (z-fighting) avec la face plafond de
@@ -176,7 +197,7 @@ export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER, depth, centerZ 
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     })
-  }, [ceilingColorMap, depth])
+  }, [ceilingColorMap, width, depth])
 
   // Déclare les sources de lumière de cette zone au pool de lumières (voir
   // CeilingLightPool), et les retire si la grille disparaît ou si
@@ -190,12 +211,12 @@ export function CeilingGrid({ preset = FULLY_LIT_SINGLE_FLICKER, depth, centerZ 
     <>
       {showPlane && (
         <mesh
-          position={[0, layout.ceilingY, centerZ]}
+          position={[(bounds.minX + bounds.maxX) / 2, layout.ceilingY, (bounds.minZ + bounds.maxZ) / 2]}
           rotation={[Math.PI / 2, 0, 0]}
           material={ceilingMaterial}
           receiveShadow
         >
-          <planeGeometry args={[ROOM_WIDTH, depth]} />
+          <planeGeometry args={[width, depth]} />
         </mesh>
       )}
 

@@ -9,12 +9,17 @@ export type Interactable = {
   maxDistance: number
   label: string
   onInteract: () => void
+  // Objet à maintenir (bouton...) : appelé au relâchement de la touche, ou
+  // dès que le joueur ne vise plus l'objet (il s'éloigne, se retourne).
+  onRelease?: () => void
 }
 
 type Listener = () => void
 
 const interactables = new Map<string, Interactable>()
 let focused: Interactable | null = null
+// Objet sur lequel la touche d'interaction est actuellement enfoncée.
+let held: Interactable | null = null
 const listeners = new Set<Listener>()
 
 function notify() {
@@ -35,6 +40,7 @@ export function registerInteractable(interactable: Interactable) {
   interactables.set(interactable.id, interactable)
   return () => {
     interactables.delete(interactable.id)
+    if (held?.id === interactable.id) releaseInteract()
     if (focused?.id === interactable.id) {
       focused = null
       notify()
@@ -48,10 +54,20 @@ export function forEachInteractable(callback: (interactable: Interactable) => vo
 
 export function setFocusedInteractable(next: Interactable | null) {
   if (focused === next) return
+  if (held && held !== next) releaseInteract()
   focused = next
   notify()
 }
 
 export function interact() {
-  focused?.onInteract()
+  if (!focused) return
+  focused.onInteract()
+  held = focused
+}
+
+// Touche d'interaction relâchée (ou objet plus visé, voir plus haut).
+export function releaseInteract() {
+  const released = held
+  held = null
+  released?.onRelease?.()
 }

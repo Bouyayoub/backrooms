@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { interact } from '../interaction/interactionState'
+import { interact, releaseInteract } from '../interaction/interactionState'
 import { closeBoard } from '../board/boardState'
 import { closeDepositResult, getDepositResult } from '../board/deposit'
 import { closePhoneMenu } from '../network/phoneState'
@@ -23,7 +23,20 @@ export function useKeyboardInteract() {
       }
     }
 
+    // Pas de filtre e.repeat ici : un relâchement doit toujours compter.
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'e') releaseInteract()
+    }
+
+    // Fenêtre qui perd le focus (alt-tab) touche enfoncée : le keyup
+    // n'arriverait jamais, le bouton resterait maintenu indéfiniment.
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', releaseInteract)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', releaseInteract)
+    }
   }, [])
 }

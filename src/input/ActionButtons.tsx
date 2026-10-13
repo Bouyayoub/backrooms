@@ -11,6 +11,7 @@ import { getPhotos, subscribePhotos } from '../photo/photoStore'
 import {
   getFocusedInteractable,
   interact,
+  releaseInteract,
   subscribeInteraction,
 } from '../interaction/interactionState'
 import './ActionButtons.css'
@@ -100,6 +101,8 @@ export function ActionButtons() {
         <div
           className={`action-button${canInteract ? '' : ' action-button--disabled'}`}
           onPointerDown={handleInteractDown}
+          onPointerUp={releaseInteract}
+          onPointerCancel={releaseInteract}
         >
           <InteractIcon />
         </div>
