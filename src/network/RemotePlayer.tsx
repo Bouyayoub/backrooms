@@ -88,7 +88,9 @@ export function RemotePlayer() {
     // Obstacle solide pour le joueur local, mis à jour à sa position réelle
     // chaque frame (pas la position lissée du modèle : moins de décalage
     // entre ce qu'on voit et ce contre quoi on bute).
+    // blocksCamera: false : notre caméra peut passer derrière l'autre joueur
     setCollider(COLLIDER_ID, {
+      blocksCamera: false,
       minX: remote.x - PLAYER_RADIUS,
       maxX: remote.x + PLAYER_RADIUS,
       minZ: remote.z - PLAYER_RADIUS,

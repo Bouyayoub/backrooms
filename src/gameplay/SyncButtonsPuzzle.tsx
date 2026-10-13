@@ -53,7 +53,13 @@ function Pedestal({ id, x, z }: { id: SyncButtonId; x: number; z: number }) {
   useEffect(() => {
     const colliderId = `sync-pedestal-${id}`
     const half = PEDESTAL_SIZE / 2
-    setCollider(colliderId, { minX: x - half, maxX: x + half, minZ: z - half, maxZ: z + half })
+    setCollider(colliderId, {
+      minX: x - half,
+      maxX: x + half,
+      minZ: z - half,
+      maxZ: z + half,
+      topY: FLOOR_Y + PEDESTAL_HEIGHT,
+    })
     return () => removeCollider(colliderId)
   }, [id, x, z])
 

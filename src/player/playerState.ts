@@ -58,6 +58,19 @@ export function getCameraBlend() {
   return cameraBlend
 }
 
+// Distance réelle entre la tête du joueur et la caméra troisième personne,
+// raccourcie quand un mur est derrière lui (voir PlayerController). Le
+// modèle 3D se masque quand la caméra est presque dans sa tête.
+let cameraDistance = Infinity
+
+export function setCameraDistance(value: number) {
+  cameraDistance = value
+}
+
+export function getCameraDistance() {
+  return cameraDistance
+}
+
 // Animation actuellement jouée par le personnage local, calculée par
 // CharacterModel — republiée ici pour que NetworkSync puisse l'envoyer à
 // l'autre joueur sans recalculer la même logique une seconde fois.

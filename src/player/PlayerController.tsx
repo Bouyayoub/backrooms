@@ -6,8 +6,15 @@ import { getMovementVector } from '../input/movementInput'
 import { getLookState } from '../input/lookInput'
 import { consumeJumpRequest, isCrouching } from '../input/actionInput'
 import { playFootstep, playLanding } from '../audio/soundManager'
-import { resolveCollisions, clampHeadHeight } from '../scene/colliders'
-import { playerPosition, setPlayerGrounded, setEyeHeight, setCameraBlend, setForcedCrouch } from './playerState'
+import { resolveCollisions, clampHeadHeight, castCameraRay } from '../scene/colliders'
+import {
+  playerPosition,
+  setPlayerGrounded,
+  setEyeHeight,
+  setCameraBlend,
+  setForcedCrouch,
+  setCameraDistance,
+} from './playerState'
 import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
@@ -33,9 +40,16 @@ const THIRD_PERSON_FOV = 70
 // Viseur ouvert : la caméra passe aux yeux du personnage, avec un léger zoom
 const VIEWFINDER_FOV = 45
 const CAMERA_BLEND_SPEED = 12 // vitesse de la transition troisième personne <-> viseur
+// Caméra contre les murs : distance gardée entre la caméra et un obstacle,
+// et vitesse à laquelle elle se recule une fois la voie libre (elle
+// avance, elle, instantanément : on ne doit jamais voir à travers un mur).
+const CAMERA_WALL_MARGIN = 0.2
+const CAMERA_RETURN_SPEED = 8
+const CEILING_Y = ROOM_HEIGHT / 2
 
 // Objets/refs réutilisés chaque frame pour éviter d'en recréer à chaque appel
 const movement = { x: 0, z: 0 }
+const cameraTarget = { x: 0, y: 0, z: 0 }
 
 export function PlayerController() {
   const groupRef = useRef<THREE.Group>(null)
@@ -46,6 +60,8 @@ export function PlayerController() {
   const stepDistance = useRef(0)
   const wasMoving = useRef(false)
   const cameraBlend = useRef(0)
+  // Part (0 à 1) de la distance normale de la caméra effectivement utilisée
+  const cameraReach = useRef(1)
 
   useFrame((_, delta) => {
     const group = groupRef.current
@@ -66,11 +82,6 @@ export function PlayerController() {
       delta,
     )
     const blend = cameraBlend.current
-    camera.position.set(
-      0,
-      THREE.MathUtils.lerp(CAMERA_UP_OFFSET, 0, blend),
-      THREE.MathUtils.lerp(CAMERA_BACK_OFFSET, 0, blend),
-    )
     const fov = THREE.MathUtils.lerp(THIRD_PERSON_FOV, VIEWFINDER_FOV, blend)
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov
@@ -205,6 +216,25 @@ export function PlayerController() {
     setPlayerGrounded(jumpOffset.current === 0)
     setEyeHeight(eyeHeight.current)
     playerPosition.copy(group.position)
+
+    // Caméra : position voulue (derrière et au-dessus de la tête, ou aux
+    // yeux pendant le viseur), puis raccourcie si un obstacle se trouve
+    // entre la tête et elle. Fait en dernier, une fois la position du
+    // joueur définitive pour cette image.
+    const upOffset = THREE.MathUtils.lerp(CAMERA_UP_OFFSET, 0, blend)
+    const backOffset = THREE.MathUtils.lerp(CAMERA_BACK_OFFSET, 0, blend)
+    // Le groupe n'est tourné que par yaw : (0, up, back) en local donne
+    // ceci dans le monde
+    cameraTarget.x = group.position.x + backOffset * Math.sin(yaw)
+    cameraTarget.y = group.position.y + upOffset
+    cameraTarget.z = group.position.z + backOffset * Math.cos(yaw)
+    const reach = castCameraRay(group.position, cameraTarget, CAMERA_WALL_MARGIN, FLOOR_Y, CEILING_Y)
+    cameraReach.current =
+      reach < cameraReach.current
+        ? reach
+        : THREE.MathUtils.damp(cameraReach.current, reach, CAMERA_RETURN_SPEED, delta)
+    camera.position.set(0, upOffset * cameraReach.current, backOffset * cameraReach.current)
+    setCameraDistance(Math.hypot(upOffset, backOffset) * cameraReach.current)
   })
 
   return (

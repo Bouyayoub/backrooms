@@ -9,6 +9,7 @@ import {
   isForcedCrouch,
   getEyeHeight,
   getCameraBlend,
+  getCameraDistance,
   setLocalAnimationName,
 } from './playerState'
 import {
@@ -22,6 +23,9 @@ import {
 
 // Au-delà de cet avancement de la transition vers le viseur, le modèle est masqué
 const HIDE_MODEL_BLEND = 0.8
+// Caméra plus proche que ça de la tête (mur juste derrière le joueur) : on
+// masque aussi le modèle, sinon la caméra filmerait l'intérieur de sa tête.
+const HIDE_MODEL_CAMERA_DISTANCE = 0.45
 
 // À changer en 'walk' pour tester l'autre allure — un seul endroit à modifier.
 const WALK_ANIMATION: AnimationName = 'run'
@@ -62,7 +66,8 @@ export function CharacterModel() {
       groupRef.current.position.y = -getEyeHeight()
       // Caméra quasiment aux yeux du personnage (viseur ouvert) : on masque
       // le modèle plutôt que de voir l'intérieur de son casque.
-      groupRef.current.visible = getCameraBlend() < HIDE_MODEL_BLEND
+      groupRef.current.visible =
+        getCameraBlend() < HIDE_MODEL_BLEND && getCameraDistance() > HIDE_MODEL_CAMERA_DISTANCE
     }
   })
 

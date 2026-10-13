@@ -158,6 +158,7 @@ function Winch() {
       maxX: WINCH_X + half,
       minZ: WINCH_Z - half,
       maxZ: WINCH_Z + half,
+      topY: FLOOR_Y + WINCH_POST_HEIGHT,
     })
     return () => removeCollider('vent-winch-post')
   }, [])
