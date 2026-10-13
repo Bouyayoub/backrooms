@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
-import { ROOM_HEIGHT } from '../scene/dimensions'
+import { ROOM_HEIGHT, WALL_THICKNESS } from '../scene/dimensions'
+import { tileTexture } from '../scene/textureUtils'
 import { setCollider, removeCollider, setAirborneCollider, removeAirborneCollider } from '../scene/colliders'
 import { registerInteractable } from '../interaction/interactionState'
 import { playerPosition } from '../player/playerState'
@@ -41,7 +43,10 @@ const LAMP_ON = new THREE.Color('#5dff6a')
 const pedestalMaterial = new THREE.MeshStandardMaterial({ color: '#4a4a48', roughness: 0.7, metalness: 0.4 })
 const panelMaterial = new THREE.MeshStandardMaterial({ color: '#202020', roughness: 0.8 })
 const doorMaterial = new THREE.MeshStandardMaterial({ color: '#5c5f63', roughness: 0.5, metalness: 0.6 })
-const lintelMaterial = new THREE.MeshLambertMaterial({ color: '#7a6b45' })
+// Dessous du linteau : même couleur unie que les rebords du mur du sas
+// (DividerWall), les faces avant/arrière portent le papier peint.
+const lintelEdgeMaterial = new THREE.MeshLambertMaterial({ color: '#7a6b45' })
+const WALL_TILE_SIZE = 2
 
 // --- Pupitres ---------------------------------------------------------------
 
@@ -102,8 +107,9 @@ const PANEL_WIDTH = 1.6
 const PANEL_HEIGHT = 0.5
 const PANEL_CENTER_Y = FLOOR_Y + SYNC_DOOR_HEIGHT + 0.4
 const BAR_WIDTH = 1.3
-// Face du panneau côté salle (le mur est à SYNC_DOOR_X, la salle à l'ouest)
-const PANEL_X = SYNC_DOOR_X - 0.08
+// Collé à la face du mur côté salle (mur épais : sa face est à une
+// demi-épaisseur de la frontière SYNC_DOOR_X, la salle est à l'ouest)
+const PANEL_X = SYNC_DOOR_X - WALL_THICKNESS / 2 - 0.02
 
 function IndicatorPanel() {
   const lampMaterials = useMemo(
@@ -158,7 +164,8 @@ function IndicatorPanel() {
 // a rien à voir, la caméra n'y va jamais) et ne remonte plus.
 
 const DOOR_THICKNESS = 0.08
-const LINTEL_THICKNESS = 0.12
+// Le linteau prolonge le mur épais au-dessus de la porte
+const LINTEL_THICKNESS = WALL_THICKNESS
 const DOOR_CLOSED_Y = FLOOR_Y + SYNC_DOOR_HEIGHT / 2
 const DOOR_OPEN_Y = FLOOR_Y - SYNC_DOOR_HEIGHT / 2 - 0.05
 const DOOR_SLIDE_SPEED = 2.5
@@ -169,6 +176,15 @@ function SyncDoor() {
   const halfWidth = SYNC_DOOR_WIDTH / 2
   const lintelBottomY = FLOOR_Y + SYNC_DOOR_HEIGHT
   const lintelHeight = ROOM_HEIGHT / 2 + 0.05 - lintelBottomY
+  const wallColorMap = useTexture('/textures/wall/wall_color.jpg')
+
+  // Ordre des faces de BoxGeometry : +x, -x, +y, -y, +z, -z. Les faces ±x
+  // sont celles vues depuis les deux salles : papier peint des murs.
+  const lintelMaterials = useMemo(() => {
+    const texture = tileTexture(wallColorMap, SYNC_DOOR_WIDTH / WALL_TILE_SIZE, lintelHeight / WALL_TILE_SIZE)
+    const front = new THREE.MeshLambertMaterial({ map: texture })
+    return [front, front, lintelEdgeMaterial, lintelEdgeMaterial, lintelEdgeMaterial, lintelEdgeMaterial]
+  }, [wallColorMap, lintelHeight])
 
   // Linteau permanent : au sol on passe dessous, en sautant il bloque.
   useEffect(() => {
@@ -203,7 +219,7 @@ function SyncDoor() {
     <>
       <mesh
         position={[SYNC_DOOR_X, lintelBottomY + lintelHeight / 2, SYNC_DOOR_Z]}
-        material={lintelMaterial}
+        material={lintelMaterials}
         receiveShadow
       >
         <boxGeometry args={[LINTEL_THICKNESS, lintelHeight, SYNC_DOOR_WIDTH]} />

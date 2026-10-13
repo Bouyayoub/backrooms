@@ -18,6 +18,10 @@ export const EXISTING_ZONE_OFFSET_Z = ROOM_DEPTH / 2 - 8
 // texture du plafond (voir CeilingGrid) — une case du papier peint d'origine.
 export const CEILING_TILE_SIZE = 0.9
 
+// Épaisseur d'un mur dont on voit la tranche : mur du sas, et murs percés
+// d'un passage ou d'une porte (voir RoomShell).
+export const WALL_THICKNESS = 0.3
+
 // Distance où le brouillard devient totalement opaque.
 export const FOG_NEAR = 5
 export const FOG_FAR = 22

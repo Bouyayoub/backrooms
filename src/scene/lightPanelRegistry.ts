@@ -6,6 +6,12 @@ import * as THREE from 'three'
 export type LightSource = {
   position: THREE.Vector3
   flicker: boolean
+  // Éclat actuel de la dalle, de 0 (sans vraie lumière) à 1 : écrit à
+  // chaque image par CeilingLightPool (même valeur que l'intensité de la
+  // lumière qu'il lui a attribuée), lu par CeilingGrid pour la couleur de
+  // la dalle. Une dalle loin du joueur n'a pas de lumière : elle ne brille
+  // pas non plus, au lieu de percer le brouillard.
+  glow: number
 }
 
 // Toutes les sources de lumière de la carte, toutes salles confondues.

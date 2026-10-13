@@ -1,9 +1,8 @@
-import { ROOM_WIDTH } from '../scene/dimensions'
+import { ROOM_WIDTH, WALL_THICKNESS } from '../scene/dimensions'
 import { DOOR_Z, getZoneBounds } from '../scene/zoneConfig'
 
-export { DOOR_Z }
+export { DOOR_Z, WALL_THICKNESS }
 
-export const WALL_THICKNESS = 0.3
 export const DOOR_WIDTH = 1.2
 export const DOOR_HEIGHT = 2.2
 export const DOOR_THICKNESS = 0.15

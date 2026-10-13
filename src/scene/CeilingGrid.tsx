@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useTexture } from '@react-three/drei'
 import { ROOM_HEIGHT, CEILING_TILE_SIZE } from './dimensions'
@@ -44,25 +45,35 @@ const WALL_LIGHT_OFFSET = 0.35
 
 // Les dalles n'éclairent plus elles-mêmes (voir CeilingLightPool) : ce sont
 // de simples plaques qui brillent. MeshBasicMaterial ignore totalement les
-// lumières — gratuit à dessiner, et la dalle garde le même éclat qu'elle
-// soit près ou loin du joueur. toneMapped: false affiche la couleur telle
+// lumières — gratuit à dessiner. toneMapped: false affiche la couleur telle
 // quelle, sans l'atténuation du rendu, pour un vrai effet de néon.
+//
+// Une dalle ne brille que si le pool lui a attribué une vraie lumière (voir
+// LightSource.glow) : sinon elle prend la couleur d'une dalle éteinte. Le
+// changement passe par une couleur PAR INSTANCE (un tableau de couleurs
+// envoyé à la carte graphique), pas par un changement de matériau : aucune
+// recompilation de shader, donc aucun freeze.
 const PANEL_GEOMETRY = new THREE.PlaneGeometry(LIGHT_PANEL_SIZE, LIGHT_PANEL_SIZE)
 // Décalage de profondeur plus fort que celui du plan de plafond (-1) : à
 // valeur égale, les deux restaient coplanaires et scintillaient entre eux.
 const PANEL_DEPTH_OFFSET = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }
+const PANEL_LIT_COLOR = new THREE.Color('#f2e6b8')
+const PANEL_OFF_COLOR = new THREE.Color('#2a271b')
+// Blanc : la couleur réelle de chaque dalle vient de sa couleur d'instance
+// (multipliée par celle du matériau).
 const litPanelMaterial = new THREE.MeshBasicMaterial({
   ...PANEL_DEPTH_OFFSET,
-  color: '#f2e6b8',
+  color: '#ffffff',
   toneMapped: false,
 })
-const offPanelMaterial = new THREE.MeshBasicMaterial({ ...PANEL_DEPTH_OFFSET, color: '#2a271b' })
+const offPanelMaterial = new THREE.MeshBasicMaterial({ ...PANEL_DEPTH_OFFSET, color: PANEL_OFF_COLOR })
+const panelColor = new THREE.Color()
 
 // Plan horizontal tourné vers le bas, commun à toutes les dalles.
 const PANEL_ROTATION = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))
 const PANEL_SCALE = new THREE.Vector3(1, 1, 1)
 
-type LightPanel = { position: THREE.Vector3; state: LightPanelState }
+type LightPanel = { position: THREE.Vector3; state: LightPanelState; source: LightSource | null }
 
 // Replace une position sur le centre du petit carreau du quadrillage le
 // plus proche. Les lignes du quadrillage sont alignées sur le coin du plan
@@ -116,24 +127,32 @@ function buildLayout(preset: CeilingLightingPreset, bounds: ZoneBounds, blockers
       const state = preset.getState(lightIndex, totalLights)
       lightIndex++
       if (isUnderBlocker(x, z, blockers)) return
-      panels.push({ position: new THREE.Vector3(x, ceilingY, z), state })
+      const position = new THREE.Vector3(x, ceilingY, z)
 
       // Une dalle éteinte n'éclaire rien : pas de source de lumière.
-      if (state === 'off') return
-      lightSources.push({
+      if (state === 'off') {
+        panels.push({ position, state, source: null })
+        return
+      }
+      const source: LightSource = {
         position: new THREE.Vector3(
           x + offsetFromEdges(x, bounds.minX, bounds.maxX),
           ceilingY - LIGHT_SOURCE_DROP,
           z + offsetFromEdges(z, bounds.minZ, bounds.maxZ),
         ),
         flicker: state === 'on-flicker',
-      })
+        glow: 0,
+      }
+      lightSources.push(source)
+      panels.push({ position, state, source })
     })
   })
 
+  const litPanels = panels.filter((panel) => panel.source !== null)
   return {
-    litPanelPositions: panels.filter((panel) => panel.state !== 'off').map((panel) => panel.position),
-    offPanelPositions: panels.filter((panel) => panel.state === 'off').map((panel) => panel.position),
+    litPanelPositions: litPanels.map((panel) => panel.position),
+    litPanelSources: litPanels.map((panel) => panel.source as LightSource),
+    offPanelPositions: panels.filter((panel) => panel.source === null).map((panel) => panel.position),
     lightSources,
     ceilingY,
   }
@@ -142,8 +161,21 @@ function buildLayout(preset: CeilingLightingPreset, bounds: ZoneBounds, blockers
 // Toutes les dalles d'une même apparence en UN SEUL objet (InstancedMesh) :
 // la carte graphique les dessine en un seul appel (draw call) au lieu d'un
 // par dalle — important quand la carte comptera des centaines de dalles.
-function PanelInstances({ positions, material }: { positions: THREE.Vector3[]; material: THREE.Material }) {
+function PanelInstances({
+  positions,
+  material,
+  sources,
+}: {
+  positions: THREE.Vector3[]
+  material: THREE.Material
+  // Dalles allumées seulement : la source de chaque instance, pour suivre
+  // son éclat (glow) à chaque image.
+  sources?: LightSource[]
+}) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
+  // Dernier éclat envoyé à la carte graphique, par instance : on ne renvoie
+  // le tableau de couleurs que s'il a changé.
+  const lastGlow = useRef<Float32Array>(new Float32Array(0))
 
   useLayoutEffect(() => {
     const mesh = meshRef.current
@@ -154,11 +186,33 @@ function PanelInstances({ positions, material }: { positions: THREE.Vector3[]; m
       mesh.setMatrixAt(i, matrix)
     })
     mesh.instanceMatrix.needsUpdate = true
+    // Couleurs d'instance créées dès le montage (toutes éteintes), avant la
+    // compilation du shader par SceneWarmup : les ajouter plus tard
+    // changerait le shader en pleine partie.
+    if (sources) {
+      positions.forEach((_, i) => mesh.setColorAt(i, PANEL_OFF_COLOR))
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+      lastGlow.current = new Float32Array(positions.length)
+    }
     // Englobe toutes les dalles : sans ça, Three.js jugerait la visibilité
     // de l'ensemble d'après une sphère calculée avant leur placement, et
     // pourrait tout masquer à tort quand la caméra s'en éloigne.
     mesh.computeBoundingSphere()
-  }, [positions])
+  }, [positions, sources])
+
+  useFrame(() => {
+    const mesh = meshRef.current
+    if (!mesh || !sources) return
+    let changed = false
+    sources.forEach((source, i) => {
+      if (lastGlow.current[i] === source.glow) return
+      lastGlow.current[i] = source.glow
+      panelColor.lerpColors(PANEL_OFF_COLOR, PANEL_LIT_COLOR, source.glow)
+      mesh.setColorAt(i, panelColor)
+      changed = true
+    })
+    if (changed && mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  })
 
   if (positions.length === 0) return null
   return <instancedMesh ref={meshRef} args={[PANEL_GEOMETRY, material, positions.length]} />
@@ -222,7 +276,11 @@ export function CeilingGrid({
 
       {showLights && (
         <>
-          <PanelInstances positions={layout.litPanelPositions} material={litPanelMaterial} />
+          <PanelInstances
+            positions={layout.litPanelPositions}
+            sources={layout.litPanelSources}
+            material={litPanelMaterial}
+          />
           <PanelInstances positions={layout.offPanelPositions} material={offPanelMaterial} />
         </>
       )}

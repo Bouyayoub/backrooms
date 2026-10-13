@@ -57,6 +57,9 @@ const LIGHT_COLOR = '#d9b875'
 const CANDIDATE_COUNT = MAX_ACTIVE_LIGHTS + 1
 const candidates: (LightSource | null)[] = new Array(CANDIDATE_COUNT).fill(null)
 const candidateDistances = new Float64Array(CANDIDATE_COUNT)
+// Sources qui brillaient à l'image précédente : on les remet à zéro avant
+// de choisir les nouvelles, sans avoir à parcourir toutes les dalles.
+const glowingSources: LightSource[] = []
 const cameraPosition = new THREE.Vector3()
 const viewDirection = new THREE.Vector3()
 
@@ -113,6 +116,11 @@ export function CeilingLightPool() {
     // visible. S'il y a moins de dalles que de lumières, rien n'est exclu.
     const excludedDistance = count === CANDIDATE_COUNT ? candidateDistances[CANDIDATE_COUNT - 1] : Infinity
 
+    glowingSources.forEach((source) => {
+      source.glow = 0
+    })
+    glowingSources.length = 0
+
     for (let i = 0; i < MAX_ACTIVE_LIGHTS; i++) {
       const light = lightRefs.current[i]
       if (!light) continue
@@ -127,6 +135,8 @@ export function CeilingLightPool() {
       const flicker = source.flicker ? flickerFactor(clock.elapsedTime) : 1
       light.position.copy(source.position)
       light.intensity = BASE_INTENSITY * fade * flicker
+      source.glow = fade * flicker
+      glowingSources.push(source)
     }
   })
 
