@@ -22,6 +22,7 @@ import { useKeyboardPhoto } from './input/useKeyboardPhoto'
 import { useKeyboardInteract } from './input/useKeyboardInteract'
 import { useAmbientSound } from './audio/useAmbientSound'
 import { PerfMonitor } from './debug/PerfMonitor'
+import { useDebugKeys } from './debug/debugKeys'
 import { LoadingScreen } from './loading/LoadingScreen'
 import { SceneWarmup } from './loading/SceneWarmup'
 import { loadAllAssets } from './loading/assetLoader'
@@ -36,6 +37,7 @@ function App() {
   useKeyboardInteract()
   useAmbientSound()
   useNetworkSync()
+  useDebugKeys()
 
   const { phase } = useLoadingState()
 

@@ -1,9 +1,18 @@
 import { playDoorOpen } from '../audio/soundManager'
-import { broadcastEvent, onPeerJoined } from '../network/connection'
-import { onSharedEvent } from '../network/sharedEvents'
+// Import de type seulement (effacé à la compilation) : un vrai import de
+// doorPuzzleConfig créerait une boucle zoneConfig → doorState →
+// doorPuzzleConfig → zoneConfig.
+import type { DoorPlateId } from './doorPuzzleConfig'
 
 type Listener = () => void
 
+// Sas à double plaque : la porte reste ouverte tant qu'AU MOINS une plaque
+// est pressée, et se referme d'un coup dès qu'elles sont toutes libres.
+//
+// Pas d'événement réseau : chaque joueur connaît sa propre position et
+// celle de l'autre (RemotePlayer), il calcule donc lui-même quelles plaques
+// sont pressées et arrive au même état de porte que l'autre.
+const heldPlates = new Set<DoorPlateId>()
 let open = false
 const listeners = new Set<Listener>()
 
@@ -11,22 +20,24 @@ export function isDoorOpen() {
   return open
 }
 
-// La partie qui change réellement l'état, commune aux deux façons de
-// déclencher l'ouverture (localement, ou parce que l'autre joueur l'a fait).
-// Idempotente : un second appel ne rejoue pas le son.
-function applyOpen() {
-  if (open) return
-  open = true
-  playDoorOpen()
-  listeners.forEach((listener) => listener())
+export function isPlateHeld(id: DoorPlateId) {
+  return heldPlates.has(id)
 }
 
-// Déclenché localement (plaque de pression sous nos pieds) : on ouvre chez
-// soi, et on prévient l'autre joueur.
-export function openDoor() {
-  if (open) return
-  applyOpen()
-  broadcastEvent('door-open', {})
+// Appelé chaque frame par chaque PressurePlate ; ne fait rien (et ne
+// re-render rien) tant que l'état de la plaque ne change pas.
+export function setPlateHeld(id: DoorPlateId, held: boolean) {
+  if (heldPlates.has(id) === held) return
+  if (held) heldPlates.add(id)
+  else heldPlates.delete(id)
+
+  const nextOpen = heldPlates.size > 0
+  if (nextOpen !== open) {
+    open = nextOpen
+    if (open) playDoorOpen()
+    // Fermeture : emplacement du futur son de fermeture (playDoorClose).
+  }
+  listeners.forEach((listener) => listener())
 }
 
 export function subscribeDoor(listener: Listener) {
@@ -34,12 +45,14 @@ export function subscribeDoor(listener: Listener) {
   return () => listeners.delete(listener)
 }
 
-// Reçu de l'autre joueur (déclenché par lui) : on applique sans rediffuser,
-// sinon les deux joueurs se renverraient l'événement indéfiniment.
-onSharedEvent('door-open', () => applyOpen())
+// --- Debug (touche Digit1 = "&" en AZERTY, voir PressurePlate.tsx) -------
+// Plaque tenue par un joueur fantôme, pour tester le sas en solo.
+let ghostPlate: DoorPlateId | null = null
 
-// Un joueur qui rejoint après que la porte a déjà été ouverte doit la
-// retrouver ouverte, pas attendre qu'elle se déclenche une seconde fois.
-onPeerJoined(() => {
-  if (open) broadcastEvent('door-open', {})
-})
+export function getGhostPlate() {
+  return ghostPlate
+}
+
+export function setGhostPlate(id: DoorPlateId | null) {
+  ghostPlate = id
+}

@@ -51,13 +51,31 @@ export function resolveCollisions(
   let resultX = x
   let resultZ = z
 
-  const pushOut = (box: BoxCollider) => {
+  const pushOut = (box: BoxCollider, pushFromInside: boolean) => {
     const closestX = clampValue(resultX, box.minX, box.maxX)
     const closestZ = clampValue(resultZ, box.minZ, box.maxZ)
     const dx = resultX - closestX
     const dz = resultZ - closestZ
     const distSq = dx * dx + dz * dz
-    if (distSq >= radius * radius || distSq === 0) return
+    if (distSq >= radius * radius) return
+
+    // Centre du joueur DANS l'obstacle (ex: une porte qui se referme sur
+    // lui) : pas de direction de poussée possible depuis le point le plus
+    // proche, on le sort par le côté le plus proche à la place. Pas pour un
+    // linteau : un saut sur place dessous est géré par clampHeadHeight.
+    if (distSq === 0) {
+      if (!pushFromInside) return
+      const exits = [
+        { dist: resultX - box.minX, x: box.minX - radius, z: resultZ },
+        { dist: box.maxX - resultX, x: box.maxX + radius, z: resultZ },
+        { dist: resultZ - box.minZ, x: resultX, z: box.minZ - radius },
+        { dist: box.maxZ - resultZ, x: resultX, z: box.maxZ + radius },
+      ]
+      const nearest = exits.reduce((a, b) => (b.dist < a.dist ? b : a))
+      resultX = nearest.x
+      resultZ = nearest.z
+      return
+    }
 
     const dist = Math.sqrt(distSq)
     const push = (radius - dist) / dist
@@ -65,8 +83,8 @@ export function resolveCollisions(
     resultZ += dz * push
   }
 
-  colliders.forEach(pushOut)
-  if (airborne) airborneColliders.forEach(pushOut)
+  colliders.forEach((box) => pushOut(box, true))
+  if (airborne) airborneColliders.forEach((box) => pushOut(box, false))
 
   return { x: resultX, z: resultZ }
 }

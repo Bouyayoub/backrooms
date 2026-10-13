@@ -7,7 +7,7 @@ import { SightBaffleWalls } from '../gameplay/SightBaffleWalls'
 import { TeddyBear } from '../gameplay/TeddyBear'
 import { DividerWall } from '../gameplay/DividerWall'
 import { Door } from '../gameplay/Door'
-import { PressurePlate } from '../gameplay/PressurePlate'
+import { PressurePlates } from '../gameplay/PressurePlate'
 import { ObjectiveBoard } from '../gameplay/ObjectiveBoard'
 import { TelephoneBooth } from '../gameplay/TelephoneBooth'
 import { RemotePlayer } from '../network/RemotePlayer'
@@ -67,12 +67,12 @@ export function Scene() {
       />
       {showSightBaffleWalls && <SightBaffleWalls />}
       {showTeddyBear && <TeddyBear />}
-      {/* Frontière avec la troisième salle : un mur avec une porte au
-          centre, bloquée tant que la plaque de pression n'a pas été
-          actionnée. */}
+      {/* Frontière avec la troisième salle : un sas, un mur avec une porte
+          au centre, ouverte seulement tant qu'une des deux plaques (une de
+          chaque côté) est pressée. */}
       <DividerWall />
       <Door />
-      <PressurePlate />
+      <PressurePlates />
 
       {/* Troisième salle, derrière la porte (ouverte par la plaque de
           pression). Même modèle de salle carrée standard que la deuxième. */}
