@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Scene } from './scene/Scene'
 import { PlayerController } from './player/PlayerController'
@@ -22,6 +22,10 @@ import { useKeyboardPhoto } from './input/useKeyboardPhoto'
 import { useKeyboardInteract } from './input/useKeyboardInteract'
 import { useAmbientSound } from './audio/useAmbientSound'
 import { PerfMonitor } from './debug/PerfMonitor'
+import { LoadingScreen } from './loading/LoadingScreen'
+import { SceneWarmup } from './loading/SceneWarmup'
+import { loadAllAssets } from './loading/assetLoader'
+import { setLoadingPhase, useLoadingState } from './loading/loadingState'
 import './debug/debugFlags'
 import './App.css'
 
@@ -33,19 +37,31 @@ function App() {
   useAmbientSound()
   useNetworkSync()
 
+  const { phase } = useLoadingState()
+
+  useEffect(() => {
+    loadAllAssets().then(() => setLoadingPhase('preparing'))
+  }, [])
+
   return (
     <>
-      <Canvas className="scene-canvas" shadows>
-        <Suspense fallback={null}>
-          <Scene />
-          <PlayerController />
-        </Suspense>
-        {import.meta.env.DEV && <PerfMonitor />}
-        <CameraFlash />
-        <PhotoCapture />
-        <InteractionSystem />
-        <LookControls />
-      </Canvas>
+      {/* La scène 3D n'est créée qu'une fois tous les fichiers en mémoire :
+          elle se monte alors entièrement (toutes les salles), derrière
+          l'écran de chargement, sans plus jamais rien télécharger ensuite. */}
+      {phase !== 'downloading' && (
+        <Canvas className="scene-canvas" shadows>
+          <Suspense fallback={null}>
+            <Scene />
+            <PlayerController />
+            <SceneWarmup />
+          </Suspense>
+          {import.meta.env.DEV && <PerfMonitor />}
+          <CameraFlash />
+          <PhotoCapture />
+          <InteractionSystem />
+          <LookControls />
+        </Canvas>
+      )}
       <VirtualJoystick />
       <ActionButtons />
       <Viewfinder />
@@ -54,6 +70,7 @@ function App() {
       <DepositResult />
       <PhoneMenu />
       <InteractionPrompt />
+      <LoadingScreen />
     </>
   )
 }

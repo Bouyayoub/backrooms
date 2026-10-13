@@ -1,0 +1,157 @@
+/* Palette reprise des menus existants (PhoneMenu, Gallery...) : jaune
+   moquette / néon sur fond quasi noir, police monospace. */
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100; /* au-dessus de tous les menus et boutons du jeu */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+  color: #e8dfa8;
+  font-family: ui-monospace, Consolas, monospace;
+  /* Halo jaunâtre au centre, comme une pièce éclairée au néon vue de loin */
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(196, 175, 110, 0.16), transparent 65%),
+    #0a0803;
+  cursor: progress;
+  user-select: none;
+}
+
+/* Fines lignes horizontales façon vieil écran / vieille caméra */
+.loading-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.25) 3px
+  );
+}
+
+/* Clignotement irrégulier de tout l'écran, comme un néon fatigué */
+.loading-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #0a0803;
+  opacity: 0;
+  animation: loading-neon-flicker 7s steps(1, end) infinite;
+}
+
+@keyframes loading-neon-flicker {
+  0%, 100% { opacity: 0; }
+  41% { opacity: 0.35; }
+  42% { opacity: 0; }
+  43% { opacity: 0.5; }
+  44% { opacity: 0; }
+  78% { opacity: 0.2; }
+  79% { opacity: 0; }
+}
+
+.loading-screen--ready {
+  cursor: pointer;
+}
+
+.loading-screen--entered {
+  pointer-events: none;
+  animation: loading-screen-out 0.6s ease-in forwards;
+}
+
+@keyframes loading-screen-out {
+  to { opacity: 0; }
+}
+
+.loading-screen__content {
+  position: relative;
+  z-index: 1;
+  width: min(480px, 100%);
+}
+
+.loading-screen__overline {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(232, 223, 168, 0.45);
+}
+
+.loading-screen__title {
+  margin: 0 0 24px;
+  font-size: clamp(2.4rem, 11vw, 4rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #f2e6ad;
+  text-shadow: 0 0 18px rgba(217, 184, 117, 0.55);
+}
+
+.loading-screen__flavor {
+  min-height: 2.8em; /* évite que la barre saute quand la phrase change de longueur */
+  margin: 0 0 20px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: rgba(232, 223, 168, 0.75);
+  animation: loading-flavor-in 0.8s ease-out;
+}
+
+@keyframes loading-flavor-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.loading-screen__bar {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid rgba(232, 223, 168, 0.45);
+}
+
+.loading-screen__segment {
+  flex: 1;
+  height: 14px;
+  background: rgba(232, 223, 168, 0.08);
+}
+
+.loading-screen__segment--on {
+  background: #d9b875;
+  box-shadow: 0 0 6px rgba(217, 184, 117, 0.6);
+}
+
+.loading-screen__status {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: rgba(232, 223, 168, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+.loading-screen__enter {
+  margin: 28px 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: #f2e6ad;
+  cursor: pointer;
+  animation: loading-enter-blink 1.4s steps(2, jump-none) infinite;
+}
+
+@keyframes loading-enter-blink {
+  50% { opacity: 0.25; }
+}
+
+/* Joueurs sensibles aux clignotements : on garde le fondu de sortie (doux),
+   mais on coupe les effets de néon et de clignotement. */
+@media (prefers-reduced-motion: reduce) {
+  .loading-screen::after,
+  .loading-screen__flavor,
+  .loading-screen__enter {
+    animation: none;
+  }
+}

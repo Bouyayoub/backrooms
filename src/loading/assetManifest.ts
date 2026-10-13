@@ -1,0 +1,33 @@
+// Liste de TOUS les fichiers de public/ dont le jeu a besoin, téléchargés
+// d'un coup derrière l'écran de chargement (voir assetLoader). Un fichier
+// oublié ici fonctionne quand même — il sera simplement téléchargé à
+// l'ancienne, au moment où un composant le demande (avec le risque d'à-coup
+// en pleine partie que ce système cherche justement à éviter).
+export const ASSET_PATHS = [
+  // Modèles 3D
+  '/models/character/character.glb',
+  '/models/props/teddy_bear.glb',
+  '/models/props/telephone_booth.glb',
+
+  // Textures
+  '/textures/wall/wall_color.jpg',
+  '/textures/floor/carpet_color.jpg',
+  '/textures/ceiling/ceiling_color.jpg',
+  '/textures/door/door_color.jpg',
+  '/textures/board/cork.jpg',
+
+  // Sons
+  '/audio/footstep1.wav',
+  '/audio/footstep2.wav',
+  '/audio/footstep3.wav',
+  '/audio/door_open.wav',
+  '/audio/camera_shutter.wav',
+  '/audio/light-crackle.wav',
+]
+
+// À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est
+// remplacé (même nom, contenu différent) avant une mise en ligne : les
+// joueurs qui ont déjà l'ancienne version en mémoire locale la garderaient
+// sinon indéfiniment. Ajouter un NOUVEAU fichier ne demande rien de
+// particulier (il n'est pas encore en cache, il sera téléchargé).
+export const ASSET_CACHE_VERSION = 1

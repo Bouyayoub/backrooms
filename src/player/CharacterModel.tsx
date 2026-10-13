@@ -66,5 +66,3 @@ export function CharacterModel() {
     </group>
   )
 }
-
-useGLTF.preload(MODEL_PATH)
