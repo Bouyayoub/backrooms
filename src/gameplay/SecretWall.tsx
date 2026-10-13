@@ -21,7 +21,7 @@ import { tileTexture } from '../scene/textureUtils'
 const WALL_TILE_SIZE = 2
 
 // Rebords latéraux, hauts et bas du mur (non visibles ou cachés dans les dalles/murs extérieurs)
-const edgeMaterial = new THREE.MeshStandardMaterial({ color: '#7a6b45', roughness: 0.9 })
+const edgeMaterial = new THREE.MeshLambertMaterial({ color: '#7a6b45' })
 
 // Matériau du scotch bleu de masquage
 const tapeMaterial = new THREE.MeshStandardMaterial({
@@ -32,7 +32,7 @@ const tapeMaterial = new THREE.MeshStandardMaterial({
 
 function makeWallMaterial(source: THREE.Texture, width: number, height: number) {
   const texture = tileTexture(source, width / WALL_TILE_SIZE, height / WALL_TILE_SIZE)
-  return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 })
+  return new THREE.MeshLambertMaterial({ map: texture })
 }
 
 // Cadre rectangulaire en scotch bleu délimitant la porte

@@ -7,7 +7,7 @@ import { tileTexture } from '../scene/textureUtils'
 import { BAFFLE_WALL_THICKNESS, BAFFLE_WALL_Z, BAFFLE_GAP_WIDTH } from './sightBaffleConfig'
 
 const WALL_TILE_SIZE = 2
-const edgeMaterial = new THREE.MeshStandardMaterial({ color: '#7a6b45', roughness: 0.9 })
+const edgeMaterial = new THREE.MeshLambertMaterial({ color: '#7a6b45' })
 
 const MURET_LENGTH = (ROOM_WIDTH - BAFFLE_GAP_WIDTH) / 2
 
@@ -24,7 +24,7 @@ function Muret({ side, wallColorMap }: { side: Side; wallColorMap: THREE.Texture
 
   const frontMaterial = useMemo(() => {
     const texture = tileTexture(wallColorMap, MURET_LENGTH / WALL_TILE_SIZE, ROOM_HEIGHT / WALL_TILE_SIZE)
-    return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 })
+    return new THREE.MeshLambertMaterial({ map: texture })
   }, [wallColorMap])
 
   // Ordre attendu par BoxGeometry pour un tableau de matériaux : +x, -x, +y, -y, +z, -z

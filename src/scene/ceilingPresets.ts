@@ -1,4 +1,5 @@
-import type { LightPanelState } from './CeilingLightPanel'
+// État d'une dalle lumineuse : allumée fixe, allumée qui clignote, éteinte.
+export type LightPanelState = 'on-steady' | 'on-flicker' | 'off'
 
 // Avec le nouveau plafond texturé (voir CeilingGrid), l'espacement des
 // cadres lumineux est fixe (LIGHT_EVERY_N_IMAGES) : un preset ne décide donc

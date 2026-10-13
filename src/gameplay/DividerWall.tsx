@@ -13,11 +13,11 @@ const WALL_TILE_SIZE = 2
 // grande face visible — le motif y paraît écrasé. Une couleur unie évite le
 // problème plutôt que de calculer une répétition dédiée pour des surfaces
 // à peine visibles.
-const edgeMaterial = new THREE.MeshStandardMaterial({ color: '#7a6b45', roughness: 0.9 })
+const edgeMaterial = new THREE.MeshLambertMaterial({ color: '#7a6b45' })
 
 function makeWallMaterial(source: THREE.Texture, width: number, height: number) {
   const texture = tileTexture(source, width / WALL_TILE_SIZE, height / WALL_TILE_SIZE)
-  return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 })
+  return new THREE.MeshLambertMaterial({ map: texture })
 }
 
 export function DividerWall() {

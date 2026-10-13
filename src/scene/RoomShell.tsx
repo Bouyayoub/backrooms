@@ -9,16 +9,15 @@ const FLOOR_TILE_SIZE = 1.5 // idem pour la moquette
 
 // Sert de fond visible au plafond (recouvert par le plan texturé de
 // CeilingGrid, voir ce fichier — cette face n'est donc normalement jamais vue)
-const ceilingGroutMaterial = new THREE.MeshStandardMaterial({
+const ceilingGroutMaterial = new THREE.MeshLambertMaterial({
   color: new THREE.Color('#93863f').multiplyScalar(0.5),
   side: THREE.BackSide,
-  roughness: 0.95,
 })
 
 // Face désactivée : utilisée à la frontière entre deux zones, là où un autre
 // composant (ex: SecretWall) fournit déjà le mur — évite un doublon qui
 // bloquerait le passage ou créerait un z-fighting avec ce mur.
-const hiddenMaterial = new THREE.MeshStandardMaterial({ visible: false })
+const hiddenMaterial = new THREE.MeshBasicMaterial({ visible: false })
 
 type RoomShellProps = {
   minZ: number
@@ -44,17 +43,17 @@ export function RoomShell({ minZ, maxZ, capMaxZ = true, capMinZ = true }: RoomSh
   // propre répétition de texture pour ne pas paraître écrasé/étiré.
   const sideWallMaterial = useMemo(() => {
     const texture = tileTexture(wallColorMap, depth / WALL_TILE_SIZE, ROOM_HEIGHT / WALL_TILE_SIZE)
-    return new THREE.MeshStandardMaterial({ map: texture, side: THREE.BackSide, roughness: 0.9 })
+    return new THREE.MeshLambertMaterial({ map: texture, side: THREE.BackSide })
   }, [wallColorMap, depth])
 
   const endWallMaterial = useMemo(() => {
     const texture = tileTexture(wallColorMap, ROOM_WIDTH / WALL_TILE_SIZE, ROOM_HEIGHT / WALL_TILE_SIZE)
-    return new THREE.MeshStandardMaterial({ map: texture, side: THREE.BackSide, roughness: 0.9 })
+    return new THREE.MeshLambertMaterial({ map: texture, side: THREE.BackSide })
   }, [wallColorMap])
 
   const floorMaterial = useMemo(() => {
     const texture = tileTexture(floorColorMap, ROOM_WIDTH / FLOOR_TILE_SIZE, depth / FLOOR_TILE_SIZE)
-    return new THREE.MeshStandardMaterial({ map: texture, side: THREE.BackSide, roughness: 1 })
+    return new THREE.MeshLambertMaterial({ map: texture, side: THREE.BackSide })
   }, [floorColorMap, depth])
 
   // Ordre attendu par BoxGeometry pour un tableau de matériaux : +x, -x, +y, -y, +z, -z

@@ -1,5 +1,6 @@
 import { RoomShell } from './RoomShell'
 import { CeilingGrid } from './CeilingGrid'
+import { CeilingLightPool } from './CeilingLightPool'
 import { FULLY_LIT_SINGLE_FLICKER } from './ceilingPresets'
 import { SecretWall } from '../gameplay/SecretWall'
 import { SightBaffleWalls } from '../gameplay/SightBaffleWalls'
@@ -28,6 +29,9 @@ export function Scene() {
       <color attach="background" args={['#050400']} />
       <fog attach="fog" args={['#050400', FOG_NEAR, FOG_FAR]} />
       <ambientLight intensity={0.19} color="#5e5028" />
+      {/* Les seules vraies lumières du plafond, pour toute la carte : un
+          nombre fixe, réattribuées aux dalles proches du joueur. */}
+      <CeilingLightPool />
 
       {/* Toutes les salles sont montées dès le départ, derrière l'écran de
           chargement (voir loading/) : en monter une en pleine partie
