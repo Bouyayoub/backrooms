@@ -36,12 +36,11 @@ const FLOOR_Y = -ROOM_HEIGHT / 2
 // Composant purement logique (il vit dans le Canvas pour useFrame).
 export function DeathDirector() {
   // Étapes ponctuelles déjà jouées pour la mort en cours
-  const done = useRef({ started: false, revealed: false })
+  const done = useRef({ revealed: false })
 
   useFrame(() => {
     const phase = getDeathPhase()
     if (phase === 'alive') {
-      done.current.started = false
       done.current.revealed = false
       return
     }
@@ -49,16 +48,15 @@ export function DeathDirector() {
     const t = getPhaseElapsed()
 
     if (phase === 'jumpscare') {
-      // Marge : le joueur bouge encore, seule la respiration a commencé
-      if (!done.current.started) {
-        done.current.started = true
-        setMonsterBreathing(true)
-      }
+      // Marge : le joueur bouge encore (les battements de cœur du couloir
+      // continuent, voir NeonCorridor)
       if (t < LOCK_AT) return
 
-      // Tout se bloque : le monstre est placé d'après la position actuelle
+      // Tout se bloque : le monstre est placé d'après la position actuelle,
+      // et on n'entend plus que sa respiration jusqu'à la révélation
       if (!getJumpscare()) {
         placeJumpscare()
+        setMonsterBreathing(true)
         // Plus rien d'ouvert par-dessus la scène
         closeViewfinder()
         closeGallery()

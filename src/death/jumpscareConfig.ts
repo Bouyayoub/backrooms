@@ -5,12 +5,12 @@
 // Distance entre le joueur et le monstre au moment où il apparaît
 export const JUMPSCARE_MONSTER_DISTANCE = 1.5
 
-// Le joueur garde la main un court instant (il avance encore un peu, la
-// respiration commence) avant que tout se bloque, vue forcée en face.
+// Le joueur garde la main un court instant (il avance encore un peu, son
+// cœur bat toujours) avant que tout se bloque, vue forcée en face.
 export const LOCK_AT = 0.6
-// Puis le noir, assez long pour faire monter la peur, avant que le néon se
-// rallume : le monstre est là
-export const REVEAL_AT = LOCK_AT + 0.9
+// Puis le noir, bloqué, avec la respiration du monstre (0,9 s réglé par
+// l'utilisateur + 2 s ajoutées), avant que le néon se rallume : il est là
+export const REVEAL_AT = LOCK_AT + 2.9
 // Il crie, puis se jette sur le joueur
 export const ATTACK_AT = REVEAL_AT + 0.8
 // L'écran passe au noir quand il arrive au visage

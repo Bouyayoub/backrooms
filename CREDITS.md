@@ -1,0 +1,42 @@
+# Crédits
+
+Tous les assets externes utilisés par le jeu, avec leur auteur et leur licence.
+À compléter à chaque nouvel asset ajouté dans `public/`.
+
+Les licences **Attribution 4.0 (CC BY 4.0)** imposent de citer l'auteur, le
+titre, le lien et la licence là où le jeu est diffusé (ce fichier, et plus
+tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
+(CC0)** n'imposent rien, ils sont cités par courtoisie.
+
+## Sons (`public/audio/`)
+
+| Fichier | Œuvre | Auteur | Source | Licence |
+|---|---|---|---|---|
+| `monster_scream.wav` (mélange de 4 sons) | Pinagsamajumpscare.wav | yoann4d | https://freesound.org/s/684897/ | CC BY 4.0 |
+| | TRTF2 Jumpscare Sound Remake 2.wav | usar2 | https://freesound.org/s/678610/ | CC0 |
+| | cringey jumpscare | sufford | https://freesound.org/s/634930/ | CC0 |
+| | Intense Jumpscare | Unaxete | https://freesound.org/s/366168/ | CC0 |
+| `death_impact.wav` | Stinger hit (PSX Horror SFX Free) | heyheytheree | https://freesound.org/s/872587/ | CC BY 4.0 |
+| `heartbeat.wav` | Heartbeat loop | .name | https://freesound.org/s/418866/ | CC BY 4.0 |
+| `button_click.mp3` | VS Button Click 04.mp3 | Vilkas_Sound | https://freesound.org/s/707041/ | CC BY 4.0 |
+
+## Modèles 3D (`public/models/`)
+
+| Fichier | Œuvre | Auteur | Source | Licence |
+|---|---|---|---|---|
+| `props/fluorescent_tube.glb` | Weathered Fluorescent Light/Lamp - 4096px² | Mark Peters | https://skfb.ly/pHnUq | CC BY 4.0 |
+| `props/industrial_button.glb` | Industrial Button | Mark | https://skfb.ly/oBOBF | CC BY 4.0 |
+| `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
+
+## À compléter
+
+Assets dont la source n'a pas encore été notée :
+
+- Son : `monster_breathing.wav` (nouvelle respiration, remplace l'ancien
+  `monster_breathing.mp3` de RICHERlandTV)
+- Sons : `footstep1.wav`, `footstep2.wav`, `footstep3.wav`, `door_open.wav`,
+  `camera_shutter.wav`, `light-crackle.wav`
+- Modèles : `character/character.glb`, `props/teddy_bear.glb`,
+  `props/telephone_booth.glb`
+- Textures : `wall/wall_color.jpg`, `floor/carpet_color.jpg`,
+  `ceiling/ceiling_color.jpg`, `door/door_color.jpg`, `board/cork.jpg`

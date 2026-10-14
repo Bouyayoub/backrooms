@@ -1,4 +1,4 @@
-import { playDoorOpen } from '../audio/soundManager'
+import { playButtonClick, playDoorOpen } from '../audio/soundManager'
 import { broadcastEvent, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { getRemoteState, getRemoteStateAge } from '../network/remotePlayerState'
@@ -61,7 +61,7 @@ export function isSyncButtonHeld(id: SyncButtonId) {
 export function setLocalButtonHeld(id: SyncButtonId, held: boolean) {
   if (held === (localHeld === id)) return
   localHeld = held ? id : null
-  // Emplacement du futur son de bouton (clic enfoncé / relâché).
+  if (held) playButtonClick()
   broadcastEvent('sync-button', { id, held })
 }
 

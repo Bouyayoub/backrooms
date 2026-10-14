@@ -9,6 +9,8 @@ export const ASSET_PATHS = [
   '/models/props/teddy_bear.glb',
   '/models/props/telephone_booth.glb',
   '/models/monster/monster.glb',
+  '/models/props/fluorescent_tube.glb',
+  '/models/props/industrial_button.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',
@@ -24,6 +26,11 @@ export const ASSET_PATHS = [
   '/audio/door_open.wav',
   '/audio/camera_shutter.wav',
   '/audio/light-crackle.wav',
+  '/audio/button_click.mp3',
+  '/audio/heartbeat.wav',
+  '/audio/monster_breathing.wav',
+  '/audio/monster_scream.wav',
+  '/audio/death_impact.wav',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est

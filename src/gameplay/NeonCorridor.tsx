@@ -1,22 +1,18 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { registerLightSources, type LightSource } from '../scene/lightPanelRegistry'
-import { PanelInstances } from '../scene/CeilingGrid'
+import { ModelBoundary } from '../scene/ModelBoundary'
+import { IndustrialButton } from './IndustrialButton'
 import { registerInteractable } from '../interaction/interactionState'
 import { getLookState } from '../input/lookInput'
 import { playerPosition } from '../player/playerState'
 import { registerDebugKey } from '../debug/debugKeys'
-import { isPlayerDead, triggerDeath } from '../death/deathState'
+import { isPlayerDead, isPlayerLocked, triggerDeath } from '../death/deathState'
 import { JUMPSCARE_MONSTER_DISTANCE, REVEAL_LIGHT_POWER } from '../death/jumpscareConfig'
-import {
-  playNeonFlicker,
-  playNeonOff,
-  playNeonOn,
-  setHeartbeat,
-  setNeonHum,
-} from '../audio/soundManager'
+import { setHeartbeat } from '../audio/soundManager'
 import {
   getGhostNeonButton,
   getNeonState,
@@ -27,7 +23,6 @@ import {
   isNeonRevealed,
   updateNeons,
   type NeonButtonId,
-  type NeonState,
 } from './neonState'
 import {
   NEON_BUTTONS,
@@ -44,21 +39,16 @@ import {
 const CEILING_Y = ROOM_HEIGHT / 2
 const LIGHT_SOURCE_DROP = 0.2
 
-// Néon en tube : la dalle carrée du plafond, étirée dans l'axe du couloir
-// (le plan de la dalle est couché : son "y" local est l'axe Z du monde).
-const TUBE_SCALE = new THREE.Vector3(1.6, 0.25, 1)
+// Réglette fluorescente (modèle "Weathered Fluorescent Light", voir
+// CREDITS.md), fixée au plafond dans l'axe du couloir
+const FIXTURE_PATH = '/models/props/fluorescent_tube.glb'
+const FIXTURE_LENGTH = 1.25
+// Éclat du tube allumé (intensité d'émission de son matériau)
+const FIXTURE_EMISSIVE_INTENSITY = 1.2
 
-// Distance (m) au-delà de laquelle on n'entend plus les néons
-const NEON_HEARING_DISTANCE = 14
-
-// Grésillement : la dalle et sa lumière clignotent au hasard
+// Grésillement : le néon et sa lumière clignotent au hasard
 function warningPower() {
   return Math.random() > 0.45 ? 1 : 0.1
-}
-
-function volumeAt(x: number, z: number) {
-  const distance = Math.hypot(x - playerPosition.x, z - playerPosition.z)
-  return Math.max(0, 1 - distance / NEON_HEARING_DISTANCE)
 }
 
 // --- Néons ------------------------------------------------------------------
@@ -66,11 +56,9 @@ function volumeAt(x: number, z: number) {
 // Une source de lumière par néon, déclarée au pool comme les dalles des
 // plafonds ; on pilote ensuite leur "alimentation" (power) chaque frame. Le
 // couloir ne bouge pas : créées une fois pour toutes.
-const NEON_PANEL_POSITIONS: THREE.Vector3[] = []
 const NEON_SOURCES: LightSource[] = []
 for (let i = 0; i < NEON_COUNT; i++) {
   const x = neonCenterX(i)
-  NEON_PANEL_POSITIONS.push(new THREE.Vector3(x, CEILING_Y, NEON_CORRIDOR_Z))
   NEON_SOURCES.push({
     position: new THREE.Vector3(x, CEILING_Y - LIGHT_SOURCE_DROP, NEON_CORRIDOR_Z),
     flicker: false,
@@ -82,15 +70,12 @@ for (let i = 0; i < NEON_COUNT; i++) {
 function Neons() {
   useEffect(() => registerLightSources(NEON_SOURCES), [])
 
-  const previousStates = useRef<NeonState[]>(Array(NEON_COUNT).fill('off'))
   const darkTime = useRef(0)
 
   useFrame((_, delta) => {
     const now = performance.now() / 1000
     updateNeons(now)
 
-    let anyTurnedOn = false
-    let humVolume = 0
     for (let i = 0; i < NEON_COUNT; i++) {
       const state = getNeonState(i, now)
       const source = NEON_SOURCES[i]
@@ -98,42 +83,93 @@ function Neons() {
       // REVEAL_LIGHT_POWER) pour bien montrer le monstre.
       if (isNeonRevealed(i)) source.power = REVEAL_LIGHT_POWER
       else source.power = state === 'on' ? 1 : state === 'warning' ? warningPower() : 0
-
-      const x = neonCenterX(i)
-      const previous = previousStates.current[i]
-      if (state !== previous) {
-        if (state === 'on' && previous === 'off') anyTurnedOn = true
-        if (state === 'warning') playNeonFlicker(0.5 * volumeAt(x, NEON_CORRIDOR_Z))
-        if (state === 'off') playNeonOff(0.6 * volumeAt(x, NEON_CORRIDOR_Z))
-        previousStates.current[i] = state
-      }
-      if (state !== 'off') humVolume = Math.max(humVolume, volumeAt(x, NEON_CORRIDOR_Z))
     }
-    // Un seul "clac" d'allumage pour tout le couloir, pas un par néon
-    if (anyTurnedOn) playNeonOn(0.6 * volumeAt(neonCenterX(0), NEON_CORRIDOR_Z))
-    setNeonHum(humVolume > 0, 0.3 * humVolume)
+
+    const inCorridor =
+      playerPosition.z >= NEON_CORRIDOR.minZ && playerPosition.z <= NEON_CORRIDOR.maxZ
+    const index = inCorridor ? neonIndexAt(playerPosition.x) : null
+
+    // Battements de cœur pendant tout le passage dans le couloir, allumé ou
+    // éteint (du stress en continu). Coupés quand on en sort, ou au blocage
+    // de la mort : la respiration du monstre prend alors le relais.
+    setHeartbeat(index !== null && !isPlayerLocked())
 
     // Dans le noir : un tronçon éteint au-dessus du joueur (le grésillement
     // compte encore comme de la lumière), plus de DARKNESS_GRACE secondes.
     if (isPlayerDead()) {
       darkTime.current = 0
-      setHeartbeat(false)
       return
     }
-    const inCorridor =
-      playerPosition.z >= NEON_CORRIDOR.minZ && playerPosition.z <= NEON_CORRIDOR.maxZ
-    const index = inCorridor ? neonIndexAt(playerPosition.x) : null
     const inDarkness = index !== null && getNeonState(index, now) === 'off'
     darkTime.current = inDarkness ? darkTime.current + delta : 0
-    setHeartbeat(inDarkness)
     if (darkTime.current > DARKNESS_GRACE) {
       darkTime.current = 0
-      setHeartbeat(false)
       catchPlayer()
     }
   })
 
-  return <PanelInstances positions={NEON_PANEL_POSITIONS} sources={NEON_SOURCES} scale={TUBE_SCALE} />
+  return (
+    <ModelBoundary name={FIXTURE_PATH}>
+      <NeonFixtures />
+    </ModelBoundary>
+  )
+}
+
+// Les 8 réglettes. Chacune a sa propre copie du matériau, dont l'éclat
+// (émission) suit celui de sa source de lumière : allumée seulement quand
+// le pool lui attribue une vraie lumière, comme les dalles des plafonds. Ce
+// n'est qu'une valeur numérique : aucune recompilation de shader.
+function NeonFixtures() {
+  const { scene } = useGLTF(FIXTURE_PATH)
+  const materialsRef = useRef<THREE.MeshStandardMaterial[]>([])
+
+  const { fixtures, materials } = useMemo(() => {
+    const fixtures: THREE.Group[] = []
+    const materials: THREE.MeshStandardMaterial[] = []
+    for (let i = 0; i < NEON_COUNT; i++) {
+      const clone = scene.clone(true)
+      clone.traverse((object) => {
+        const mesh = object as THREE.Mesh
+        if (!mesh.isMesh) return
+        const material = (mesh.material as THREE.MeshStandardMaterial).clone()
+        material.emissiveIntensity = 0
+        mesh.material = material
+        materials.push(material)
+      })
+
+      // Taille voulue, longueur dans l'axe du couloir (X ; le modèle est
+      // dans l'axe Z), dessus collé au plafond, centré sur son tronçon
+      const size = new THREE.Box3().setFromObject(clone).getSize(new THREE.Vector3())
+      clone.scale.setScalar(FIXTURE_LENGTH / Math.max(size.x, size.y, size.z))
+      const fixture = new THREE.Group()
+      fixture.add(clone)
+      fixture.rotation.y = Math.PI / 2
+      fixture.updateMatrixWorld(true)
+      const box = new THREE.Box3().setFromObject(fixture)
+      const center = box.getCenter(new THREE.Vector3())
+      fixture.position.set(neonCenterX(i) - center.x, CEILING_Y - box.max.y, NEON_CORRIDOR_Z - center.z)
+      fixtures.push(fixture)
+    }
+    return { fixtures, materials }
+  }, [scene])
+
+  useEffect(() => {
+    materialsRef.current = materials
+  }, [materials])
+
+  useFrame(() => {
+    materialsRef.current.forEach((material, i) => {
+      material.emissiveIntensity = Math.min(1, NEON_SOURCES[i].glow) * FIXTURE_EMISSIVE_INTENSITY
+    })
+  })
+
+  return (
+    <>
+      {fixtures.map((fixture, i) => (
+        <primitive key={i} object={fixture} />
+      ))}
+    </>
+  )
 }
 
 // Le monstre surgit dans l'axe du couloir, devant le joueur (du côté où il
@@ -166,16 +202,7 @@ function catchPlayer() {
 
 // --- Boutons muraux ---------------------------------------------------------
 
-const BUTTON_OFF = new THREE.Color('#5a1410')
-const BUTTON_ON = new THREE.Color('#ff3b2f')
-const plateMaterial = new THREE.MeshStandardMaterial({ color: '#4a4a48', roughness: 0.7, metalness: 0.4 })
-
 function WallButton({ id, wallX, z, facing }: { id: NeonButtonId; wallX: number; z: number; facing: 1 | -1 }) {
-  const buttonMaterial = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: BUTTON_OFF.clone(), toneMapped: false }),
-    [],
-  )
-
   useEffect(
     () =>
       registerInteractable({
@@ -190,20 +217,14 @@ function WallButton({ id, wallX, z, facing }: { id: NeonButtonId; wallX: number;
     [id, wallX, z, facing],
   )
 
-  useFrame(() => {
-    buttonMaterial.color.copy(isNeonButtonHeld(id) ? BUTTON_ON : BUTTON_OFF)
-  })
-
-  // Plaque contre le mur, bouton qui en dépasse vers la salle (facing)
+  // Le bouton industriel est modélisé à plat (bouton vers +Y) : on le
+  // couche contre le mur, bouton tourné vers la salle (+X ou -X).
   return (
-    <group position={[wallX, NEON_BUTTON_Y, z]}>
-      <mesh position={[facing * 0.02, 0, 0]} material={plateMaterial}>
-        <boxGeometry args={[0.04, 0.3, 0.3]} />
-      </mesh>
-      <mesh position={[facing * 0.06, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={buttonMaterial}>
-        <cylinderGeometry args={[0.08, 0.08, 0.05, 20]} />
-      </mesh>
-    </group>
+    <IndustrialButton
+      position={[wallX, NEON_BUTTON_Y, z]}
+      rotation={[0, 0, -facing * (Math.PI / 2)]}
+      isHeld={() => isNeonButtonHeld(id)}
+    />
   )
 }
 

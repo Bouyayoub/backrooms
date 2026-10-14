@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { ROOM_HEIGHT, WALL_THICKNESS } from '../scene/dimensions'
 import { setCollider, removeCollider } from '../scene/colliders'
 import { SinkingDoor } from './SinkingDoor'
+import { IndustrialButton } from './IndustrialButton'
 import { registerInteractable } from '../interaction/interactionState'
 import { playerPosition } from '../player/playerState'
 import { registerDebugKey } from '../debug/debugKeys'
@@ -34,8 +35,6 @@ const FLOOR_Y = -ROOM_HEIGHT / 2
 // Couleurs des voyants. Ce sont des MeshBasicMaterial (qui brillent seuls,
 // sans vraie lumière, voir les règles d'éclairage) dont on change juste la
 // couleur : changer de matériau forcerait une compilation de shader.
-const BUTTON_OFF = new THREE.Color('#5a1410')
-const BUTTON_ON = new THREE.Color('#ff3b2f')
 const LAMP_OFF = new THREE.Color('#1e2a1e')
 const LAMP_ON = new THREE.Color('#5dff6a')
 
@@ -45,11 +44,6 @@ const panelMaterial = new THREE.MeshStandardMaterial({ color: '#202020', roughne
 // --- Pupitres ---------------------------------------------------------------
 
 function Pedestal({ id, x, z }: { id: SyncButtonId; x: number; z: number }) {
-  const buttonMaterial = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: BUTTON_OFF.clone(), toneMapped: false }),
-    [],
-  )
-
   useEffect(() => {
     const colliderId = `sync-pedestal-${id}`
     const half = PEDESTAL_SIZE / 2
@@ -79,20 +73,14 @@ function Pedestal({ id, x, z }: { id: SyncButtonId; x: number; z: number }) {
     [id, x, z],
   )
 
-  // Le bouton s'allume tant que quelqu'un le tient (soi, l'autre joueur ou
-  // le fantôme de debug).
-  useFrame(() => {
-    buttonMaterial.color.copy(isSyncButtonHeld(id) ? BUTTON_ON : BUTTON_OFF)
-  })
-
   return (
     <group position={[x, FLOOR_Y, z]}>
       <mesh position={[0, PEDESTAL_HEIGHT / 2, 0]} material={pedestalMaterial} castShadow receiveShadow>
         <boxGeometry args={[PEDESTAL_SIZE, PEDESTAL_HEIGHT, PEDESTAL_SIZE]} />
       </mesh>
-      <mesh position={[0, PEDESTAL_HEIGHT + 0.025, 0]} material={buttonMaterial}>
-        <cylinderGeometry args={[0.09, 0.09, 0.05, 20]} />
-      </mesh>
+      {/* Le bouton s'allume tant que quelqu'un le tient (soi, l'autre
+          joueur ou le fantôme de debug) */}
+      <IndustrialButton position={[0, PEDESTAL_HEIGHT, 0]} isHeld={() => isSyncButtonHeld(id)} />
     </group>
   )
 }

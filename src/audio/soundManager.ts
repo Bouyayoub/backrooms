@@ -81,10 +81,8 @@ export function ensureAmbientStarted() {
   })
 }
 
-// --- Énigme 8 (néons) et mort ------------------------------------------------
-// Ces fichiers ne sont pas encore dans public/audio : tant qu'ils manquent,
-// la lecture échoue en silence (le .catch), le jeu fonctionne sans son.
-// Une fois déposés, les ajouter à assetManifest.ts.
+// --- Boutons, néons (énigme 8) et mort --------------------------------------
+// L'ambiance des néons reste celle de light-crackle (pas de sons dédiés).
 
 function playOnce(getAudio: () => HTMLAudioElement, volume = 1) {
   const audio = getAudio()
@@ -93,7 +91,7 @@ function playOnce(getAudio: () => HTMLAudioElement, volume = 1) {
   audio.play().catch(() => {})
 }
 
-// Son en boucle qu'on démarre/arrête (bourdonnement, respiration...)
+// Son en boucle qu'on démarre/arrête (respiration, battements de cœur...)
 function loop(getAudio: () => HTMLAudioElement, playing: boolean, volume = 1) {
   const audio = getAudio()
   audio.volume = Math.min(1, Math.max(0, volume))
@@ -101,49 +99,33 @@ function loop(getAudio: () => HTMLAudioElement, playing: boolean, volume = 1) {
   else if (!playing && !audio.paused) audio.pause()
 }
 
-const neonOnAudio = lazyAudio('/audio/neon_on.wav', () => {})
-const neonOffAudio = lazyAudio('/audio/neon_off.wav', () => {})
-const neonFlickerAudio = lazyAudio('/audio/neon_flicker.wav', () => {})
-const neonHumAudio = lazyAudio('/audio/neon_hum.mp3', (audio) => {
+const buttonClickAudio = lazyAudio('/audio/button_click.mp3', () => {})
+const heartbeatAudio = lazyAudio('/audio/heartbeat.wav', (audio) => {
   audio.loop = true
 })
-const heartbeatAudio = lazyAudio('/audio/heartbeat.mp3', (audio) => {
-  audio.loop = true
-})
-const monsterBreathingAudio = lazyAudio('/audio/monster_breathing.mp3', (audio) => {
+const monsterBreathingAudio = lazyAudio('/audio/monster_breathing.wav', (audio) => {
   audio.loop = true
 })
 const monsterScreamAudio = lazyAudio('/audio/monster_scream.wav', () => {})
 const deathImpactAudio = lazyAudio('/audio/death_impact.wav', () => {})
 
-export function playNeonOn(volume = 0.6) {
-  playOnce(neonOnAudio, volume)
-}
-
-export function playNeonOff(volume = 0.6) {
-  playOnce(neonOffAudio, volume)
-}
-
-export function playNeonFlicker(volume = 0.5) {
-  playOnce(neonFlickerAudio, volume)
-}
-
-export function setNeonHum(playing: boolean, volume = 0.3) {
-  loop(neonHumAudio, playing, volume)
+// À l'appui seulement (pas au relâchement)
+export function playButtonClick() {
+  playOnce(buttonClickAudio, 0.6)
 }
 
 export function setHeartbeat(playing: boolean) {
-  loop(heartbeatAudio, playing, 0.8)
+  loop(heartbeatAudio, playing, 1)
 }
 
 export function setMonsterBreathing(playing: boolean) {
-  loop(monsterBreathingAudio, playing, 0.9)
+  loop(monsterBreathingAudio, playing, 1)
 }
 
 export function playMonsterScream() {
-  playOnce(monsterScreamAudio, 1)
+  playOnce(monsterScreamAudio, 0.1)
 }
 
 export function playDeathImpact() {
-  playOnce(deathImpactAudio, 1)
+  playOnce(deathImpactAudio, 0.8)
 }

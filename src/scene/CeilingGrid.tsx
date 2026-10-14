@@ -162,8 +162,8 @@ function buildLayout(preset: CeilingLightingPreset, bounds: ZoneBounds, blockers
 // Toutes les dalles d'une même apparence en UN SEUL objet (InstancedMesh) :
 // la carte graphique les dessine en un seul appel (draw call) au lieu d'un
 // par dalle — important quand la carte comptera des centaines de dalles.
-// Exporté pour d'autres éclairages au plafond (les néons de l'énigme 8),
-// avec une forme différente via `scale` (étirée en tube).
+// Exporté pour d'autres éclairages au plafond, avec une forme différente via
+// `scale` (ex: dalle étirée en tube).
 export function PanelInstances({
   positions,
   material = litPanelMaterial,

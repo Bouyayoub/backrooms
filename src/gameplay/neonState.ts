@@ -1,3 +1,4 @@
+import { playButtonClick } from '../audio/soundManager'
 import { broadcastEvent, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { getRemoteState, getRemoteStateAge } from '../network/remotePlayerState'
@@ -51,6 +52,7 @@ export function isNeonButtonHeld(id: NeonButtonId) {
 export function setLocalNeonButtonHeld(id: NeonButtonId, held: boolean) {
   if (held === (localHeld === id)) return
   localHeld = held ? id : null
+  if (held) playButtonClick()
   broadcastEvent('neon-button', { id, held })
 }
 
