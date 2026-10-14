@@ -13,6 +13,8 @@ export type ZoneId =
   | 'vent-duct'
   | 'vent-door-corridor'
   | 'vent-exit-room'
+  | 'neon-corridor'
+  | 'neon-end-room'
 
 // Une zone est un rectangle au sol (vu de dessus) : les salles n'ont plus
 // toutes la même largeur (le hub est deux fois plus large que le couloir du
@@ -118,6 +120,25 @@ const VENT_EXIT_ROOM_BOUNDS: ZoneBounds = {
   maxZ: HUB_WEST_EXIT_Z + 5,
 }
 
+// BRANCHE GAUCHE, suite : énigme 8 (couloir des néons). Long couloir
+// étroit qui part du mur ouest de la salle B, puis salle C au bout (future
+// moitié de code 5a + clé A).
+export const NEON_CORRIDOR_LENGTH = 24
+export const NEON_CORRIDOR_WIDTH = 2
+export const NEON_CORRIDOR_Z = HUB_WEST_EXIT_Z
+const NEON_CORRIDOR_BOUNDS: ZoneBounds = {
+  minX: VENT_EXIT_ROOM_BOUNDS.minX - NEON_CORRIDOR_LENGTH,
+  maxX: VENT_EXIT_ROOM_BOUNDS.minX,
+  minZ: NEON_CORRIDOR_Z - NEON_CORRIDOR_WIDTH / 2,
+  maxZ: NEON_CORRIDOR_Z + NEON_CORRIDOR_WIDTH / 2,
+}
+const NEON_END_ROOM_BOUNDS: ZoneBounds = {
+  minX: NEON_CORRIDOR_BOUNDS.minX - STANDARD_ZONE_DEPTH,
+  maxX: NEON_CORRIDOR_BOUNDS.minX,
+  minZ: NEON_CORRIDOR_Z - STANDARD_ZONE_DEPTH / 2,
+  maxZ: NEON_CORRIDOR_Z + STANDARD_ZONE_DEPTH / 2,
+}
+
 // Le joueur (son centre) ne peut pas sortir des zones débloquées : sans
 // cette marge de déclenchement, il resterait coincé juste avant le seuil
 // exact d'une frontière et ne débloquerait jamais la zone suivante.
@@ -179,6 +200,17 @@ export const ZONES: ZoneDef[] = [
     id: 'vent-exit-room',
     bounds: VENT_EXIT_ROOM_BOUNDS,
     unlocksWhen: (pos) => pos.x <= VENT_BLOCK_MIN_X + ZONE_UNLOCK_MARGIN,
+  },
+  {
+    // Ouvert en permanence : le danger est l'obscurité, pas une porte.
+    id: 'neon-corridor',
+    bounds: NEON_CORRIDOR_BOUNDS,
+    unlocksWhen: (pos) => pos.x <= VENT_EXIT_ROOM_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
+  },
+  {
+    id: 'neon-end-room',
+    bounds: NEON_END_ROOM_BOUNDS,
+    unlocksWhen: (pos) => pos.x <= NEON_CORRIDOR_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
   },
 ]
 

@@ -71,7 +71,7 @@ const panelColor = new THREE.Color()
 
 // Plan horizontal tourné vers le bas, commun à toutes les dalles.
 const PANEL_ROTATION = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))
-const PANEL_SCALE = new THREE.Vector3(1, 1, 1)
+const DEFAULT_PANEL_SCALE = new THREE.Vector3(1, 1, 1)
 
 type LightPanel = { position: THREE.Vector3; state: LightPanelState; source: LightSource | null }
 
@@ -142,6 +142,7 @@ function buildLayout(preset: CeilingLightingPreset, bounds: ZoneBounds, blockers
         ),
         flicker: state === 'on-flicker',
         glow: 0,
+        power: 1,
       }
       lightSources.push(source)
       panels.push({ position, state, source })
@@ -161,16 +162,20 @@ function buildLayout(preset: CeilingLightingPreset, bounds: ZoneBounds, blockers
 // Toutes les dalles d'une même apparence en UN SEUL objet (InstancedMesh) :
 // la carte graphique les dessine en un seul appel (draw call) au lieu d'un
 // par dalle — important quand la carte comptera des centaines de dalles.
-function PanelInstances({
+// Exporté pour d'autres éclairages au plafond (les néons de l'énigme 8),
+// avec une forme différente via `scale` (étirée en tube).
+export function PanelInstances({
   positions,
-  material,
+  material = litPanelMaterial,
   sources,
+  scale = DEFAULT_PANEL_SCALE,
 }: {
   positions: THREE.Vector3[]
-  material: THREE.Material
+  material?: THREE.Material
   // Dalles allumées seulement : la source de chaque instance, pour suivre
   // son éclat (glow) à chaque image.
   sources?: LightSource[]
+  scale?: THREE.Vector3
 }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   // Dernier éclat envoyé à la carte graphique, par instance : on ne renvoie
@@ -182,7 +187,7 @@ function PanelInstances({
     if (!mesh) return
     const matrix = new THREE.Matrix4()
     positions.forEach((position, i) => {
-      matrix.compose(position, PANEL_ROTATION, PANEL_SCALE)
+      matrix.compose(position, PANEL_ROTATION, scale)
       mesh.setMatrixAt(i, matrix)
     })
     mesh.instanceMatrix.needsUpdate = true
@@ -198,7 +203,7 @@ function PanelInstances({
     // de l'ensemble d'après une sphère calculée avant leur placement, et
     // pourrait tout masquer à tort quand la caméra s'en éloigne.
     mesh.computeBoundingSphere()
-  }, [positions, sources])
+  }, [positions, sources, scale])
 
   useFrame(() => {
     const mesh = meshRef.current
@@ -207,7 +212,9 @@ function PanelInstances({
     sources.forEach((source, i) => {
       if (lastGlow.current[i] === source.glow) return
       lastGlow.current[i] = source.glow
-      panelColor.lerpColors(PANEL_OFF_COLOR, PANEL_LIT_COLOR, source.glow)
+      // Plafonné à 1 : une source poussée au-delà (néon du jumpscare)
+      // éclaire plus fort, mais la dalle garde sa couleur de néon allumé.
+      panelColor.lerpColors(PANEL_OFF_COLOR, PANEL_LIT_COLOR, Math.min(1, source.glow))
       mesh.setColorAt(i, panelColor)
       changed = true
     })
@@ -225,6 +232,9 @@ type CeilingGridProps = {
   bounds: ZoneBounds
   // Obstacles qui montent jusqu'au plafond (piliers) : pas de cadre au-dessus.
   blockers?: BoxCollider[]
+  // false : plafond texturé seul, l'éclairage est fourni par un autre
+  // composant (ex: les néons de l'énigme 8).
+  withLights?: boolean
 }
 
 const NO_BLOCKERS: BoxCollider[] = []
@@ -233,9 +243,10 @@ export function CeilingGrid({
   preset = FULLY_LIT_SINGLE_FLICKER,
   bounds,
   blockers = NO_BLOCKERS,
+  withLights = true,
 }: CeilingGridProps) {
   const showPlane = useDebugFlag('ceilingPlane')
-  const showLights = useDebugFlag('ceilingLights')
+  const showLights = useDebugFlag('ceilingLights') && withLights
   const ceilingColorMap = useTexture('/textures/ceiling/ceiling_color.jpg')
   const layout = useMemo(() => buildLayout(preset, bounds, blockers), [preset, bounds, blockers])
   const width = bounds.maxX - bounds.minX

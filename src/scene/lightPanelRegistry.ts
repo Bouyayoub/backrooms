@@ -12,6 +12,12 @@ export type LightSource = {
   // la dalle. Une dalle loin du joueur n'a pas de lumière : elle ne brille
   // pas non plus, au lieu de percer le brouillard.
   glow: number
+  // Alimentation de 0 (coupée) à 1, pilotée par le gameplay (néons de
+  // l'énigme 8). Peut dépasser 1 pour une lumière plus forte que la normale
+  // (néon du jumpscare). Une source coupée est ignorée par le pool : sa vraie
+  // lumière part éclairer une autre dalle, et la dalle reste éteinte. Rien
+  // n'est ajouté ni retiré de la scène : pas de recompilation de shader.
+  power: number
 }
 
 // Toutes les sources de lumière de la carte, toutes salles confondues.

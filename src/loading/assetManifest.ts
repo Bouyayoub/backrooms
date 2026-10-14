@@ -8,6 +8,7 @@ export const ASSET_PATHS = [
   '/models/character/character.glb',
   '/models/props/teddy_bear.glb',
   '/models/props/telephone_booth.glb',
+  '/models/monster/monster.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',

@@ -13,6 +13,9 @@ import { TelephoneBooth } from '../gameplay/TelephoneBooth'
 import { SyncButtonsPuzzle } from '../gameplay/SyncButtonsPuzzle'
 import { SYNC_DOOR_Z, SYNC_DOOR_WIDTH } from '../gameplay/syncButtonsConfig'
 import { VentPuzzle } from '../gameplay/VentPuzzle'
+import { NeonCorridor } from '../gameplay/NeonCorridor'
+import { JumpscareMonster } from '../death/JumpscareMonster'
+import { DeathDirector } from '../death/DeathDirector'
 import { RemotePlayer } from '../network/RemotePlayer'
 import { HubPillars } from './HubPillars'
 import { HUB_PILLARS } from './hubConfig'
@@ -25,6 +28,8 @@ import {
   VENT_DOOR_WIDTH,
   DUCT_Z,
   DUCT_WIDTH,
+  NEON_CORRIDOR_Z,
+  NEON_CORRIDOR_WIDTH,
 } from './zoneConfig'
 import type { WallOpenings } from './RoomShell'
 import { FOG_NEAR, FOG_FAR } from './dimensions'
@@ -39,6 +44,8 @@ const VENT_ROOM_BOUNDS = getZoneBounds('vent-room')
 const VENT_DUCT_BOUNDS = getZoneBounds('vent-duct')
 const VENT_DOOR_CORRIDOR_BOUNDS = getZoneBounds('vent-door-corridor')
 const VENT_EXIT_ROOM_BOUNDS = getZoneBounds('vent-exit-room')
+const NEON_CORRIDOR_BOUNDS = getZoneBounds('neon-corridor')
+const NEON_END_ROOM_BOUNDS = getZoneBounds('neon-end-room')
 
 // Ouvertures dans les murs de chaque salle (voir RoomShell). Constantes de
 // module : RoomShell recalcule ses murs si l'objet change de référence.
@@ -67,7 +74,16 @@ const MIRROR_ROOM_OPENINGS: WallOpenings = { minX: [SYNC_DOOR_OPENING] }
 const VENT_ROOM_OPENINGS: WallOpenings = { maxX: [HUB_WEST_EXIT], minX: [VENT_DOOR_OPENING, DUCT_OPENING] }
 const VENT_DUCT_OPENINGS: WallOpenings = { minX: [DUCT_ENDS], maxX: [DUCT_ENDS] }
 const VENT_CORRIDOR_OPENINGS: WallOpenings = { minX: [VENT_CORRIDOR_ENDS], maxX: [VENT_CORRIDOR_ENDS] }
-const VENT_EXIT_ROOM_OPENINGS: WallOpenings = { maxX: [VENT_DOOR_OPENING, DUCT_OPENING] }
+const NEON_OPENING = {
+  from: NEON_CORRIDOR_Z - NEON_CORRIDOR_WIDTH / 2,
+  to: NEON_CORRIDOR_Z + NEON_CORRIDOR_WIDTH / 2,
+}
+const VENT_EXIT_ROOM_OPENINGS: WallOpenings = {
+  maxX: [VENT_DOOR_OPENING, DUCT_OPENING],
+  minX: [NEON_OPENING],
+}
+const NEON_CORRIDOR_OPENINGS: WallOpenings = { minX: [NEON_OPENING], maxX: [NEON_OPENING] }
+const NEON_END_ROOM_OPENINGS: WallOpenings = { maxX: [NEON_OPENING] }
 
 export function Scene() {
   const showSecondRoomShell = useDebugFlag('secondRoomShell')
@@ -138,9 +154,24 @@ export function Scene() {
       <VentPuzzle />
 
       {/* Branche gauche, salle B : arrivée du conduit et levier de la
-          porte. Le couloir des néons (énigme 8) partira d'ici. */}
+          porte, départ du couloir des néons. */}
       <RoomShell id="vent-exit-room" bounds={VENT_EXIT_ROOM_BOUNDS} openings={VENT_EXIT_ROOM_OPENINGS} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={VENT_EXIT_ROOM_BOUNDS} />
+
+      {/* Branche gauche : énigme 8, le couloir des néons. Plafond texturé
+          sans dalles : l'éclairage vient des néons pilotés par l'énigme. */}
+      <RoomShell id="neon-corridor" bounds={NEON_CORRIDOR_BOUNDS} openings={NEON_CORRIDOR_OPENINGS} />
+      <CeilingGrid bounds={NEON_CORRIDOR_BOUNDS} withLights={false} />
+      <NeonCorridor />
+
+      {/* Salle C, au bout du couloir : future moitié de code (5a) et clé A */}
+      <RoomShell id="neon-end-room" bounds={NEON_END_ROOM_BOUNDS} openings={NEON_END_ROOM_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={NEON_END_ROOM_BOUNDS} />
+
+      {/* Mort du joueur : mise en scène du jumpscare (le monstre attend sous
+          le sol, monté dès le départ pour être préchargé et compilé) */}
+      <JumpscareMonster />
+      <DeathDirector />
 
       <RemotePlayer />
     </>

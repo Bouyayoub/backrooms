@@ -1,4 +1,5 @@
 import { playCameraShutter } from '../audio/soundManager'
+import { isPlayerDead } from '../death/deathState'
 import { getPhotos } from './photoStore'
 import { MAX_PHOTOS } from './photoConfig'
 
@@ -67,7 +68,7 @@ export function closeViewfinder() {
 }
 
 export function openGallery() {
-  if (galleryOpen) return
+  if (galleryOpen || isPlayerDead()) return
   viewfinderOpen = false
   galleryOpen = true
   notify()
@@ -116,7 +117,7 @@ export function consumePendingCapture() {
 
 // Même touche/bouton pour ouvrir le viseur puis déclencher la photo.
 export function pressCamera() {
-  if (galleryOpen) return
+  if (galleryOpen || isPlayerDead()) return
   if (viewfinderOpen) takePhoto()
   else openViewfinder()
 }

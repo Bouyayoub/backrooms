@@ -19,6 +19,20 @@ export function isPlayerGrounded() {
   return grounded
 }
 
+// Téléportation demandée (réapparition après une mort) : appliquée par
+// PlayerController au début de la frame suivante.
+let pendingTeleport: { x: number; z: number } | null = null
+
+export function requestTeleport(x: number, z: number) {
+  pendingTeleport = { x, z }
+}
+
+export function consumeTeleport() {
+  const teleport = pendingTeleport
+  pendingTeleport = null
+  return teleport
+}
+
 // Accroupi forcé : le joueur est sous un plafond bas (conduit) et ne peut
 // pas se relever, même touche relâchée. Sert à l'animation (CharacterModel).
 let forcedCrouch = false

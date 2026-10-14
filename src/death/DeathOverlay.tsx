@@ -1,0 +1,33 @@
+import { useEffect, useSyncExternalStore } from 'react'
+import { getDeathPhase, requestRespawn, subscribeDeath } from './deathState'
+import './DeathOverlay.css'
+
+// Écran noir de la mort (phase "blackout"), par-dessus tout le reste. Le
+// joueur y reste jusqu'à ce qu'il clique ou appuie sur une touche, comme
+// sur l'écran de lancement (les entrées trop tôt sont ignorées, voir
+// canRespawn).
+export function DeathOverlay() {
+  const phase = useSyncExternalStore(subscribeDeath, getDeathPhase)
+  const visible = phase === 'blackout'
+
+  useEffect(() => {
+    if (!visible) return
+    // e.repeat : une touche de déplacement encore enfoncée au moment de la
+    // mort ne doit pas faire réapparaître ; il faut un nouvel appui.
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.repeat) requestRespawn()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [visible])
+
+  if (!visible) return null
+
+  return (
+    <div className="death-overlay" onPointerDown={requestRespawn}>
+      <p className="death-overlay__title">Une créature vous a tué</p>
+      <p className="death-overlay__subtitle">Vos photos sont perdues.</p>
+      <p className="death-overlay__respawn">[ cliquez ou appuyez sur une touche pour réapparaître ]</p>
+    </div>
+  )
+}

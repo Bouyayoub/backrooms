@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { ZONES, INITIAL_UNLOCKED_ZONES, type ZoneId, getZoneBounds } from './zoneConfig'
+import { START_POINT } from '../debug/debugStart'
 
-const unlockedZoneIds = new Set<ZoneId>(INITIAL_UNLOCKED_ZONES)
+// + les zones d'un départ de debug (voir debugStart), vide en temps normal
+const unlockedZoneIds = new Set<ZoneId>([...INITIAL_UNLOCKED_ZONES, ...START_POINT.zones])
 const listeners = new Set<() => void>()
 
 function notify() {

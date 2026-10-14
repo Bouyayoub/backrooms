@@ -14,12 +14,15 @@ import {
   setCameraBlend,
   setForcedCrouch,
   setCameraDistance,
+  consumeTeleport,
 } from './playerState'
 import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
 import { CharacterModel } from './CharacterModel'
-import { ROOM_HEIGHT, EXISTING_ZONE_OFFSET_Z } from '../scene/dimensions'
+import { ROOM_HEIGHT } from '../scene/dimensions'
+import { START_POINT } from '../debug/debugStart'
+import { getDeathPhase, isPlayerLocked } from '../death/deathState'
 import { checkZoneUnlocks, isInsideUnlockedZones } from '../scene/zoneState'
 
 const MOVE_SPEED = 3.2 // unités par seconde
@@ -68,19 +71,29 @@ export function PlayerController() {
     const camera = cameraRef.current
     if (!group || !camera) return
 
+    // Réapparition : on repart debout, au sol, à la position demandée
+    const teleport = consumeTeleport()
+    if (teleport) {
+      group.position.x = teleport.x
+      group.position.z = teleport.z
+      eyeHeight.current = STANDING_EYE_HEIGHT
+      jumpOffset.current = 0
+      verticalVelocity.current = 0
+      cameraReach.current = 1
+    }
+
     const { yaw, pitch } = getLookState()
     group.rotation.y = yaw
     camera.rotation.x = pitch
 
     // Viseur ouvert : la caméra glisse de derrière le personnage jusqu'à ses
     // yeux (origine du groupe) en zoomant, et le joueur devient immobile.
+    // Jumpscare : passage instantané aux yeux, face au monstre.
     const viewfinder = isViewfinderOpen()
-    cameraBlend.current = THREE.MathUtils.damp(
-      cameraBlend.current,
-      viewfinder ? 1 : 0,
-      CAMERA_BLEND_SPEED,
-      delta,
-    )
+    const jumpscare = getDeathPhase() === 'jumpscare' && isPlayerLocked()
+    cameraBlend.current = jumpscare
+      ? 1
+      : THREE.MathUtils.damp(cameraBlend.current, viewfinder ? 1 : 0, CAMERA_BLEND_SPEED, delta)
     const blend = cameraBlend.current
     const fov = THREE.MathUtils.lerp(THIRD_PERSON_FOV, VIEWFINDER_FOV, blend)
     if (Math.abs(camera.fov - fov) > 0.01) {
@@ -91,7 +104,7 @@ export function PlayerController() {
 
     // La galerie, le tableau et le téléphone couvrent l'écran : le joueur
     // doit rester en place derrière
-    const immobile = viewfinder || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen()
+    const immobile = viewfinder || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen() || isPlayerLocked()
     if (immobile) {
       movement.x = 0
       movement.z = 0
@@ -238,7 +251,7 @@ export function PlayerController() {
   })
 
   return (
-    <group ref={groupRef} position={[0, FLOOR_Y + STANDING_EYE_HEIGHT, 6 + EXISTING_ZONE_OFFSET_Z]}>
+    <group ref={groupRef} position={[START_POINT.x, FLOOR_Y + STANDING_EYE_HEIGHT, START_POINT.z]}>
       <PerspectiveCamera
         ref={cameraRef}
         makeDefault

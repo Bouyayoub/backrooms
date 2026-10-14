@@ -22,6 +22,7 @@ import { useKeyboardPhoto } from './input/useKeyboardPhoto'
 import { useKeyboardInteract } from './input/useKeyboardInteract'
 import { useAmbientSound } from './audio/useAmbientSound'
 import { PerfMonitor } from './debug/PerfMonitor'
+import { DeathOverlay } from './death/DeathOverlay'
 import { useDebugKeys } from './debug/debugKeys'
 import { LoadingScreen } from './loading/LoadingScreen'
 import { SceneWarmup } from './loading/SceneWarmup'
@@ -72,6 +73,7 @@ function App() {
       <DepositResult />
       <PhoneMenu />
       <InteractionPrompt />
+      <DeathOverlay />
       <LoadingScreen />
     </>
   )

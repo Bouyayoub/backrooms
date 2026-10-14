@@ -1,0 +1,71 @@
+.death-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: #000;
+  color: #b3201a;
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  /* Le noir est immédiat (coupure brutale après l'attaque), le texte apparaît ensuite */
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.death-overlay__title {
+  margin: 0;
+  font-size: clamp(28px, 6vw, 56px);
+  letter-spacing: 0.08em;
+  opacity: 0;
+  animation: death-text-in 0.8s ease-out 0.4s forwards;
+}
+
+.death-overlay__subtitle {
+  margin: 0;
+  font-size: clamp(14px, 2.5vw, 18px);
+  color: #8a8a8a;
+  opacity: 0;
+  animation: death-text-in 0.8s ease-out 1s forwards;
+}
+
+/* Même style que l'invitation de l'écran de lancement (LoadingScreen.css),
+   affichée quand la réapparition devient possible (RESPAWN_PROMPT_DELAY) */
+.death-overlay__respawn {
+  margin: 28px 0 0;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: #f2e6ad;
+  cursor: pointer;
+  /* Invisible pendant le délai (opacity: 0 de base, sans "fill"), puis
+     clignote entre 1 et 0.25 */
+  opacity: 0;
+  animation: death-respawn-blink 1.4s steps(2, jump-none) 1.6s infinite;
+}
+
+@keyframes death-respawn-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .death-overlay__respawn {
+    animation: death-text-in 0.01s linear 1.6s forwards;
+  }
+}
+
+@keyframes death-text-in {
+  to {
+    opacity: 1;
+  }
+}

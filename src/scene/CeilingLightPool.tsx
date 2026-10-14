@@ -70,6 +70,7 @@ const viewDirection = new THREE.Vector3()
 function selectNearestSources(x: number, z: number): number {
   let count = 0
   for (const source of getLightSources()) {
+    if (source.power <= 0) continue
     const dx = source.position.x - x
     const dz = source.position.z - z
     const distance = Math.sqrt(dx * dx + dz * dz)
@@ -134,8 +135,8 @@ export function CeilingLightPool() {
       const fade = Math.min(1, (excludedDistance - candidateDistances[i]) / FADE_DISTANCE)
       const flicker = source.flicker ? flickerFactor(clock.elapsedTime) : 1
       light.position.copy(source.position)
-      light.intensity = BASE_INTENSITY * fade * flicker
-      source.glow = fade * flicker
+      light.intensity = BASE_INTENSITY * fade * flicker * source.power
+      source.glow = fade * flicker * source.power
       glowingSources.push(source)
     }
   })

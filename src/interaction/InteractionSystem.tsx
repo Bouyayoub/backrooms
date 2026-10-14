@@ -4,6 +4,7 @@ import { playerPosition } from '../player/playerState'
 import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
+import { isPlayerDead } from '../death/deathState'
 import {
   forEachInteractable,
   setFocusedInteractable,
@@ -20,7 +21,7 @@ const COS_VIEW_HALF_ANGLE = Math.cos((40 * Math.PI) / 180)
 export function InteractionSystem() {
   useFrame(() => {
     // Viseur, galerie, tableau ou téléphone ouverts : pas d'interaction avec le décor
-    if (isViewfinderOpen() || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen()) {
+    if (isViewfinderOpen() || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen() || isPlayerDead()) {
       setFocusedInteractable(null)
       return
     }
