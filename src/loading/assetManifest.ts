@@ -43,6 +43,7 @@ export const ASSET_PATHS = [
   '/audio/monster_breathing.wav',
   '/audio/monster_scream.wav',
   '/audio/death_impact.wav',
+  '/audio/alarm.wav',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est

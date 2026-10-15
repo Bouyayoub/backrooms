@@ -12,6 +12,10 @@ export type Interactable = {
   // Objet à maintenir (bouton...) : appelé au relâchement de la touche, ou
   // dès que le joueur ne vise plus l'objet (il s'éloigne, se retourne).
   onRelease?: () => void
+  // Objet au sol (dalle...) : visé dès que le joueur se tient dans ce
+  // rectangle, quelle que soit la direction de son regard (x/z et
+  // maxDistance sont alors ignorés).
+  area?: { minX: number; maxX: number; minZ: number; maxZ: number }
 }
 
 type Listener = () => void

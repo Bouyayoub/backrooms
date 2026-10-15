@@ -15,6 +15,7 @@ import { SYNC_DOOR_Z, SYNC_DOOR_WIDTH } from '../gameplay/syncButtonsConfig'
 import { VentPuzzle } from '../gameplay/VentPuzzle'
 import { NeonCorridor } from '../gameplay/NeonCorridor'
 import { MirrorPuzzle } from '../gameplay/MirrorPuzzle'
+import { LightsOutPuzzle } from '../gameplay/LightsOutPuzzle'
 import { choiceRoomPower, memoryRoomPower } from '../gameplay/mirrorState'
 import { JumpscareMonster } from '../death/JumpscareMonster'
 import { DeathDirector } from '../death/DeathDirector'
@@ -199,9 +200,11 @@ export function Scene() {
       <CeilingGrid bounds={NEON_CORRIDOR_BOUNDS} withLights={false} />
       <NeonCorridor />
 
-      {/* Salle C, au bout du couloir : future moitié de code (5a) et clé A */}
+      {/* Salle C, au bout du couloir : énigme 5a (Lights Out, première
+          moitié du code de l'ascenseur) et future clé A */}
       <RoomShell id="neon-end-room" bounds={NEON_END_ROOM_BOUNDS} openings={NEON_END_ROOM_OPENINGS} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={NEON_END_ROOM_BOUNDS} />
+      <LightsOutPuzzle />
 
       {/* Mort du joueur : mise en scène du jumpscare (le monstre attend sous
           le sol, monté dès le départ pour être préchargé et compilé) */}

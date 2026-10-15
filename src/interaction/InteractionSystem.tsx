@@ -35,6 +35,21 @@ export function InteractionSystem() {
     let bestDistance = Infinity
 
     forEachInteractable((interactable) => {
+      // Dalle sous les pieds : prioritaire sur tout objet simplement visé
+      const area = interactable.area
+      if (area) {
+        const inside =
+          playerPosition.x >= area.minX &&
+          playerPosition.x <= area.maxX &&
+          playerPosition.z >= area.minZ &&
+          playerPosition.z <= area.maxZ
+        if (inside) {
+          best = interactable
+          bestDistance = 0
+        }
+        return
+      }
+
       const dx = interactable.x - playerPosition.x
       const dz = interactable.z - playerPosition.z
       const distance = Math.hypot(dx, dz)

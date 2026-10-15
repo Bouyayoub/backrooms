@@ -21,7 +21,7 @@ export const CANDIDATE_COUNT = 4
 export const MEMORY_SLOTS = 6
 export const LIT_DURATION = 10
 export const ANSWER_DURATION = 2
-export const ALARM_DURATION = 3
+export const ALARM_DURATION = 5
 // Nombre de dispositions possibles des objets dans une salle de mémoire
 // (voir MEMORY_LAYOUTS dans mirrorConfig)
 export const LAYOUT_SET_COUNT = 10
