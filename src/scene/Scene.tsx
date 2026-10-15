@@ -16,6 +16,7 @@ import { VentPuzzle } from '../gameplay/VentPuzzle'
 import { NeonCorridor } from '../gameplay/NeonCorridor'
 import { MirrorPuzzle } from '../gameplay/MirrorPuzzle'
 import { LightsOutPuzzle } from '../gameplay/LightsOutPuzzle'
+import { CircuitPuzzle } from '../gameplay/CircuitPuzzle'
 import { choiceRoomPower, memoryRoomPower } from '../gameplay/mirrorState'
 import { JumpscareMonster } from '../death/JumpscareMonster'
 import { DeathDirector } from '../death/DeathDirector'
@@ -174,10 +175,11 @@ export function Scene() {
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MIRROR_MEMORY_B_BOUNDS} getPower={memoryRoomPower} />
       <MirrorPuzzle />
 
-      {/* Derrière la porte de l'énigme 7 : future moitié de code B (5b) et
-          clé B */}
+      {/* Derrière la porte de l'énigme 7 : énigme 5b (circuit à reconnecter,
+          seconde moitié du code de l'ascenseur) et future clé B */}
       <RoomShell id="code-b-room" bounds={CODE_B_ROOM_BOUNDS} openings={CODE_B_ROOM_OPENINGS} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={CODE_B_ROOM_BOUNDS} />
+      <CircuitPuzzle />
 
       {/* Branche gauche, salle A : énigme 3, le conduit. Le massif entre A
           et B est traversé par le couloir de la porte et par le conduit,

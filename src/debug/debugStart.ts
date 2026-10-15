@@ -7,6 +7,7 @@ import { getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 //   http://localhost:5173/?start=neons   → salle B, face au couloir des néons
 //   http://localhost:5173/?start=mirror  → salle du choix de l'énigme 7
 //   http://localhost:5173/?start=lights  → salle C, Lights Out (énigme 5a)
+//   http://localhost:5173/?start=circuit → code-b-room, circuit (énigme 5b)
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
 // réapparitions après une mort se font au même point de départ.
@@ -25,6 +26,7 @@ type StartPoint = {
 const ventExitRoom = getZoneBounds('vent-exit-room')
 const mirrorRoom = getZoneBounds('mirror-room')
 const neonEndRoom = getZoneBounds('neon-end-room')
+const codeBRoom = getZoneBounds('code-b-room')
 
 const DEBUG_STARTS: Record<string, StartPoint> = {
   neons: {
@@ -44,6 +46,12 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     z: (neonEndRoom.minZ + neonEndRoom.maxZ) / 2,
     yaw: Math.PI / 2, // vers -X, les dalles et l'écran
     zones: ['neon-end-room'],
+  },
+  circuit: {
+    x: codeBRoom.minX + 0.8,
+    z: (codeBRoom.minZ + codeBRoom.maxZ) / 2,
+    yaw: -Math.PI / 2, // vers +X, les dalles et l'écran
+    zones: ['code-b-room'],
   },
 }
 

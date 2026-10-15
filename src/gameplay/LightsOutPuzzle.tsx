@@ -2,10 +2,8 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { registerInteractable } from '../interaction/interactionState'
-import { registerDebugKey } from '../debug/debugKeys'
 import { CodeScreen } from './CodeScreen'
 import {
-  debugSolveLightsOut,
   isLightsOutSolved,
   isTileLit,
   pressTile,
@@ -90,10 +88,3 @@ export function LightsOutPuzzle() {
     </>
   )
 }
-
-// Debug énigme 5 : résout le casse-tête (la solution et le code sont aussi
-// affichés dans la console au lancement)
-registerDebugKey('Digit5', 'Énigme 5 : résoudre le Lights Out (salle C)', () => {
-  debugSolveLightsOut()
-  console.log('[debug] Lights Out résolu')
-})

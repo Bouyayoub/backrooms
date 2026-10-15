@@ -137,7 +137,7 @@ onSharedEvent('lights-out-state', (payload) => {
   else notify()
 })
 
-// --- Debug (touche Digit5 = "(" en AZERTY, voir LightsOutPuzzle.tsx) -------
+// --- Debug (touche Digit5 = "(" en AZERTY, voir CircuitPuzzle.tsx) --------
 export function debugSolveLightsOut() {
   if (solved) return
   markSolved()
