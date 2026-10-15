@@ -129,3 +129,13 @@ export function playMonsterScream() {
 export function playDeathImpact() {
   playOnce(deathImpactAudio, 0.8)
 }
+
+// Sirène de l'énigme 7 (mauvaise réponse). Fichier pas encore fourni : muet
+// tant qu'il manque (voir la liste des assets).
+const alarmAudio = lazyAudio('/audio/alarm.wav', (audio) => {
+  audio.loop = true
+})
+
+export function setAlarm(playing: boolean) {
+  loop(alarmAudio, playing, 0.7)
+}

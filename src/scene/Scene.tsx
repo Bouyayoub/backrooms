@@ -14,6 +14,8 @@ import { SyncButtonsPuzzle } from '../gameplay/SyncButtonsPuzzle'
 import { SYNC_DOOR_Z, SYNC_DOOR_WIDTH } from '../gameplay/syncButtonsConfig'
 import { VentPuzzle } from '../gameplay/VentPuzzle'
 import { NeonCorridor } from '../gameplay/NeonCorridor'
+import { MirrorPuzzle } from '../gameplay/MirrorPuzzle'
+import { choiceRoomPower, memoryRoomPower } from '../gameplay/mirrorState'
 import { JumpscareMonster } from '../death/JumpscareMonster'
 import { DeathDirector } from '../death/DeathDirector'
 import { RemotePlayer } from '../network/RemotePlayer'
@@ -30,6 +32,9 @@ import {
   DUCT_WIDTH,
   NEON_CORRIDOR_Z,
   NEON_CORRIDOR_WIDTH,
+  MIRROR_CENTER_X,
+  MIRROR_MEMORY_OPENING_WIDTH,
+  MIRROR_DOOR_Z,
 } from './zoneConfig'
 import type { WallOpenings } from './RoomShell'
 import { FOG_NEAR, FOG_FAR } from './dimensions'
@@ -40,6 +45,9 @@ const SECOND_ROOM_BOUNDS = getZoneBounds('second-room')
 const HUB_BOUNDS = getZoneBounds('hub')
 const SYNC_ROOM_BOUNDS = getZoneBounds('sync-buttons-room')
 const MIRROR_ROOM_BOUNDS = getZoneBounds('mirror-room')
+const MIRROR_MEMORY_A_BOUNDS = getZoneBounds('mirror-memory-a')
+const MIRROR_MEMORY_B_BOUNDS = getZoneBounds('mirror-memory-b')
+const CODE_B_ROOM_BOUNDS = getZoneBounds('code-b-room')
 const VENT_ROOM_BOUNDS = getZoneBounds('vent-room')
 const VENT_DUCT_BOUNDS = getZoneBounds('vent-duct')
 const VENT_DOOR_CORRIDOR_BOUNDS = getZoneBounds('vent-door-corridor')
@@ -70,7 +78,21 @@ const HUB_OPENINGS: WallOpenings = {
   minX: [HUB_WEST_EXIT],
 }
 const SYNC_ROOM_OPENINGS: WallOpenings = { minX: [HUB_EAST_EXIT], maxX: [SYNC_DOOR_OPENING] }
-const MIRROR_ROOM_OPENINGS: WallOpenings = { minX: [SYNC_DOOR_OPENING] }
+const MIRROR_MEMORY_OPENING = {
+  from: MIRROR_CENTER_X - MIRROR_MEMORY_OPENING_WIDTH / 2,
+  to: MIRROR_CENTER_X + MIRROR_MEMORY_OPENING_WIDTH / 2,
+}
+// Même largeur que les autres portes (SinkingDoor de 1,2 m)
+const MIRROR_DOOR_OPENING = { from: MIRROR_DOOR_Z - 0.6, to: MIRROR_DOOR_Z + 0.6 }
+const MIRROR_ROOM_OPENINGS: WallOpenings = {
+  minX: [SYNC_DOOR_OPENING],
+  maxX: [MIRROR_DOOR_OPENING],
+  minZ: [MIRROR_MEMORY_OPENING],
+  maxZ: [MIRROR_MEMORY_OPENING],
+}
+const MIRROR_MEMORY_A_OPENINGS: WallOpenings = { minZ: [MIRROR_MEMORY_OPENING] }
+const MIRROR_MEMORY_B_OPENINGS: WallOpenings = { maxZ: [MIRROR_MEMORY_OPENING] }
+const CODE_B_ROOM_OPENINGS: WallOpenings = { minX: [MIRROR_DOOR_OPENING] }
 const VENT_ROOM_OPENINGS: WallOpenings = { maxX: [HUB_WEST_EXIT], minX: [VENT_DOOR_OPENING, DUCT_OPENING] }
 const VENT_DUCT_OPENINGS: WallOpenings = { minX: [DUCT_ENDS], maxX: [DUCT_ENDS] }
 const VENT_CORRIDOR_OPENINGS: WallOpenings = { minX: [VENT_CORRIDOR_ENDS], maxX: [VENT_CORRIDOR_ENDS] }
@@ -141,7 +163,20 @@ export function Scene() {
       {/* Branche droite, salle 2 : future énigme 7 (salles miroir), pour
           l'instant une simple salle derrière la porte des boutons. */}
       <RoomShell id="mirror-room" bounds={MIRROR_ROOM_BOUNDS} openings={MIRROR_ROOM_OPENINGS} />
-      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MIRROR_ROOM_BOUNDS} />
+      {/* Clignote pendant l'alarme (mauvaise réponse) */}
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MIRROR_ROOM_BOUNDS} getPower={choiceRoomPower} />
+      {/* Salles de mémoire, au nord (A) et au sud (B) : noires, sauf quand
+          chacune a un joueur sur sa plaque au même moment */}
+      <RoomShell id="mirror-memory-a" bounds={MIRROR_MEMORY_A_BOUNDS} openings={MIRROR_MEMORY_A_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MIRROR_MEMORY_A_BOUNDS} getPower={memoryRoomPower} />
+      <RoomShell id="mirror-memory-b" bounds={MIRROR_MEMORY_B_BOUNDS} openings={MIRROR_MEMORY_B_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MIRROR_MEMORY_B_BOUNDS} getPower={memoryRoomPower} />
+      <MirrorPuzzle />
+
+      {/* Derrière la porte de l'énigme 7 : future moitié de code B (5b) et
+          clé B */}
+      <RoomShell id="code-b-room" bounds={CODE_B_ROOM_BOUNDS} openings={CODE_B_ROOM_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={CODE_B_ROOM_BOUNDS} />
 
       {/* Branche gauche, salle A : énigme 3, le conduit. Le massif entre A
           et B est traversé par le couloir de la porte et par le conduit,

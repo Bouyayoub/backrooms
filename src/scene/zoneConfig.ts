@@ -2,6 +2,7 @@ import { ROOM_WIDTH } from './dimensions'
 import { SECRET_WALL_Z } from '../gameplay/secretWallConfig'
 import { isDoorOpen } from '../gameplay/doorState'
 import { isSyncPassageOpen } from '../gameplay/syncButtonsState'
+import { isMirrorSolved } from '../gameplay/mirrorState'
 
 export type ZoneId =
   | 'spawn'
@@ -9,6 +10,9 @@ export type ZoneId =
   | 'hub'
   | 'sync-buttons-room'
   | 'mirror-room'
+  | 'mirror-memory-a'
+  | 'mirror-memory-b'
+  | 'code-b-room'
   | 'vent-room'
   | 'vent-duct'
   | 'vent-door-corridor'
@@ -65,13 +69,44 @@ const SYNC_ROOM_BOUNDS: ZoneBounds = {
   maxZ: HUB_EAST_EXIT_Z + SYNC_ROOM_DEPTH / 2,
 }
 
-// BRANCHE DROITE, salle 2 : future énigme 7 (salles miroir). Pour l'instant
-// une simple salle standard derrière la porte des boutons synchronisés.
+// BRANCHE DROITE, énigme 7 (salles miroir) : la salle du choix (4 socles),
+// derrière la porte des boutons synchronisés, encadrée au nord et au sud
+// par deux salles de mémoire jumelles.
+const MIRROR_ROOM_SIZE = 10
 const MIRROR_ROOM_BOUNDS: ZoneBounds = {
   minX: SYNC_ROOM_BOUNDS.maxX,
-  maxX: SYNC_ROOM_BOUNDS.maxX + STANDARD_ZONE_DEPTH,
-  minZ: HUB_EAST_EXIT_Z - STANDARD_ZONE_DEPTH / 2,
-  maxZ: HUB_EAST_EXIT_Z + STANDARD_ZONE_DEPTH / 2,
+  maxX: SYNC_ROOM_BOUNDS.maxX + MIRROR_ROOM_SIZE,
+  minZ: HUB_EAST_EXIT_Z - MIRROR_ROOM_SIZE / 2,
+  maxZ: HUB_EAST_EXIT_Z + MIRROR_ROOM_SIZE / 2,
+}
+export const MIRROR_CENTER_X = (MIRROR_ROOM_BOUNDS.minX + MIRROR_ROOM_BOUNDS.maxX) / 2
+// Passages (sans porte) vers les salles de mémoire, au milieu des murs nord
+// et sud de la salle du choix
+export const MIRROR_MEMORY_OPENING_WIDTH = 2
+const MEMORY_ROOM_WIDTH = 8 // en X
+const MEMORY_ROOM_DEPTH = 6 // en Z
+// A au nord (+Z), B au sud (-Z), symétriques par rapport à la salle du choix
+const MIRROR_MEMORY_A_BOUNDS: ZoneBounds = {
+  minX: MIRROR_CENTER_X - MEMORY_ROOM_WIDTH / 2,
+  maxX: MIRROR_CENTER_X + MEMORY_ROOM_WIDTH / 2,
+  minZ: MIRROR_ROOM_BOUNDS.maxZ,
+  maxZ: MIRROR_ROOM_BOUNDS.maxZ + MEMORY_ROOM_DEPTH,
+}
+const MIRROR_MEMORY_B_BOUNDS: ZoneBounds = {
+  minX: MIRROR_CENTER_X - MEMORY_ROOM_WIDTH / 2,
+  maxX: MIRROR_CENTER_X + MEMORY_ROOM_WIDTH / 2,
+  minZ: MIRROR_ROOM_BOUNDS.minZ - MEMORY_ROOM_DEPTH,
+  maxZ: MIRROR_ROOM_BOUNDS.minZ,
+}
+
+// Derrière la porte de la salle du choix : future moitié de code B (5b) et
+// clé B. Pour l'instant une salle simple.
+export const MIRROR_DOOR_Z = HUB_EAST_EXIT_Z
+const CODE_B_ROOM_BOUNDS: ZoneBounds = {
+  minX: MIRROR_ROOM_BOUNDS.maxX,
+  maxX: MIRROR_ROOM_BOUNDS.maxX + STANDARD_ZONE_DEPTH,
+  minZ: MIRROR_DOOR_Z - STANDARD_ZONE_DEPTH / 2,
+  maxZ: MIRROR_DOOR_Z + STANDARD_ZONE_DEPTH / 2,
 }
 
 // BRANCHE GAUCHE : énigme 3 (conduit). Deux salles séparées par un
@@ -174,6 +209,22 @@ export const ZONES: ZoneDef[] = [
     id: 'mirror-room',
     bounds: MIRROR_ROOM_BOUNDS,
     unlocksWhen: (pos) => isSyncPassageOpen() && pos.x >= SYNC_ROOM_BOUNDS.maxX - ZONE_UNLOCK_MARGIN,
+  },
+  {
+    // Passages libres : débloquées en approchant le mur nord / sud
+    id: 'mirror-memory-a',
+    bounds: MIRROR_MEMORY_A_BOUNDS,
+    unlocksWhen: (pos) => pos.x >= MIRROR_ROOM_BOUNDS.minX && pos.z >= MIRROR_ROOM_BOUNDS.maxZ - ZONE_UNLOCK_MARGIN,
+  },
+  {
+    id: 'mirror-memory-b',
+    bounds: MIRROR_MEMORY_B_BOUNDS,
+    unlocksWhen: (pos) => pos.x >= MIRROR_ROOM_BOUNDS.minX && pos.z <= MIRROR_ROOM_BOUNDS.minZ + ZONE_UNLOCK_MARGIN,
+  },
+  {
+    id: 'code-b-room',
+    bounds: CODE_B_ROOM_BOUNDS,
+    unlocksWhen: (pos) => isMirrorSolved() && pos.x >= MIRROR_ROOM_BOUNDS.maxX - ZONE_UNLOCK_MARGIN,
   },
   {
     id: 'vent-room',

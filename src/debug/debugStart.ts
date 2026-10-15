@@ -5,6 +5,7 @@ import { getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 // enchaîner les tests, via un paramètre dans l'adresse :
 //
 //   http://localhost:5173/?start=neons   → salle B, face au couloir des néons
+//   http://localhost:5173/?start=mirror  → salle du choix de l'énigme 7
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
 // réapparitions après une mort se font au même point de départ.
@@ -21,6 +22,7 @@ type StartPoint = {
 }
 
 const ventExitRoom = getZoneBounds('vent-exit-room')
+const mirrorRoom = getZoneBounds('mirror-room')
 
 const DEBUG_STARTS: Record<string, StartPoint> = {
   neons: {
@@ -28,6 +30,12 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     z: (ventExitRoom.minZ + ventExitRoom.maxZ) / 2,
     yaw: Math.PI / 2, // vers -X, l'entrée du couloir
     zones: ['vent-exit-room', 'neon-corridor', 'neon-end-room'],
+  },
+  mirror: {
+    x: mirrorRoom.minX + 1.5,
+    z: (mirrorRoom.minZ + mirrorRoom.maxZ) / 2,
+    yaw: -Math.PI / 2, // vers +X, les socles
+    zones: ['mirror-room', 'mirror-memory-a', 'mirror-memory-b'],
   },
 }
 

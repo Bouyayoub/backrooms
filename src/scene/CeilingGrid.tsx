@@ -235,6 +235,9 @@ type CeilingGridProps = {
   // false : plafond texturé seul, l'éclairage est fourni par un autre
   // composant (ex: les néons de l'énigme 8).
   withLights?: boolean
+  // Alimentation de toutes les lumières de la salle (voir LightSource.power),
+  // lue à chaque frame : salle éteinte (0), clignotante... Absent = toujours 1.
+  getPower?: () => number
 }
 
 const NO_BLOCKERS: BoxCollider[] = []
@@ -244,6 +247,7 @@ export function CeilingGrid({
   bounds,
   blockers = NO_BLOCKERS,
   withLights = true,
+  getPower,
 }: CeilingGridProps) {
   const showPlane = useDebugFlag('ceilingPlane')
   const showLights = useDebugFlag('ceilingLights') && withLights
@@ -271,6 +275,21 @@ export function CeilingGrid({
     if (!showLights) return
     return registerLightSources(layout.lightSources)
   }, [layout, showLights])
+
+  // Sources gardées dans une ref pour être modifiées chaque frame hors du
+  // rendu React (alimentation pilotée par getPower).
+  const sourcesRef = useRef<LightSource[]>([])
+  useEffect(() => {
+    sourcesRef.current = layout.lightSources
+  }, [layout])
+
+  useFrame(() => {
+    if (!getPower) return
+    const power = getPower()
+    sourcesRef.current.forEach((source) => {
+      source.power = power
+    })
+  })
 
   return (
     <>

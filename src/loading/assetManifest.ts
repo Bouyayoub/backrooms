@@ -11,6 +11,18 @@ export const ASSET_PATHS = [
   '/models/monster/monster.glb',
   '/models/props/fluorescent_tube.glb',
   '/models/props/industrial_button.glb',
+  // Objets de l'énigme 7 (salles miroir)
+  '/models/props/chair.glb',
+  '/models/props/traffic_cone.glb',
+  '/models/props/fire_extinguisher.glb',
+  '/models/props/bucket.glb',
+  '/models/props/wall_clock.glb',
+  '/models/props/radio.glb',
+  '/models/props/potted_plant.glb',
+  '/models/props/trash_can.glb',
+  '/models/props/cardboard_box.glb',
+  '/models/props/desk_lamp.glb',
+  '/models/props/alarm_light.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',

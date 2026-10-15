@@ -12,6 +12,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 
 | Fichier | Œuvre | Auteur | Source | Licence |
 |---|---|---|---|---|
+| `monster_breathing.wav` | Heavy breathing | randbsoundbites | https://freesound.org/s/844287/ | CC0 |
 | `monster_scream.wav` (mélange de 4 sons) | Pinagsamajumpscare.wav | yoann4d | https://freesound.org/s/684897/ | CC BY 4.0 |
 | | TRTF2 Jumpscare Sound Remake 2.wav | usar2 | https://freesound.org/s/678610/ | CC0 |
 | | cringey jumpscare | sufford | https://freesound.org/s/634930/ | CC0 |
@@ -26,14 +27,13 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 |---|---|---|---|---|
 | `props/fluorescent_tube.glb` | Weathered Fluorescent Light/Lamp - 4096px² | Mark Peters | https://skfb.ly/pHnUq | CC BY 4.0 |
 | `props/industrial_button.glb` | Industrial Button | Mark | https://skfb.ly/oBOBF | CC BY 4.0 |
+| `props/alarm_light.glb` | Alarm Light | 5CNG5 | https://skfb.ly/oE9CF | CC BY 4.0 |
 | `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
 
 ## À compléter
 
 Assets dont la source n'a pas encore été notée :
 
-- Son : `monster_breathing.wav` (nouvelle respiration, remplace l'ancien
-  `monster_breathing.mp3` de RICHERlandTV)
 - Sons : `footstep1.wav`, `footstep2.wav`, `footstep3.wav`, `door_open.wav`,
   `camera_shutter.wav`, `light-crackle.wav`
 - Modèles : `character/character.glb`, `props/teddy_bear.glb`,
