@@ -1,0 +1,148 @@
+/* Même fond et même police que le tableau d'objectifs et le téléphone */
+.keypad-view {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px 16px;
+  background: rgba(10, 8, 3, 0.95);
+  color: #e8dfa8;
+  font-family: ui-monospace, Consolas, monospace;
+  animation: keypad-in 0.15s ease-out;
+  overflow-y: auto;
+}
+
+@keyframes keypad-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Le boîtier métallique du clavier */
+.keypad-panel {
+  width: 100%;
+  max-width: 420px;
+  padding: 16px;
+  border: 2px solid #4b4e52;
+  border-radius: 8px;
+  background: #1d1f22;
+}
+
+.keypad-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.keypad-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.keypad-close {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 223, 168, 0.4);
+  background: transparent;
+  color: inherit;
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* Afficheur : vert (saisie), rouge clignotant (erreur), vert vif (succès) */
+.keypad-display {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  padding: 14px 0;
+  border-radius: 4px;
+  background: #0b1a10;
+  color: #6dff8a;
+  font-size: 40px;
+  font-weight: bold;
+}
+
+.keypad-display--error {
+  background: #2a0806;
+  color: #ff5a40;
+  animation: keypad-blink 0.3s steps(2) 3;
+}
+
+.keypad-display--success {
+  color: #b6ffc4;
+  box-shadow: 0 0 18px rgba(109, 255, 138, 0.5);
+}
+
+@keyframes keypad-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.keypad-slot {
+  width: 1ch;
+  text-align: center;
+}
+
+.keypad-message {
+  margin: 8px 0 14px;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  opacity: 0.7;
+}
+
+.keypad-keys {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.keypad-key,
+.keypad-action {
+  min-height: 44px;
+  border: 1px solid #6b6f75;
+  border-radius: 4px;
+  background: #34373b;
+  color: #e8dfa8;
+  font-family: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.keypad-key:active,
+.keypad-action:active {
+  background: #4b4e52;
+}
+
+.keypad-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.keypad-action {
+  font-size: 15px;
+  text-transform: uppercase;
+}
+
+.keypad-action--validate {
+  border-color: #3c8a52;
+  background: #1f3a28;
+}
+
+.keypad-action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

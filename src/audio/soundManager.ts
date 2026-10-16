@@ -130,12 +130,37 @@ export function playDeathImpact() {
   playOnce(deathImpactAudio, 0.8)
 }
 
-// Sirène de l'énigme 7 (mauvaise réponse). Fichier pas encore fourni : muet
-// tant qu'il manque (voir la liste des assets).
+// Sirène de l'énigme 7 (mauvaise réponse)
 const alarmAudio = lazyAudio('/audio/alarm.wav', (audio) => {
   audio.loop = true
 })
 
 export function setAlarm(playing: boolean) {
   loop(alarmAudio, playing, 0.7)
+}
+
+// Ascenseur (énigme 10)
+const keypadBeepAudio = lazyAudio('/audio/keypad_beep.wav', () => {})
+const keypadErrorAudio = lazyAudio('/audio/keypad_error.mp3', () => {})
+const elevatorDingAudio = lazyAudio('/audio/elevator_ding.wav', () => {})
+const elevatorDoorsAudio = lazyAudio('/audio/elevator_doors.wav', () => {})
+
+// Chaque touche du clavier de l'ascenseur
+export function playKeypadBeep() {
+  playOnce(keypadBeepAudio, 0.5)
+}
+
+// Mauvais code
+export function playKeypadError() {
+  playOnce(keypadErrorAudio, 0.6)
+}
+
+// Bon code : l'ascenseur arrive
+export function playElevatorDing() {
+  playOnce(elevatorDingAudio, 0.7)
+}
+
+// Les portes coulissent
+export function playElevatorDoors() {
+  playOnce(elevatorDoorsAudio, 0.6)
 }

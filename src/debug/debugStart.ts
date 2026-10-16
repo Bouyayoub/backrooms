@@ -8,6 +8,7 @@ import { getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 //   http://localhost:5173/?start=mirror  → salle du choix de l'énigme 7
 //   http://localhost:5173/?start=lights  → salle C, Lights Out (énigme 5a)
 //   http://localhost:5173/?start=circuit → code-b-room, circuit (énigme 5b)
+//   http://localhost:5173/?start=elevator → fond du hub, face à l'ascenseur
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
 // réapparitions après une mort se font au même point de départ.
@@ -27,6 +28,7 @@ const ventExitRoom = getZoneBounds('vent-exit-room')
 const mirrorRoom = getZoneBounds('mirror-room')
 const neonEndRoom = getZoneBounds('neon-end-room')
 const codeBRoom = getZoneBounds('code-b-room')
+const hub = getZoneBounds('hub')
 
 const DEBUG_STARTS: Record<string, StartPoint> = {
   neons: {
@@ -52,6 +54,12 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     z: (codeBRoom.minZ + codeBRoom.maxZ) / 2,
     yaw: -Math.PI / 2, // vers +X, les dalles et l'écran
     zones: ['code-b-room'],
+  },
+  elevator: {
+    x: 0,
+    z: hub.minZ + 3,
+    yaw: 0, // vers -Z, la porte de l'ascenseur
+    zones: ['hub'],
   },
 }
 

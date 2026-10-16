@@ -19,6 +19,7 @@ import {
 import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
+import { isKeypadOpen } from '../gameplay/elevatorState'
 import { CharacterModel } from './CharacterModel'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { START_POINT } from '../debug/debugStart'
@@ -104,7 +105,7 @@ export function PlayerController() {
 
     // La galerie, le tableau et le téléphone couvrent l'écran : le joueur
     // doit rester en place derrière
-    const immobile = viewfinder || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen() || isPlayerLocked()
+    const immobile = viewfinder || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen() || isKeypadOpen() || isPlayerLocked()
     if (immobile) {
       movement.x = 0
       movement.z = 0

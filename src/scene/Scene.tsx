@@ -17,6 +17,7 @@ import { NeonCorridor } from '../gameplay/NeonCorridor'
 import { MirrorPuzzle } from '../gameplay/MirrorPuzzle'
 import { LightsOutPuzzle } from '../gameplay/LightsOutPuzzle'
 import { CircuitPuzzle } from '../gameplay/CircuitPuzzle'
+import { ElevatorDoor } from '../gameplay/ElevatorDoor'
 import { choiceRoomPower, memoryRoomPower } from '../gameplay/mirrorState'
 import { JumpscareMonster } from '../death/JumpscareMonster'
 import { DeathDirector } from '../death/DeathDirector'
@@ -37,6 +38,8 @@ import {
   MIRROR_CENTER_X,
   MIRROR_MEMORY_OPENING_WIDTH,
   MIRROR_DOOR_Z,
+  ELEVATOR_X,
+  ELEVATOR_DOOR_WIDTH,
 } from './zoneConfig'
 import type { WallOpenings } from './RoomShell'
 import { FOG_NEAR, FOG_FAR } from './dimensions'
@@ -56,6 +59,7 @@ const VENT_DOOR_CORRIDOR_BOUNDS = getZoneBounds('vent-door-corridor')
 const VENT_EXIT_ROOM_BOUNDS = getZoneBounds('vent-exit-room')
 const NEON_CORRIDOR_BOUNDS = getZoneBounds('neon-corridor')
 const NEON_END_ROOM_BOUNDS = getZoneBounds('neon-end-room')
+const ELEVATOR_CABIN_BOUNDS = getZoneBounds('elevator-cabin')
 
 // Ouvertures dans les murs de chaque salle (voir RoomShell). Constantes de
 // module : RoomShell recalcule ses murs si l'objet change de référence.
@@ -74,8 +78,11 @@ const VENT_CORRIDOR_ENDS = { from: VENT_DOOR_CORRIDOR_BOUNDS.minZ, to: VENT_DOOR
 
 const SPAWN_OPENINGS: WallOpenings = { minZ: [CORRIDOR_FULL_WIDTH] }
 const SECOND_ROOM_OPENINGS: WallOpenings = { minZ: [CORRIDOR_FULL_WIDTH], maxZ: [CORRIDOR_FULL_WIDTH] }
+// Porte de l'ascenseur, au fond du hub
+const ELEVATOR_OPENING = { from: ELEVATOR_X - ELEVATOR_DOOR_WIDTH / 2, to: ELEVATOR_X + ELEVATOR_DOOR_WIDTH / 2 }
 const HUB_OPENINGS: WallOpenings = {
   maxZ: [CORRIDOR_FULL_WIDTH],
+  minZ: [ELEVATOR_OPENING],
   maxX: [HUB_EAST_EXIT],
   minX: [HUB_WEST_EXIT],
 }
@@ -95,6 +102,7 @@ const MIRROR_ROOM_OPENINGS: WallOpenings = {
 const MIRROR_MEMORY_A_OPENINGS: WallOpenings = { minZ: [MIRROR_MEMORY_OPENING] }
 const MIRROR_MEMORY_B_OPENINGS: WallOpenings = { maxZ: [MIRROR_MEMORY_OPENING] }
 const CODE_B_ROOM_OPENINGS: WallOpenings = { minX: [MIRROR_DOOR_OPENING] }
+const ELEVATOR_CABIN_OPENINGS: WallOpenings = { maxZ: [ELEVATOR_OPENING] }
 const VENT_ROOM_OPENINGS: WallOpenings = { maxX: [HUB_WEST_EXIT], minX: [VENT_DOOR_OPENING, DUCT_OPENING] }
 const VENT_DUCT_OPENINGS: WallOpenings = { minX: [DUCT_ENDS], maxX: [DUCT_ENDS] }
 const VENT_CORRIDOR_OPENINGS: WallOpenings = { minX: [VENT_CORRIDOR_ENDS], maxX: [VENT_CORRIDOR_ENDS] }
@@ -155,6 +163,11 @@ export function Scene() {
           droite. */}
       <RoomShell id="hub" bounds={HUB_BOUNDS} openings={HUB_OPENINGS} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={HUB_BOUNDS} blockers={HUB_PILLARS} />
+      {/* Fond du hub : l'ascenseur (énigme 10), ouvert par le code de
+          l'énigme 5. Cabine provisoire (habillage et trajet à l'étape 2). */}
+      <ElevatorDoor />
+      <RoomShell id="elevator-cabin" bounds={ELEVATOR_CABIN_BOUNDS} openings={ELEVATOR_CABIN_OPENINGS} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={ELEVATOR_CABIN_BOUNDS} />
       <HubPillars />
 
       {/* Branche droite, salle 1 : énigme 2, boutons synchronisés */}

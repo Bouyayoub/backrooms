@@ -12,6 +12,7 @@ import { BoardView } from './board/BoardView'
 import { DepositResult } from './board/DepositResult'
 import './board/objectivesDebug'
 import { PhoneMenu } from './network/PhoneMenu'
+import { KeypadView } from './elevator/KeypadView'
 import { useNetworkSync } from './network/useNetworkSync'
 import { VirtualJoystick } from './input/VirtualJoystick'
 import { ActionButtons } from './input/ActionButtons'
@@ -72,6 +73,7 @@ function App() {
       <BoardView />
       <DepositResult />
       <PhoneMenu />
+      <KeypadView />
       <InteractionPrompt />
       <DeathOverlay />
       <LoadingScreen />

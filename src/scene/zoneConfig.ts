@@ -3,6 +3,7 @@ import { SECRET_WALL_Z } from '../gameplay/secretWallConfig'
 import { isDoorOpen } from '../gameplay/doorState'
 import { isSyncPassageOpen } from '../gameplay/syncButtonsState'
 import { isMirrorSolved } from '../gameplay/mirrorState'
+import { isElevatorUnlocked } from '../gameplay/elevatorState'
 
 export type ZoneId =
   | 'spawn'
@@ -19,6 +20,7 @@ export type ZoneId =
   | 'vent-exit-room'
   | 'neon-corridor'
   | 'neon-end-room'
+  | 'elevator-cabin'
 
 // Une zone est un rectangle au sol (vu de dessus) : les salles n'ont plus
 // toutes la même largeur (le hub est deux fois plus large que le couloir du
@@ -174,6 +176,21 @@ const NEON_END_ROOM_BOUNDS: ZoneBounds = {
   maxZ: NEON_CORRIDOR_Z + STANDARD_ZONE_DEPTH / 2,
 }
 
+// ASCENSEUR (énigme 10) : au fond du hub (mur minZ), au bout de l'allée
+// centrale entre les piliers. La cabine est une petite salle derrière la
+// porte ; elle s'ouvre avec le code de l'énigme 5.
+export const ELEVATOR_X = 0
+export const ELEVATOR_DOOR_Z = HUB_BOUNDS.minZ
+export const ELEVATOR_DOOR_WIDTH = 1.4
+const ELEVATOR_CABIN_WIDTH = 2.6 // en X
+const ELEVATOR_CABIN_DEPTH = 2.4 // en Z
+const ELEVATOR_CABIN_BOUNDS: ZoneBounds = {
+  minX: ELEVATOR_X - ELEVATOR_CABIN_WIDTH / 2,
+  maxX: ELEVATOR_X + ELEVATOR_CABIN_WIDTH / 2,
+  minZ: ELEVATOR_DOOR_Z - ELEVATOR_CABIN_DEPTH,
+  maxZ: ELEVATOR_DOOR_Z,
+}
+
 // Le joueur (son centre) ne peut pas sortir des zones débloquées : sans
 // cette marge de déclenchement, il resterait coincé juste avant le seuil
 // exact d'une frontière et ne débloquerait jamais la zone suivante.
@@ -262,6 +279,17 @@ export const ZONES: ZoneDef[] = [
     id: 'neon-end-room',
     bounds: NEON_END_ROOM_BOUNDS,
     unlocksWhen: (pos) => pos.x <= NEON_CORRIDOR_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
+  },
+  {
+    // La porte fermée (un collider) bloque l'accès : débloquée une fois le
+    // bon code entré, en approchant de la porte (test en X aussi : la salle
+    // de mémoire B descend plus bas en Z que le hub)
+    id: 'elevator-cabin',
+    bounds: ELEVATOR_CABIN_BOUNDS,
+    unlocksWhen: (pos) =>
+      isElevatorUnlocked() &&
+      pos.z <= ELEVATOR_DOOR_Z + ZONE_UNLOCK_MARGIN &&
+      Math.abs(pos.x - ELEVATOR_X) <= ELEVATOR_DOOR_WIDTH / 2 + ZONE_UNLOCK_MARGIN,
   },
 ]
 

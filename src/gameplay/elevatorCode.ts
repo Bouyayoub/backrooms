@@ -20,6 +20,14 @@ export const CODE_PART_RANGE: Record<CodePart, [number, number]> = {
 // 0/O/Q/D, 1/I, 5/S, 8/B
 export const CODE_ALPHABET = '234679ACEFGHJKLMNPRTUVWXYZ'
 
+// Dev uniquement : ce code ouvre aussi l'ascenseur, pour tester sans refaire
+// l'énigme 5. Son "S" ne fait pas partie de l'alphabet : le clavier
+// l'ajoute à ses touches en dev (voir KEYPAD_CHARS).
+export const DEBUG_ELEVATOR_CODE = import.meta.env.DEV ? 'TEST' : null
+
+// Touches du clavier de l'ascenseur
+export const KEYPAD_CHARS = [...new Set(CODE_ALPHABET + (DEBUG_ELEVATOR_CODE ?? ''))].join('')
+
 function generateCode(seed: number) {
   const random = seededRandom(seed)
   return Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)]).join('')

@@ -20,6 +20,8 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `death_impact.wav` | Stinger hit (PSX Horror SFX Free) | heyheytheree | https://freesound.org/s/872587/ | CC BY 4.0 |
 | `heartbeat.wav` | Heartbeat loop | .name | https://freesound.org/s/418866/ | CC BY 4.0 |
 | `button_click.mp3` | VS Button Click 04.mp3 | Vilkas_Sound | https://freesound.org/s/707041/ | CC BY 4.0 |
+| `keypad_beep.wav` | Nokia Keypad Beep.wav | edinc90 | https://freesound.org/s/268917/ | CC BY 4.0 |
+| `alarm.wav`, `keypad_error.mp3`, `elevator_ding.wav`, `elevator_doors.wav` | — | — | (source non notée) | CC0 |
 
 ## Modèles 3D (`public/models/`)
 
