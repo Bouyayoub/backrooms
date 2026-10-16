@@ -23,6 +23,7 @@ export const ASSET_PATHS = [
   '/models/props/cardboard_box.glb',
   '/models/props/desk_lamp.glb',
   '/models/props/alarm_light.glb',
+  '/models/props/elevator_keypad.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',
@@ -30,6 +31,19 @@ export const ASSET_PATHS = [
   '/textures/ceiling/ceiling_color.jpg',
   '/textures/door/door_color.jpg',
   '/textures/board/cork.jpg',
+  '/textures/elevator/brushed_metal_color.jpg',
+  '/textures/elevator/brushed_metal_color2.jpg',
+  '/textures/elevator/floor_plate_color.jpg',
+  '/textures/elevator/ceiling_color.jpg',
+  '/textures/elevator/brushed_metal_normal.jpg',
+  '/textures/elevator/brushed_metal_roughness.jpg',
+  '/textures/elevator/brushed_metal2_normal.jpg',
+  '/textures/elevator/brushed_metal2_roughness.jpg',
+  '/textures/elevator/floor_plate_normal.jpg',
+  '/textures/elevator/floor_plate_roughness.jpg',
+  '/textures/elevator/floor_plate_metalness.jpg',
+  '/textures/elevator/ceiling_normal.jpg',
+  '/textures/elevator/ceiling_roughness.jpg',
 
   // Sons
   '/audio/footstep1.wav',
@@ -48,6 +62,7 @@ export const ASSET_PATHS = [
   '/audio/keypad_error.mp3',
   '/audio/elevator_ding.wav',
   '/audio/elevator_doors.wav',
+  '/audio/elevator_ride.wav',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est

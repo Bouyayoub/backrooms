@@ -1,0 +1,71 @@
+import type { WallSide } from './RoomShell'
+
+// Habillage d'une salle (voir RoomShell) : quelle texture sur les murs et
+// le sol. Permet des salles qui ne ressemblent pas aux backrooms jaunes
+// (cabine d'ascenseur, futur étage 2) sans dupliquer la construction des
+// murs, des ouvertures et des colliders.
+//
+// Toute texture utilisée ici doit être dans le manifest (assetManifest.ts).
+
+export type SurfaceSkin = {
+  texture: string
+  // Taille (en mètres) d'une répétition de l'image
+  tileSize: number
+  // Couleur multipliée à la texture (blanc = texture telle quelle)
+  tint?: string
+  // Matériau réaliste (textures ambientCG) : cartes de relief (NormalGL),
+  // de rugosité et, si elle varie, de métallisation. Voir skinMaterial.ts.
+  pbr?: { normal: string; roughness: string; metalness?: string }
+}
+
+export type RoomTheme = {
+  wall: SurfaceSkin
+  floor: SurfaceSkin
+  // Plafond (passé à CeilingGrid) ; absent = plafond des backrooms
+  ceiling?: SurfaceSkin
+  // Variante pour certains murs (ex. un fond de cabine différent)
+  wallBySide?: Partial<Record<WallSide, SurfaceSkin>>
+}
+
+// Les backrooms : papier peint jaune et moquette
+export const BACKROOMS_THEME: RoomTheme = {
+  wall: { texture: '/textures/wall/wall_color.jpg', tileSize: 2 },
+  floor: { texture: '/textures/floor/carpet_color.jpg', tileSize: 1.5 },
+}
+
+// Cabine de l'ascenseur (textures ambientCG, voir CREDITS.md) : métal
+// brossé (Metal055A), tôle striée au sol (DiamondPlate002), plaques au
+// plafond (MetalPlates004). Les murs latéraux prennent le métal à coulures
+// (Leaking012A, presque blanc : teinté en gris acier) pour varier avec le
+// fond et la porte.
+const ELEVATOR = '/textures/elevator'
+export const ELEVATOR_METAL: SurfaceSkin = {
+  texture: `${ELEVATOR}/brushed_metal_color.jpg`,
+  tileSize: 1.5,
+  pbr: { normal: `${ELEVATOR}/brushed_metal_normal.jpg`, roughness: `${ELEVATOR}/brushed_metal_roughness.jpg` },
+}
+export const ELEVATOR_SIDE_METAL: SurfaceSkin = {
+  texture: `${ELEVATOR}/brushed_metal_color2.jpg`,
+  tileSize: 1.5,
+  tint: '#9aa1a8',
+  pbr: { normal: `${ELEVATOR}/brushed_metal2_normal.jpg`, roughness: `${ELEVATOR}/brushed_metal2_roughness.jpg` },
+}
+export const ELEVATOR_THEME: RoomTheme = {
+  wall: ELEVATOR_METAL,
+  floor: {
+    texture: `${ELEVATOR}/floor_plate_color.jpg`,
+    tileSize: 1,
+    pbr: {
+      normal: `${ELEVATOR}/floor_plate_normal.jpg`,
+      roughness: `${ELEVATOR}/floor_plate_roughness.jpg`,
+      metalness: `${ELEVATOR}/floor_plate_metalness.jpg`,
+    },
+  },
+  // Plaques de métal : l'image en contient 8 × 8, soit des plaques de 25 cm
+  ceiling: {
+    texture: `${ELEVATOR}/ceiling_color.jpg`,
+    tileSize: 2,
+    pbr: { normal: `${ELEVATOR}/ceiling_normal.jpg`, roughness: `${ELEVATOR}/ceiling_roughness.jpg` },
+  },
+  wallBySide: { minX: ELEVATOR_SIDE_METAL, maxX: ELEVATOR_SIDE_METAL },
+}

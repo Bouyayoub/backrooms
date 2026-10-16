@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useGLTF } from '@react-three/drei'
+import { ModelBoundary } from '../scene/ModelBoundary'
 import { setCollider, removeCollider } from '../scene/colliders'
 import { registerInteractable } from '../interaction/interactionState'
 import { registerDebugKey } from '../debug/debugKeys'
 import { playElevatorDoors } from '../audio/soundManager'
 import { WallLintel } from './WallLintel'
+import { ELEVATOR_METAL, ELEVATOR_SIDE_METAL, ELEVATOR_THEME, type SurfaceSkin } from '../scene/roomThemes'
+import { useSkinMaterial } from '../scene/skinMaterial'
+import { WALL_THICKNESS } from '../scene/dimensions'
 import { debugUnlockElevator, isElevatorUnlocked, openKeypad, subscribeElevator } from './elevatorState'
 import { getElevatorCode } from './elevatorCode'
 import {
@@ -29,10 +34,22 @@ const PANEL_THICKNESS = 0.06
 const SLIDE_SPEED = 2.5
 const FRAME_WIDTH = 0.12
 const FRAME_DEPTH = 0.04
+// Habillage de l'embrasure (l'épaisseur du mur dans l'ouverture) : couvre
+// les rebords en papier peint du mur du hub
+const LINER_THICKNESS = 0.03
+// Une fois ouverts, les battants dépassent un peu derrière l'habillage :
+// sinon leur tranche tomberait pile sur le rebord du mur (deux surfaces au
+// même endroit = scintillement)
+const PANEL_HIDE_MARGIN = 0.02
 
-const panelMaterial = new THREE.MeshStandardMaterial({ color: '#8d9196', roughness: 0.35, metalness: 0.8 })
-const frameMaterial = new THREE.MeshStandardMaterial({ color: '#4b4e52', roughness: 0.4, metalness: 0.7 })
-const keypadBodyMaterial = new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.5, metalness: 0.5 })
+// Mêmes matériaux que la cabine (voir ELEVATOR_THEME et skinMaterial) ;
+// le cadre reprend le métal des murs latéraux, plus sombre
+const FRAME_METAL: SurfaceSkin = { ...ELEVATOR_SIDE_METAL, tint: '#6c737a' }
+// Reflets réglés selon l'éclairage autour de la porte (voir skinMaterial)
+const DOOR_SPOT = { x: ELEVATOR_X, z: ELEVATOR_DOOR_Z }
+
+// Boîtier de l'afficheur : métal plus sombre, sans texture
+const frameMaterial = new THREE.MeshStandardMaterial({ color: '#4b4e52', roughness: 0.4, metalness: 0.5 })
 
 const LOCKED_COLOR = new THREE.Color('#ff3a24')
 const UNLOCKED_COLOR = new THREE.Color('#5dff7a')
@@ -59,6 +76,7 @@ function DoorPanels() {
   const leftRef = useRef<THREE.Mesh>(null)
   const rightRef = useRef<THREE.Mesh>(null)
   const halfWidth = ELEVATOR_DOOR_WIDTH / 2
+  const panelMaterial = useSkinMaterial(ELEVATOR_METAL, halfWidth, ELEVATOR_DOOR_HEIGHT, DOOR_SPOT)
 
   useEffect(() => {
     if (open) {
@@ -75,7 +93,7 @@ function DoorPanels() {
   }, [open, halfWidth])
 
   useFrame((_, delta) => {
-    const slide = open ? halfWidth : 0
+    const slide = open ? halfWidth + PANEL_HIDE_MARGIN : 0
     const left = leftRef.current
     const right = rightRef.current
     if (left) left.position.x = THREE.MathUtils.damp(left.position.x, ELEVATOR_X - halfWidth / 2 - slide, SLIDE_SPEED, delta)
@@ -95,24 +113,43 @@ function DoorPanels() {
   )
 }
 
-// Encadrement métallique, côté hub
+// Encadrement métallique côté hub, et habillage de l'embrasure : deux
+// montants contre les rebords du mur et une bande sous le linteau, sur
+// toute l'épaisseur du mur
 function DoorFrame() {
   const halfWidth = ELEVATOR_DOOR_WIDTH / 2
+  const trimMaterial = useSkinMaterial(FRAME_METAL, FRAME_WIDTH, ELEVATOR_DOOR_HEIGHT, DOOR_SPOT)
+  const linerDepth = WALL_THICKNESS + 0.01
   const z = HUB_WALL_FACE_Z + FRAME_DEPTH / 2
-  const jambHeight = ELEVATOR_DOOR_HEIGHT + FRAME_WIDTH
+  // Les montants s'arrêtent sous la barre du haut, qui couvre les coins :
+  // deux pièces au même endroit scintilleraient
+  const jambHeight = ELEVATOR_DOOR_HEIGHT
+  const linerHeight = ELEVATOR_DOOR_HEIGHT - LINER_THICKNESS
   return (
     <>
       {[-1, 1].map((side) => (
         <mesh
           key={side}
           position={[ELEVATOR_X + side * (halfWidth + FRAME_WIDTH / 2), FLOOR_Y + jambHeight / 2, z]}
-          material={frameMaterial}
+          material={trimMaterial}
         >
           <boxGeometry args={[FRAME_WIDTH, jambHeight, FRAME_DEPTH]} />
         </mesh>
       ))}
-      <mesh position={[ELEVATOR_X, FLOOR_Y + ELEVATOR_DOOR_HEIGHT + FRAME_WIDTH / 2, z]} material={frameMaterial}>
+      <mesh position={[ELEVATOR_X, FLOOR_Y + ELEVATOR_DOOR_HEIGHT + FRAME_WIDTH / 2, z]} material={trimMaterial}>
         <boxGeometry args={[ELEVATOR_DOOR_WIDTH + FRAME_WIDTH * 2, FRAME_WIDTH, FRAME_DEPTH]} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`liner-${side}`}
+          position={[ELEVATOR_X + side * (halfWidth - LINER_THICKNESS / 2), FLOOR_Y + linerHeight / 2, ELEVATOR_DOOR_Z]}
+          material={trimMaterial}
+        >
+          <boxGeometry args={[LINER_THICKNESS, linerHeight, linerDepth]} />
+        </mesh>
+      ))}
+      <mesh position={[ELEVATOR_X, FLOOR_Y + ELEVATOR_DOOR_HEIGHT - LINER_THICKNESS / 2, ELEVATOR_DOOR_Z]} material={trimMaterial}>
+        <boxGeometry args={[ELEVATOR_DOOR_WIDTH, LINER_THICKNESS, linerDepth]} />
       </mesh>
     </>
   )
@@ -156,48 +193,42 @@ function FloorIndicator() {
 }
 
 // --- Clavier mural --------------------------------------------------------------------
+// Modèle "Access control panel Signaling" (voir CREDITS.md). Décor : la
+// saisie se fait dans la vue rapprochée (KeypadView).
 
-const KEYPAD_WIDTH = 0.22
+const KEYPAD_MODEL_PATH = '/models/props/elevator_keypad.glb'
 const KEYPAD_HEIGHT = 0.32
-const KEYPAD_DEPTH = 0.05
 
-// Façade : un petit écran et une grille de touches (décor : la saisie se
-// fait dans la vue rapprochée, KeypadView)
-function drawKeypadFace(ctx: CanvasRenderingContext2D) {
-  const { width, height } = ctx.canvas
-  ctx.fillStyle = '#1d1f22'
-  ctx.fillRect(0, 0, width, height)
-  ctx.fillStyle = '#0b1a10'
-  ctx.fillRect(16, 16, width - 32, 60)
-  ctx.fillStyle = '#3c8a52'
-  ctx.font = 'bold 40px monospace'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText('_ _ _ _', width / 2, 48)
-  const cols = 4
-  const rows = 5
-  const top = 96
-  const cell = (width - 32) / cols
-  const rowHeight = (height - top - 16) / rows
-  ctx.fillStyle = '#6b6f75'
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      ctx.fillRect(16 + c * cell + 5, top + r * rowHeight + 5, cell - 10, rowHeight - 10)
-    }
-  }
+function KeypadModel() {
+  const { scene } = useGLTF(KEYPAD_MODEL_PATH)
+
+  // Le modèle est exporté couché, face avant vers +X : on le redresse
+  // (quart de tour autour de X, vérifié par un rendu Blender), on tourne sa
+  // face vers +Z (la salle), puis taille voulue, centré, dos à z = 0 (contre
+  // le mur).
+  const model = useMemo(() => {
+    const clone = scene.clone(true)
+    clone.rotation.x = -Math.PI / 2
+    const facing = new THREE.Group()
+    facing.add(clone)
+    facing.rotation.y = -Math.PI / 2
+    const holder = new THREE.Group()
+    holder.add(facing)
+    holder.updateMatrixWorld(true)
+    const size = new THREE.Box3().setFromObject(holder).getSize(new THREE.Vector3())
+    holder.scale.setScalar(KEYPAD_HEIGHT / size.y)
+    holder.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(holder)
+    const center = box.getCenter(new THREE.Vector3())
+    holder.position.set(-center.x, -center.y, -box.min.z)
+    return holder
+  }, [scene])
+
+  return <primitive object={model} />
 }
 
 function Keypad() {
   const unlocked = useSyncExternalStore(subscribeElevator, isElevatorUnlocked)
-  const faceMaterial = useMemo(() => canvasMaterial(220, 320, drawKeypadFace), [])
-  useEffect(
-    () => () => {
-      faceMaterial.map?.dispose()
-      faceMaterial.dispose()
-    },
-    [faceMaterial],
-  )
-
   // Voyant : rouge tant que verrouillé, vert ensuite (émission de sa
   // propre copie de matériau, modifiée via la ref)
   const [lampMaterial] = useState(
@@ -224,12 +255,9 @@ function Keypad() {
 
   return (
     <group position={[KEYPAD_POSITION.x, KEYPAD_POSITION.y, KEYPAD_POSITION.z]}>
-      <mesh position={[0, 0, KEYPAD_DEPTH / 2]} material={keypadBodyMaterial} castShadow>
-        <boxGeometry args={[KEYPAD_WIDTH + 0.04, KEYPAD_HEIGHT + 0.04, KEYPAD_DEPTH]} />
-      </mesh>
-      <mesh position={[0, 0, KEYPAD_DEPTH + 0.001]} material={faceMaterial}>
-        <planeGeometry args={[KEYPAD_WIDTH, KEYPAD_HEIGHT]} />
-      </mesh>
+      <ModelBoundary name={KEYPAD_MODEL_PATH}>
+        <KeypadModel />
+      </ModelBoundary>
       <mesh position={[0, KEYPAD_HEIGHT / 2 + 0.06, 0.02]} material={lampMaterial}>
         <sphereGeometry args={[0.025, 12, 8]} />
       </mesh>
@@ -247,6 +275,8 @@ export function ElevatorDoor() {
         width={ELEVATOR_DOOR_WIDTH}
         bottomY={FLOOR_Y + ELEVATOR_DOOR_HEIGHT}
         alongX
+        // Face côté cabine (-Z) : métal, comme le mur de la cabine
+        negativeSkin={ELEVATOR_THEME.wall}
       />
       <DoorPanels />
       <DoorFrame />

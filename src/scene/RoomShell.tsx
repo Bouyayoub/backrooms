@@ -1,13 +1,11 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { useTexture } from '@react-three/drei'
 import { ROOM_HEIGHT, WALL_THICKNESS } from './dimensions'
-import { tileTexture } from './textureUtils'
 import { setCollider, removeCollider } from './colliders'
 import type { ZoneBounds } from './zoneConfig'
+import { BACKROOMS_THEME, type RoomTheme, type SurfaceSkin } from './roomThemes'
+import { useSkinMaterial } from './skinMaterial'
 
-const WALL_TILE_SIZE = 2 // taille (en unités) d'une répétition du papier peint
-const FLOOR_TILE_SIZE = 1.5 // idem pour la moquette
 // Épaisseur des colliders des murs, posés côté extérieur de la paroi : le
 // joueur s'arrête à son rayon de collision de la surface visible.
 const WALL_COLLIDER_THICKNESS = 0.3
@@ -122,22 +120,23 @@ function segmentCollider(segment: WallSegment, bounds: ZoneBounds) {
   }
 }
 
+type Spot = { x: number; z: number }
+
 function WallSegmentMesh({
   segment,
   bounds,
-  wallColorMap,
+  skin,
+  roomCenter,
 }: {
   segment: WallSegment
   bounds: ZoneBounds
-  wallColorMap: THREE.Texture
+  skin: SurfaceSkin
+  roomCenter: Spot
 }) {
   const length = segment.to - segment.from
   // Chaque morceau a sa propre répétition de texture, calée sur sa longueur,
   // pour que le papier peint garde la même échelle partout.
-  const material = useMemo(() => {
-    const texture = tileTexture(wallColorMap, length / WALL_TILE_SIZE, ROOM_HEIGHT / WALL_TILE_SIZE)
-    return new THREE.MeshLambertMaterial({ map: texture })
-  }, [wallColorMap, length])
+  const material = useSkinMaterial(skin, length, ROOM_HEIGHT, roomCenter)
   const { position, rotationY } = segmentTransform(segment, bounds)
 
   return (
@@ -152,25 +151,26 @@ type RoomShellProps = {
   id: string
   bounds: ZoneBounds
   openings?: WallOpenings
+  // Habillage (textures des murs et du sol) ; les backrooms par défaut
+  theme?: RoomTheme
 }
 
 // Une zone = sol + plafond + murs, de n'importe quelle taille rectangulaire.
 // Les murs sont découpés autour de leurs ouvertures et sont de vrais
 // obstacles (colliders), ce qui permet des salles de largeurs différentes
 // reliées par des passages.
-export function RoomShell({ id, bounds, openings = {} }: RoomShellProps) {
-  const wallColorMap = useTexture('/textures/wall/wall_color.jpg')
-  const floorColorMap = useTexture('/textures/floor/carpet_color.jpg')
+export function RoomShell({ id, bounds, openings = {}, theme = BACKROOMS_THEME }: RoomShellProps) {
+  const wallSkinFor = (side: WallSide) => theme.wallBySide?.[side] ?? theme.wall
 
   const width = bounds.maxX - bounds.minX
   const depth = bounds.maxZ - bounds.minZ
   const centerX = (bounds.minX + bounds.maxX) / 2
   const centerZ = (bounds.minZ + bounds.maxZ) / 2
 
-  const floorMaterial = useMemo(() => {
-    const texture = tileTexture(floorColorMap, width / FLOOR_TILE_SIZE, depth / FLOOR_TILE_SIZE)
-    return new THREE.MeshLambertMaterial({ map: texture })
-  }, [floorColorMap, width, depth])
+  // Les reflets des surfaces métal suivent l'éclairage autour du centre de
+  // la salle (voir skinMaterial)
+  const roomCenter = { x: centerX, z: centerZ }
+  const floorMaterial = useSkinMaterial(theme.floor, width, depth, roomCenter)
 
   const { segments, jambs } = useMemo(() => {
     const sides = [
@@ -185,10 +185,7 @@ export function RoomShell({ id, bounds, openings = {} }: RoomShellProps) {
     }
   }, [bounds, openings])
 
-  const jambMaterial = useMemo(() => {
-    const texture = tileTexture(wallColorMap, HALF_THICKNESS / WALL_TILE_SIZE, ROOM_HEIGHT / WALL_TILE_SIZE)
-    return new THREE.MeshLambertMaterial({ map: texture })
-  }, [wallColorMap])
+  const jambMaterial = useSkinMaterial(theme.wall, HALF_THICKNESS, ROOM_HEIGHT, roomCenter)
 
   useEffect(() => {
     const ids = segments.map((segment, i) => {
@@ -208,7 +205,13 @@ export function RoomShell({ id, bounds, openings = {} }: RoomShellProps) {
         <planeGeometry args={[width, depth]} />
       </mesh>
       {segments.map((segment, i) => (
-        <WallSegmentMesh key={i} segment={segment} bounds={bounds} wallColorMap={wallColorMap} />
+        <WallSegmentMesh
+          key={i}
+          segment={segment}
+          bounds={bounds}
+          skin={wallSkinFor(segment.side)}
+          roomCenter={roomCenter}
+        />
       ))}
       {jambs.map((jamb, i) => {
         const { position, rotationY } = jambTransform(jamb, bounds)

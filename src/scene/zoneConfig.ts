@@ -1,4 +1,4 @@
-import { ROOM_WIDTH } from './dimensions'
+import { ROOM_WIDTH, WALL_THICKNESS } from './dimensions'
 import { SECRET_WALL_Z } from '../gameplay/secretWallConfig'
 import { isDoorOpen } from '../gameplay/doorState'
 import { isSyncPassageOpen } from '../gameplay/syncButtonsState'
@@ -182,8 +182,11 @@ const NEON_END_ROOM_BOUNDS: ZoneBounds = {
 export const ELEVATOR_X = 0
 export const ELEVATOR_DOOR_Z = HUB_BOUNDS.minZ
 export const ELEVATOR_DOOR_WIDTH = 1.4
+// Intérieur carré : le mur de la porte est épais (WALL_THICKNESS), sa face
+// avance d'une demi-épaisseur dans la cabine ; les autres murs sont de
+// simples plans
 const ELEVATOR_CABIN_WIDTH = 2.6 // en X
-const ELEVATOR_CABIN_DEPTH = 2.4 // en Z
+const ELEVATOR_CABIN_DEPTH = ELEVATOR_CABIN_WIDTH + WALL_THICKNESS / 2 // en Z
 const ELEVATOR_CABIN_BOUNDS: ZoneBounds = {
   minX: ELEVATOR_X - ELEVATOR_CABIN_WIDTH / 2,
   maxX: ELEVATOR_X + ELEVATOR_CABIN_WIDTH / 2,

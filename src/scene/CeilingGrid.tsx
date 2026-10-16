@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { useTexture } from '@react-three/drei'
 import { ROOM_HEIGHT, CEILING_TILE_SIZE } from './dimensions'
 import type { ZoneBounds } from './zoneConfig'
 import type { BoxCollider } from './colliders'
 import { FULLY_LIT_SINGLE_FLICKER, type CeilingLightingPreset, type LightPanelState } from './ceilingPresets'
-import { tileTexture } from './textureUtils'
 import { registerLightSources, type LightSource } from './lightPanelRegistry'
 import { useDebugFlag } from '../debug/debugFlags'
+import type { SurfaceSkin } from './roomThemes'
+import { useSkinMaterial } from './skinMaterial'
 
 // La texture ceiling_color.jpg dessine déjà, à l'intérieur de l'image, le
 // quadrillage de 2x2 "petites cases" (l'ancienne unité CEILING_TILE_SIZE) —
@@ -238,7 +238,17 @@ type CeilingGridProps = {
   // Alimentation de toutes les lumières de la salle (voir LightSource.power),
   // lue à chaque frame : salle éteinte (0), clignotante... Absent = toujours 1.
   getPower?: () => number
+  // Texture du plafond si ce n'est pas celui des backrooms (voir
+  // RoomTheme.ceiling). Les cadres lumineux restent les mêmes.
+  skin?: SurfaceSkin
 }
+
+// Évite le scintillement (z-fighting) avec la face plafond de RoomShell,
+// exactement à la même hauteur plutôt que décalée.
+const CEILING_PLANE_OFFSET = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }
+
+// Plafond des backrooms : une répétition de l'image couvre 2 × 2 petites cases
+const BACKROOMS_CEILING: SurfaceSkin = { texture: '/textures/ceiling/ceiling_color.jpg', tileSize: CEILING_IMAGE_SIZE }
 
 const NO_BLOCKERS: BoxCollider[] = []
 
@@ -248,25 +258,21 @@ export function CeilingGrid({
   blockers = NO_BLOCKERS,
   withLights = true,
   getPower,
+  skin = BACKROOMS_CEILING,
 }: CeilingGridProps) {
   const showPlane = useDebugFlag('ceilingPlane')
   const showLights = useDebugFlag('ceilingLights') && withLights
-  const ceilingColorMap = useTexture('/textures/ceiling/ceiling_color.jpg')
   const layout = useMemo(() => buildLayout(preset, bounds, blockers), [preset, bounds, blockers])
   const width = bounds.maxX - bounds.minX
   const depth = bounds.maxZ - bounds.minZ
 
-  const ceilingMaterial = useMemo(() => {
-    const texture = tileTexture(ceilingColorMap, width / CEILING_IMAGE_SIZE, depth / CEILING_IMAGE_SIZE)
-    return new THREE.MeshLambertMaterial({
-      map: texture,
-      // Évite le scintillement (z-fighting) avec la face plafond de
-      // RoomShell, exactement à la même hauteur plutôt que décalée.
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    })
-  }, [ceilingColorMap, width, depth])
+  const ceilingMaterial = useSkinMaterial(
+    skin,
+    width,
+    depth,
+    { x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2 },
+    CEILING_PLANE_OFFSET,
+  )
 
   // Déclare les sources de lumière de cette zone au pool de lumières (voir
   // CeilingLightPool), et les retire si la grille disparaît ou si

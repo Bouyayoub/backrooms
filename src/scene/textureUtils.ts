@@ -10,12 +10,19 @@ const ANISOTROPY = 4
 // Clone une texture mise en cache par useTexture (sinon on modifierait
 // l'original partagé par toute l'app) et la configure pour un motif répété
 // (papier peint, moquette, liège...) à la bonne échelle.
-export function tileTexture(source: THREE.Texture, repeatX: number, repeatY: number) {
+// `colorSpace` : SRGB pour une image de couleur, NoColorSpace pour une carte
+// de données (relief, rugosité, métallisation), lue telle quelle.
+export function tileTexture(
+  source: THREE.Texture,
+  repeatX: number,
+  repeatY: number,
+  colorSpace: THREE.ColorSpace = THREE.SRGBColorSpace,
+) {
   const texture = source.clone()
   texture.wrapS = THREE.RepeatWrapping
   texture.wrapT = THREE.RepeatWrapping
   texture.repeat.set(repeatX, repeatY)
-  texture.colorSpace = THREE.SRGBColorSpace
+  texture.colorSpace = colorSpace
   texture.anisotropy = ANISOTROPY
   texture.needsUpdate = true
   return texture

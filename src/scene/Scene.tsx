@@ -23,6 +23,7 @@ import { JumpscareMonster } from '../death/JumpscareMonster'
 import { DeathDirector } from '../death/DeathDirector'
 import { RemotePlayer } from '../network/RemotePlayer'
 import { HubPillars } from './HubPillars'
+import { ELEVATOR_THEME } from './roomThemes'
 import { HUB_PILLARS } from './hubConfig'
 import {
   getZoneBounds,
@@ -164,10 +165,10 @@ export function Scene() {
       <RoomShell id="hub" bounds={HUB_BOUNDS} openings={HUB_OPENINGS} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={HUB_BOUNDS} blockers={HUB_PILLARS} />
       {/* Fond du hub : l'ascenseur (énigme 10), ouvert par le code de
-          l'énigme 5. Cabine provisoire (habillage et trajet à l'étape 2). */}
+          l'énigme 5. Cabine en métal (trajet à l'étape 2). */}
       <ElevatorDoor />
-      <RoomShell id="elevator-cabin" bounds={ELEVATOR_CABIN_BOUNDS} openings={ELEVATOR_CABIN_OPENINGS} />
-      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={ELEVATOR_CABIN_BOUNDS} />
+      <RoomShell id="elevator-cabin" bounds={ELEVATOR_CABIN_BOUNDS} openings={ELEVATOR_CABIN_OPENINGS} theme={ELEVATOR_THEME} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={ELEVATOR_CABIN_BOUNDS} skin={ELEVATOR_THEME.ceiling} />
       <HubPillars />
 
       {/* Branche droite, salle 1 : énigme 2, boutons synchronisés */}

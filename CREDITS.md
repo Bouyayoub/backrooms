@@ -21,7 +21,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `heartbeat.wav` | Heartbeat loop | .name | https://freesound.org/s/418866/ | CC BY 4.0 |
 | `button_click.mp3` | VS Button Click 04.mp3 | Vilkas_Sound | https://freesound.org/s/707041/ | CC BY 4.0 |
 | `keypad_beep.wav` | Nokia Keypad Beep.wav | edinc90 | https://freesound.org/s/268917/ | CC BY 4.0 |
-| `alarm.wav`, `keypad_error.mp3`, `elevator_ding.wav`, `elevator_doors.wav` | — | — | (source non notée) | CC0 |
+| `alarm.wav`, `keypad_error.mp3`, `elevator_ding.wav`, `elevator_doors.wav`, `elevator_ride.wav` | — | — | (source non notée) | CC0 |
 
 ## Modèles 3D (`public/models/`)
 
@@ -30,7 +30,17 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/fluorescent_tube.glb` | Weathered Fluorescent Light/Lamp - 4096px² | Mark Peters | https://skfb.ly/pHnUq | CC BY 4.0 |
 | `props/industrial_button.glb` | Industrial Button | Mark | https://skfb.ly/oBOBF | CC BY 4.0 |
 | `props/alarm_light.glb` | Alarm Light | 5CNG5 | https://skfb.ly/oE9CF | CC BY 4.0 |
+| `props/elevator_keypad.glb` | Access control panel Signaling | tasha.kosaykina | https://skfb.ly/6TZyV | CC BY 4.0 |
 | `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
+
+## Textures (`public/textures/`)
+
+| Fichier | Œuvre | Auteur | Source | Licence |
+|---|---|---|---|---|
+| `elevator/brushed_metal_*` | Metal055A | ambientCG | https://ambientcg.com/a/Metal055A | CC0 |
+| `elevator/brushed_metal_color2.jpg`, `elevator/brushed_metal2_*` | Leaking012A | ambientCG | https://ambientcg.com/a/Leaking012A | CC0 |
+| `elevator/floor_plate_*` | DiamondPlate002 | ambientCG | https://ambientcg.com/a/DiamondPlate002 | CC0 |
+| `elevator/ceiling_*` | MetalPlates004 | ambientCG | https://ambientcg.com/a/MetalPlates004 | CC0 |
 
 ## À compléter
 

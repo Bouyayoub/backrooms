@@ -1,11 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { useTexture } from '@react-three/drei'
 import { ROOM_HEIGHT, WALL_THICKNESS } from '../scene/dimensions'
-import { tileTexture } from '../scene/textureUtils'
 import { setOverheadCollider, removeOverheadCollider } from '../scene/colliders'
+import { BACKROOMS_THEME, type SurfaceSkin } from '../scene/roomThemes'
+import { useSkinMaterial } from '../scene/skinMaterial'
 
-const WALL_TILE_SIZE = 2
 // Dessous du linteau : même couleur unie que les rebords du mur du sas
 // (DividerWall) ; les deux faces vues depuis les salles portent le papier peint.
 const edgeMaterial = new THREE.MeshLambertMaterial({ color: '#7a6b45' })
@@ -22,26 +21,41 @@ type WallLintelProps = {
   // Hauteur (monde) du bas du linteau : le haut de l'ouverture.
   bottomY: number
   alongX?: boolean
+  // Habillage de chaque face vue depuis une salle, si elle ne donne pas sur
+  // les backrooms : `positive` = face tournée vers +X (ou +Z avec alongX),
+  // `negative` = l'autre. Papier peint des backrooms par défaut.
+  positiveSkin?: SurfaceSkin
+  negativeSkin?: SurfaceSkin
 }
 
 // Le morceau de mur épais au-dessus d'une ouverture (porte, conduit) qui
 // n'occupe pas toute la hauteur de la salle. Obstacle en hauteur : on passe
 // dessous si la tête ne dépasse pas bottomY.
-export function WallLintel({ id, x, z, width, bottomY, alongX = false }: WallLintelProps) {
-  const wallColorMap = useTexture('/textures/wall/wall_color.jpg')
+export function WallLintel({
+  id,
+  x,
+  z,
+  width,
+  bottomY,
+  alongX = false,
+  positiveSkin = BACKROOMS_THEME.wall,
+  negativeSkin = BACKROOMS_THEME.wall,
+}: WallLintelProps) {
   // Dépasse très légèrement du plafond pour ne pas lui être coplanaire.
   const topY = ROOM_HEIGHT / 2 + 0.05
   const height = topY - bottomY
 
   // Ordre des faces de BoxGeometry : +x, -x, +y, -y, +z, -z. Les deux
-  // faces vues depuis les salles portent le papier peint.
-  const materials = useMemo(() => {
-    const texture = tileTexture(wallColorMap, width / WALL_TILE_SIZE, height / WALL_TILE_SIZE)
-    const front = new THREE.MeshLambertMaterial({ map: texture })
-    return alongX
-      ? [edgeMaterial, edgeMaterial, edgeMaterial, edgeMaterial, front, front]
-      : [front, front, edgeMaterial, edgeMaterial, edgeMaterial, edgeMaterial]
-  }, [wallColorMap, width, height, alongX])
+  // faces vues depuis les salles portent l'habillage de leur salle.
+  const positive = useSkinMaterial(positiveSkin, width, height, { x, z })
+  const negative = useSkinMaterial(negativeSkin, width, height, { x, z })
+  const materials = useMemo(
+    () =>
+      alongX
+        ? [edgeMaterial, edgeMaterial, edgeMaterial, edgeMaterial, positive, negative]
+        : [positive, negative, edgeMaterial, edgeMaterial, edgeMaterial, edgeMaterial],
+    [positive, negative, alongX],
+  )
 
   const sizeX = alongX ? width : WALL_THICKNESS
   const sizeZ = alongX ? WALL_THICKNESS : width
