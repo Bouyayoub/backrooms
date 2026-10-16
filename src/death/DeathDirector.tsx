@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { START_POINT } from '../debug/debugStart'
 import { playerPosition, requestTeleport } from '../player/playerState'
+import { MINUS1_RESPAWN, isOnMinus1 } from '../scene/zoneConfig'
 import { setLook } from '../input/lookInput'
 import { closeGallery, closeViewfinder } from '../photo/photoState'
 import { clearPhotos } from '../photo/photoStore'
@@ -93,11 +94,13 @@ export function DeathDirector() {
 
     // Écran noir jusqu'à ce que le joueur clique (voir DeathOverlay), puis
     // retour au point de départ (le spawn, ou le départ de debug choisi
-    // dans l'adresse, voir debugStart)
+    // dans l'adresse, voir debugStart) ; au niveau -1, à la sortie de
+    // l'ascenseur du niveau
     setMonsterBreathing(false)
     if (consumeRespawnRequest()) {
-      requestTeleport(START_POINT.x, START_POINT.z)
-      setLook(START_POINT.yaw, 0)
+      const respawn = isOnMinus1(playerPosition.x) ? MINUS1_RESPAWN : START_POINT
+      requestTeleport(respawn.x, respawn.z)
+      setLook(respawn.yaw, 0)
       clearPhotos()
       finishDeath()
     }

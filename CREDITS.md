@@ -41,6 +41,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `elevator/brushed_metal_color2.jpg`, `elevator/brushed_metal2_*` | Leaking012A | ambientCG | https://ambientcg.com/a/Leaking012A | CC0 |
 | `elevator/floor_plate_*` | DiamondPlate002 | ambientCG | https://ambientcg.com/a/DiamondPlate002 | CC0 |
 | `elevator/ceiling_*` | MetalPlates004 | ambientCG | https://ambientcg.com/a/MetalPlates004 | CC0 |
+| `pool/pool_tiles_*` | pool_tiles (pack « backrooms » : textures backrooms et poolrooms) | — | (source non notée) | CC0 |
 
 ## À compléter
 

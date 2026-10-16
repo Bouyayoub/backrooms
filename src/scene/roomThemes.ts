@@ -2,7 +2,7 @@ import type { WallSide } from './RoomShell'
 
 // Habillage d'une salle (voir RoomShell) : quelle texture sur les murs et
 // le sol. Permet des salles qui ne ressemblent pas aux backrooms jaunes
-// (cabine d'ascenseur, futur étage 2) sans dupliquer la construction des
+// (cabine d'ascenseur, niveau -1...) sans dupliquer la construction des
 // murs, des ouvertures et des colliders.
 //
 // Toute texture utilisée ici doit être dans le manifest (assetManifest.ts).
@@ -13,9 +13,10 @@ export type SurfaceSkin = {
   tileSize: number
   // Couleur multipliée à la texture (blanc = texture telle quelle)
   tint?: string
-  // Matériau réaliste (textures ambientCG) : cartes de relief (NormalGL),
-  // de rugosité et, si elle varie, de métallisation. Voir skinMaterial.ts.
-  pbr?: { normal: string; roughness: string; metalness?: string }
+  // Matériau réaliste (textures ambientCG...) : cartes de relief (NormalGL),
+  // de rugosité et, si elle varie, de métallisation. `nonMetal` : matière
+  // non métallique (céramique...), métallisation à 0. Voir skinMaterial.ts.
+  pbr?: { normal: string; roughness: string; metalness?: string; nonMetal?: boolean }
 }
 
 export type RoomTheme = {
@@ -68,4 +69,21 @@ export const ELEVATOR_THEME: RoomTheme = {
     pbr: { normal: `${ELEVATOR}/ceiling_normal.jpg`, roughness: `${ELEVATOR}/ceiling_roughness.jpg` },
   },
   wallBySide: { minX: ELEVATOR_SIDE_METAL, maxX: ELEVATOR_SIDE_METAL },
+}
+
+// Niveau -1 : les "poolrooms", carrelage blanc brillant partout (murs, sol,
+// plafond). L'image contient 8 × 8 carreaux : carreaux de 15 cm.
+const POOL_TILES: SurfaceSkin = {
+  texture: '/textures/pool/pool_tiles_color.jpg',
+  tileSize: 1.2,
+  pbr: {
+    normal: '/textures/pool/pool_tiles_normal.jpg',
+    roughness: '/textures/pool/pool_tiles_roughness.jpg',
+    nonMetal: true,
+  },
+}
+export const POOL_THEME: RoomTheme = {
+  wall: POOL_TILES,
+  floor: POOL_TILES,
+  ceiling: POOL_TILES,
 }

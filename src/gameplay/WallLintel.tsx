@@ -26,6 +26,11 @@ type WallLintelProps = {
   // `negative` = l'autre. Papier peint des backrooms par défaut.
   positiveSkin?: SurfaceSkin
   negativeSkin?: SurfaceSkin
+  // Point dont chaque face suit l'éclairage pour ses reflets (surfaces PBR,
+  // voir skinMaterial) : le centre de sa salle, comme les murs de celle-ci.
+  // Par défaut, le linteau lui-même.
+  positiveLightAt?: { x: number; z: number }
+  negativeLightAt?: { x: number; z: number }
 }
 
 // Le morceau de mur épais au-dessus d'une ouverture (porte, conduit) qui
@@ -40,6 +45,8 @@ export function WallLintel({
   alongX = false,
   positiveSkin = BACKROOMS_THEME.wall,
   negativeSkin = BACKROOMS_THEME.wall,
+  positiveLightAt,
+  negativeLightAt,
 }: WallLintelProps) {
   // Dépasse très légèrement du plafond pour ne pas lui être coplanaire.
   const topY = ROOM_HEIGHT / 2 + 0.05
@@ -47,8 +54,8 @@ export function WallLintel({
 
   // Ordre des faces de BoxGeometry : +x, -x, +y, -y, +z, -z. Les deux
   // faces vues depuis les salles portent l'habillage de leur salle.
-  const positive = useSkinMaterial(positiveSkin, width, height, { x, z })
-  const negative = useSkinMaterial(negativeSkin, width, height, { x, z })
+  const positive = useSkinMaterial(positiveSkin, width, height, positiveLightAt ?? { x, z })
+  const negative = useSkinMaterial(negativeSkin, width, height, negativeLightAt ?? { x, z })
   const materials = useMemo(
     () =>
       alongX

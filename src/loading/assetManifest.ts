@@ -44,6 +44,9 @@ export const ASSET_PATHS = [
   '/textures/elevator/floor_plate_metalness.jpg',
   '/textures/elevator/ceiling_normal.jpg',
   '/textures/elevator/ceiling_roughness.jpg',
+  '/textures/pool/pool_tiles_color.jpg',
+  '/textures/pool/pool_tiles_normal.jpg',
+  '/textures/pool/pool_tiles_roughness.jpg',
 
   // Sons
   '/audio/footstep1.wav',

@@ -21,6 +21,8 @@ export type ZoneId =
   | 'neon-corridor'
   | 'neon-end-room'
   | 'elevator-cabin'
+  | 'minus1-cabin'
+  | 'minus1-hub'
 
 // Une zone est un rectangle au sol (vu de dessus) : les salles n'ont plus
 // toutes la même largeur (le hub est deux fois plus large que le couloir du
@@ -194,6 +196,39 @@ const ELEVATOR_CABIN_BOUNDS: ZoneBounds = {
   maxZ: ELEVATOR_DOOR_Z,
 }
 
+// NIVEAU -1 : l'ascenseur descend de niveau en niveau (0, -1, puis plus
+// tard -2...). Tout le jeu est construit à une seule hauteur (sols,
+// colliders et caméra calés dessus) : le niveau -1 est donc bâti à la même
+// hauteur, mais loin sur la carte (le brouillard empêche de voir l'un depuis
+// l'autre), et le trajet en ascenseur est simulé : portes fermées, le joueur
+// passe d'une cabine à sa jumelle identique du niveau -1 (même position
+// relative). Tout le niveau -1 est décalé de MINUS1_OFFSET par rapport au
+// niveau 0.
+export const MINUS1_OFFSET = { x: 200, z: 0 }
+function offsetBounds(bounds: ZoneBounds): ZoneBounds {
+  return {
+    minX: bounds.minX + MINUS1_OFFSET.x,
+    maxX: bounds.maxX + MINUS1_OFFSET.x,
+    minZ: bounds.minZ + MINUS1_OFFSET.z,
+    maxZ: bounds.maxZ + MINUS1_OFFSET.z,
+  }
+}
+const MINUS1_CABIN_BOUNDS = offsetBounds(ELEVATOR_CABIN_BOUNDS)
+// Hub du niveau -1 ("poolrooms") : même emprise que le hub du niveau 0,
+// devant la porte de l'ascenseur (au +Z de la cabine)
+const MINUS1_HUB_BOUNDS = offsetBounds(HUB_BOUNDS)
+// Tout ce qui est au-delà de cette limite en X est au niveau -1 (voir la
+// réapparition après une mort)
+export const MINUS1_MIN_X = MINUS1_OFFSET.x - 50
+
+export function isOnMinus1(x: number) {
+  return x >= MINUS1_MIN_X
+}
+
+// Réapparition après une mort au niveau -1 : à la sortie de l'ascenseur, dos
+// à la porte (regard vers +Z, yaw = π ; même convention que le joueur)
+export const MINUS1_RESPAWN = { x: ELEVATOR_X + MINUS1_OFFSET.x, z: ELEVATOR_DOOR_Z + MINUS1_OFFSET.z + 2, yaw: Math.PI }
+
 // Le joueur (son centre) ne peut pas sortir des zones débloquées : sans
 // cette marge de déclenchement, il resterait coincé juste avant le seuil
 // exact d'une frontière et ne débloquerait jamais la zone suivante.
@@ -294,7 +329,24 @@ export const ZONES: ZoneDef[] = [
       pos.z <= ELEVATOR_DOOR_Z + ZONE_UNLOCK_MARGIN &&
       Math.abs(pos.x - ELEVATOR_X) <= ELEVATOR_DOOR_WIDTH / 2 + ZONE_UNLOCK_MARGIN,
   },
+  {
+    // Atteinte uniquement par le trajet en ascenseur : débloquée dès que le
+    // joueur y est téléporté
+    id: 'minus1-cabin',
+    bounds: MINUS1_CABIN_BOUNDS,
+    unlocksWhen: (pos) => isInside(pos, MINUS1_CABIN_BOUNDS),
+  },
+  {
+    // La porte fermée (un collider) bloque l'accès depuis la cabine
+    id: 'minus1-hub',
+    bounds: MINUS1_HUB_BOUNDS,
+    unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.z >= MINUS1_HUB_BOUNDS.minZ - ZONE_UNLOCK_MARGIN,
+  },
 ]
+
+function isInside(pos: { x: number; z: number }, bounds: ZoneBounds) {
+  return pos.x >= bounds.minX && pos.x <= bounds.maxX && pos.z >= bounds.minZ && pos.z <= bounds.maxZ
+}
 
 export const INITIAL_UNLOCKED_ZONES: ZoneId[] = ['spawn']
 

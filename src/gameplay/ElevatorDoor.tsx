@@ -7,11 +7,32 @@ import { setCollider, removeCollider } from '../scene/colliders'
 import { registerInteractable } from '../interaction/interactionState'
 import { registerDebugKey } from '../debug/debugKeys'
 import { playElevatorDoors } from '../audio/soundManager'
+import { playerPosition } from '../player/playerState'
+import { getZoneBounds, MINUS1_OFFSET, type ZoneId } from '../scene/zoneConfig'
 import { WallLintel } from './WallLintel'
-import { ELEVATOR_METAL, ELEVATOR_SIDE_METAL, ELEVATOR_THEME, type SurfaceSkin } from '../scene/roomThemes'
+import {
+  BACKROOMS_THEME,
+  ELEVATOR_METAL,
+  ELEVATOR_SIDE_METAL,
+  ELEVATOR_THEME,
+  POOL_THEME,
+  type SurfaceSkin,
+} from '../scene/roomThemes'
 import { useSkinMaterial } from '../scene/skinMaterial'
 import { WALL_THICKNESS } from '../scene/dimensions'
-import { debugUnlockElevator, isElevatorUnlocked, openKeypad, subscribeElevator } from './elevatorState'
+import {
+  debugUnlockElevator,
+  getCabinFloor,
+  getElevatorDestination,
+  isElevatorDoorOpen,
+  isElevatorMoving,
+  isElevatorRiding,
+  isElevatorUnlocked,
+  openKeypad,
+  requestElevatorTravel,
+  subscribeElevator,
+  type Floor,
+} from './elevatorState'
 import { getElevatorCode } from './elevatorCode'
 import {
   ELEVATOR_DOOR_HEIGHT,
@@ -19,15 +40,22 @@ import {
   ELEVATOR_DOOR_Z,
   ELEVATOR_X,
   FLOOR_INDICATOR_Y,
+  floorOffset,
   FLOOR_Y,
   HUB_WALL_FACE_Z,
   KEYPAD_INTERACT_DISTANCE,
   KEYPAD_POSITION,
 } from './elevatorConfig'
 
-// Énigme 10, étape 1 : la porte de l'ascenseur au fond du hub, son cadre,
-// l'afficheur d'étage et le clavier mural (qui ouvre la saisie du code,
-// voir KeypadView). Logique dans elevatorState.
+// Énigme 10 : la porte de l'ascenseur à un niveau, son cadre, l'afficheur
+// du niveau et le panneau mural. Au niveau 0, le panneau ouvre la saisie du
+// code (voir KeypadView) ; une fois l'ascenseur déverrouillé, il sert, à
+// chaque niveau, à appeler la cabine si elle est à l'autre niveau. Logique
+// dans elevatorState.
+//
+// Le niveau -1 est le même décor décalé de MINUS1_OFFSET (voir zoneConfig) :
+// les meshes sont placés dans un groupe décalé, les colliders et objets
+// interactifs (en coordonnées monde) reçoivent le décalage à part.
 
 const PANEL_THICKNESS = 0.06
 // Vitesse des battants (amortissement, comme SinkingDoor)
@@ -41,21 +69,47 @@ const LINER_THICKNESS = 0.03
 // sinon leur tranche tomberait pile sur le rebord du mur (deux surfaces au
 // même endroit = scintillement)
 const PANEL_HIDE_MARGIN = 0.02
+// Au-delà, on n'entend pas les portes d'un niveau
+const DOOR_SOUND_DISTANCE = 10
 
 // Mêmes matériaux que la cabine (voir ELEVATOR_THEME et skinMaterial) ;
 // le cadre reprend le métal des murs latéraux, plus sombre
 const FRAME_METAL: SurfaceSkin = { ...ELEVATOR_SIDE_METAL, tint: '#6c737a' }
-// Reflets réglés selon l'éclairage autour de la porte (voir skinMaterial)
-const DOOR_SPOT = { x: ELEVATOR_X, z: ELEVATOR_DOOR_Z }
+
+type FloorProps = { floor: Floor }
+
+type Spot = { x: number; z: number }
+
+// Position de la porte de chaque niveau (reflets du métal réglés selon
+// l'éclairage autour, voir skinMaterial)
+const DOOR_SPOTS: Record<Floor, Spot> = {
+  0: { x: ELEVATOR_X, z: ELEVATOR_DOOR_Z },
+  [-1]: { x: ELEVATOR_X + MINUS1_OFFSET.x, z: ELEVATOR_DOOR_Z + MINUS1_OFFSET.z },
+}
+
+// Centre des salles de part et d'autre de la porte : chaque face du linteau
+// suit l'éclairage de sa salle, comme les murs de celle-ci (voir RoomShell)
+function zoneCenter(id: ZoneId): Spot {
+  const bounds = getZoneBounds(id)
+  return { x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2 }
+}
+const HUB_CENTERS: Record<Floor, Spot> = { 0: zoneCenter('hub'), [-1]: zoneCenter('minus1-hub') }
+const CABIN_CENTERS: Record<Floor, Spot> = { 0: zoneCenter('elevator-cabin'), [-1]: zoneCenter('minus1-cabin') }
+
+function isNearDoor(floor: Floor) {
+  const spot = DOOR_SPOTS[floor]
+  return Math.hypot(playerPosition.x - spot.x, playerPosition.z - spot.z) < DOOR_SOUND_DISTANCE
+}
 
 // Boîtier de l'afficheur : métal plus sombre, sans texture
 const frameMaterial = new THREE.MeshStandardMaterial({ color: '#4b4e52', roughness: 0.4, metalness: 0.5 })
 
 const LOCKED_COLOR = new THREE.Color('#ff3a24')
-const UNLOCKED_COLOR = new THREE.Color('#5dff7a')
+const OPEN_COLOR = new THREE.Color('#5dff7a')
+const BUSY_COLOR = new THREE.Color('#ffa21a')
 
-// Texture dessinée une fois dans un canvas (pas de police à télécharger),
-// affichée sur un MeshBasicMaterial : lisible quel que soit l'éclairage
+// Texture dessinée dans un canvas (pas de police à télécharger), affichée
+// sur un MeshBasicMaterial : lisible quel que soit l'éclairage
 function canvasMaterial(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -71,26 +125,32 @@ function canvasMaterial(width: number, height: number, draw: (ctx: CanvasRenderi
 // Deux battants qui coulissent sur les côtés, à l'intérieur du mur épais
 // (on ne les voit plus une fois ouverts)
 
-function DoorPanels() {
-  const open = useSyncExternalStore(subscribeElevator, isElevatorUnlocked)
+function DoorPanels({ floor }: FloorProps) {
+  const open = useSyncExternalStore(subscribeElevator, () => isElevatorDoorOpen(floor))
   const leftRef = useRef<THREE.Mesh>(null)
   const rightRef = useRef<THREE.Mesh>(null)
   const halfWidth = ELEVATOR_DOOR_WIDTH / 2
-  const panelMaterial = useSkinMaterial(ELEVATOR_METAL, halfWidth, ELEVATOR_DOOR_HEIGHT, DOOR_SPOT)
+  const panelMaterial = useSkinMaterial(ELEVATOR_METAL, halfWidth, ELEVATOR_DOOR_HEIGHT, DOOR_SPOTS[floor])
+
+  // Son à chaque ouverture/fermeture (pas au lancement), si on est assez près
+  const wasOpen = useRef(open)
+  useEffect(() => {
+    if (open !== wasOpen.current && isNearDoor(floor)) playElevatorDoors()
+    wasOpen.current = open
+  }, [open, floor])
 
   useEffect(() => {
-    if (open) {
-      playElevatorDoors()
-      return
-    }
-    setCollider('elevator-door', {
-      minX: ELEVATOR_X - halfWidth,
-      maxX: ELEVATOR_X + halfWidth,
-      minZ: ELEVATOR_DOOR_Z - PANEL_THICKNESS,
-      maxZ: ELEVATOR_DOOR_Z + PANEL_THICKNESS,
+    if (open) return
+    const { x: ox, z: oz } = floorOffset(floor)
+    const id = `elevator-door-${floor}`
+    setCollider(id, {
+      minX: ELEVATOR_X + ox - halfWidth,
+      maxX: ELEVATOR_X + ox + halfWidth,
+      minZ: ELEVATOR_DOOR_Z + oz - PANEL_THICKNESS,
+      maxZ: ELEVATOR_DOOR_Z + oz + PANEL_THICKNESS,
     })
-    return () => removeCollider('elevator-door')
-  }, [open, halfWidth])
+    return () => removeCollider(id)
+  }, [open, halfWidth, floor])
 
   useFrame((_, delta) => {
     const slide = open ? halfWidth + PANEL_HIDE_MARGIN : 0
@@ -116,9 +176,9 @@ function DoorPanels() {
 // Encadrement métallique côté hub, et habillage de l'embrasure : deux
 // montants contre les rebords du mur et une bande sous le linteau, sur
 // toute l'épaisseur du mur
-function DoorFrame() {
+function DoorFrame({ floor }: FloorProps) {
   const halfWidth = ELEVATOR_DOOR_WIDTH / 2
-  const trimMaterial = useSkinMaterial(FRAME_METAL, FRAME_WIDTH, ELEVATOR_DOOR_HEIGHT, DOOR_SPOT)
+  const trimMaterial = useSkinMaterial(FRAME_METAL, FRAME_WIDTH, ELEVATOR_DOOR_HEIGHT, DOOR_SPOTS[floor])
   const linerDepth = WALL_THICKNESS + 0.01
   const z = HUB_WALL_FACE_Z + FRAME_DEPTH / 2
   // Les montants s'arrêtent sous la barre du haut, qui couvre les coins :
@@ -155,10 +215,17 @@ function DoorFrame() {
   )
 }
 
-// --- Afficheur d'étage --------------------------------------------------------------
-// Étape 1 : affiche l'étage 1 en permanence (il suivra la cabine à l'étape 2)
+// --- Afficheur de niveau ------------------------------------------------------------
+// Le niveau où est la cabine (0, -1...), ou une flèche pendant le trajet
+
+function indicatorText() {
+  if (isElevatorRiding()) return getElevatorDestination() < getCabinFloor() ? '▼' : '▲'
+  return String(getCabinFloor())
+}
 
 function FloorIndicator() {
+  const text = useSyncExternalStore(subscribeElevator, indicatorText)
+  // Redessiné seulement quand le texte change (quelques fois par trajet)
   const material = useMemo(
     () =>
       canvasMaterial(256, 128, (ctx) => {
@@ -168,9 +235,9 @@ function FloorIndicator() {
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.font = 'bold 90px monospace'
-        ctx.fillText('1', 128, 68)
+        ctx.fillText(text, 128, 68)
       }),
-    [],
+    [text],
   )
   useEffect(
     () => () => {
@@ -192,7 +259,7 @@ function FloorIndicator() {
   )
 }
 
-// --- Clavier mural --------------------------------------------------------------------
+// --- Panneau mural --------------------------------------------------------------------
 // Modèle "Access control panel Signaling" (voir CREDITS.md). Décor : la
 // saisie se fait dans la vue rapprochée (KeypadView).
 
@@ -227,31 +294,44 @@ function KeypadModel() {
   return <primitive object={model} />
 }
 
-function Keypad() {
-  const unlocked = useSyncExternalStore(subscribeElevator, isElevatorUnlocked)
-  // Voyant : rouge tant que verrouillé, vert ensuite (émission de sa
-  // propre copie de matériau, modifiée via la ref)
+// Ce que fait le panneau de ce niveau, s'il fait quelque chose : saisie du
+// code (niveau 0, verrouillé), appel de la cabine (elle est arrêtée à
+// l'autre niveau), rien sinon
+type PanelAction = 'code' | 'call' | null
+
+function panelAction(floor: Floor): PanelAction {
+  if (!isElevatorUnlocked()) return floor === 0 ? 'code' : null
+  if (!isElevatorMoving() && getCabinFloor() !== floor) return 'call'
+  return null
+}
+
+function Keypad({ floor }: FloorProps) {
+  const action = useSyncExternalStore(subscribeElevator, () => panelAction(floor))
+  // Voyant : rouge tant que verrouillé, vert quand la porte de ce niveau est
+  // ouverte, orange sinon (cabine ailleurs ou en route). Émission de sa
+  // propre copie de matériau, modifiée via la ref.
   const [lampMaterial] = useState(
     () => new THREE.MeshStandardMaterial({ color: '#202020', emissive: LOCKED_COLOR, emissiveIntensity: 2 }),
   )
   useEffect(() => () => lampMaterial.dispose(), [lampMaterial])
   const lampRef = useRef(lampMaterial)
   useFrame(() => {
-    lampRef.current.emissive.copy(isElevatorUnlocked() ? UNLOCKED_COLOR : LOCKED_COLOR)
+    const color = !isElevatorUnlocked() ? LOCKED_COLOR : isElevatorDoorOpen(floor) ? OPEN_COLOR : BUSY_COLOR
+    lampRef.current.emissive.copy(color)
   })
 
-  // Plus rien à saisir une fois la porte ouverte
   useEffect(() => {
-    if (unlocked) return
+    if (!action) return
+    const { x: ox, z: oz } = floorOffset(floor)
     return registerInteractable({
-      id: 'elevator-keypad',
-      x: KEYPAD_POSITION.x,
-      z: KEYPAD_POSITION.z + 0.1,
+      id: `elevator-keypad-${floor}`,
+      x: KEYPAD_POSITION.x + ox,
+      z: KEYPAD_POSITION.z + oz + 0.1,
       maxDistance: KEYPAD_INTERACT_DISTANCE,
-      label: 'Entrer le code',
-      onInteract: openKeypad,
+      label: action === 'code' ? 'Entrer le code' : 'Appeler l’ascenseur',
+      onInteract: action === 'code' ? openKeypad : () => requestElevatorTravel(floor),
     })
-  }, [unlocked])
+  }, [action, floor])
 
   return (
     <group position={[KEYPAD_POSITION.x, KEYPAD_POSITION.y, KEYPAD_POSITION.z]}>
@@ -265,23 +345,30 @@ function Keypad() {
   )
 }
 
-export function ElevatorDoor() {
+export function ElevatorDoor({ floor }: FloorProps) {
+  const { x: ox, z: oz } = floorOffset(floor)
   return (
     <>
       <WallLintel
-        id="elevator-lintel"
-        x={ELEVATOR_X}
-        z={ELEVATOR_DOOR_Z}
+        id={`elevator-lintel-${floor}`}
+        x={ELEVATOR_X + ox}
+        z={ELEVATOR_DOOR_Z + oz}
         width={ELEVATOR_DOOR_WIDTH}
         bottomY={FLOOR_Y + ELEVATOR_DOOR_HEIGHT}
         alongX
-        // Face côté cabine (-Z) : métal, comme le mur de la cabine
+        // Face côté hub (+Z) : la salle de ce niveau ; côté cabine (-Z) :
+        // métal, comme le mur de la cabine
+        positiveSkin={floor === -1 ? POOL_THEME.wall : BACKROOMS_THEME.wall}
         negativeSkin={ELEVATOR_THEME.wall}
+        positiveLightAt={HUB_CENTERS[floor]}
+        negativeLightAt={CABIN_CENTERS[floor]}
       />
-      <DoorPanels />
-      <DoorFrame />
-      <FloorIndicator />
-      <Keypad />
+      <group position={[ox, 0, oz]}>
+        <DoorPanels floor={floor} />
+        <DoorFrame floor={floor} />
+        <FloorIndicator />
+        <Keypad floor={floor} />
+      </group>
     </>
   )
 }

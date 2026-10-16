@@ -91,9 +91,9 @@ export function useSkinMaterial(
       roughnessMap: data(maps[2]),
       roughness: 1,
       // Carte de métallisation seulement si elle varie (tôle du sol) ;
-      // sinon métal partout
+      // sinon métal partout, ou pas du tout (céramique)
       metalnessMap: skin.pbr.metalness ? data(maps[3]) : null,
-      metalness: 1,
+      metalness: skin.pbr.nonMetal ? 0 : 1,
       envMap: getEnvironmentMap(gl),
       // Réglé à chaque frame (voir plus bas) : éteint jusqu'à la première
       envMapIntensity: followsLight ? 0 : ENV_INTENSITY,

@@ -1,5 +1,5 @@
 import { SPAWN_POINT } from '../scene/dimensions'
-import { getZoneBounds, type ZoneId } from '../scene/zoneConfig'
+import { MINUS1_RESPAWN, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 
 // TEMPORAIRE, dev uniquement : démarrer directement devant une énigme pour
 // enchaîner les tests, via un paramètre dans l'adresse :
@@ -9,6 +9,7 @@ import { getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 //   http://localhost:5173/?start=lights  → salle C, Lights Out (énigme 5a)
 //   http://localhost:5173/?start=circuit → code-b-room, circuit (énigme 5b)
 //   http://localhost:5173/?start=elevator → fond du hub, face à l'ascenseur
+//   http://localhost:5173/?start=minus1  → hub du niveau -1, face à l'ascenseur
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
 // réapparitions après une mort se font au même point de départ.
@@ -60,6 +61,14 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     z: hub.minZ + 3,
     yaw: 0, // vers -Z, la porte de l'ascenseur
     zones: ['hub'],
+  },
+  // Ascenseur verrouillé et cabine au niveau 0 : touche "à" pour le
+  // déverrouiller, puis l'appeler depuis le panneau du niveau -1
+  minus1: {
+    x: MINUS1_RESPAWN.x,
+    z: MINUS1_RESPAWN.z + 1,
+    yaw: 0, // vers -Z, la porte de l'ascenseur
+    zones: ['minus1-hub'],
   },
 }
 

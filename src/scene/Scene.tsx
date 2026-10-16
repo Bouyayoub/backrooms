@@ -18,12 +18,13 @@ import { MirrorPuzzle } from '../gameplay/MirrorPuzzle'
 import { LightsOutPuzzle } from '../gameplay/LightsOutPuzzle'
 import { CircuitPuzzle } from '../gameplay/CircuitPuzzle'
 import { ElevatorDoor } from '../gameplay/ElevatorDoor'
+import { ElevatorCabins } from '../gameplay/ElevatorCabin'
 import { choiceRoomPower, memoryRoomPower } from '../gameplay/mirrorState'
 import { JumpscareMonster } from '../death/JumpscareMonster'
 import { DeathDirector } from '../death/DeathDirector'
 import { RemotePlayer } from '../network/RemotePlayer'
 import { HubPillars } from './HubPillars'
-import { ELEVATOR_THEME } from './roomThemes'
+import { ELEVATOR_THEME, POOL_THEME } from './roomThemes'
 import { HUB_PILLARS } from './hubConfig'
 import {
   getZoneBounds,
@@ -41,6 +42,7 @@ import {
   MIRROR_DOOR_Z,
   ELEVATOR_X,
   ELEVATOR_DOOR_WIDTH,
+  MINUS1_OFFSET,
 } from './zoneConfig'
 import type { WallOpenings } from './RoomShell'
 import { FOG_NEAR, FOG_FAR } from './dimensions'
@@ -61,6 +63,8 @@ const VENT_EXIT_ROOM_BOUNDS = getZoneBounds('vent-exit-room')
 const NEON_CORRIDOR_BOUNDS = getZoneBounds('neon-corridor')
 const NEON_END_ROOM_BOUNDS = getZoneBounds('neon-end-room')
 const ELEVATOR_CABIN_BOUNDS = getZoneBounds('elevator-cabin')
+const MINUS1_CABIN_BOUNDS = getZoneBounds('minus1-cabin')
+const MINUS1_HUB_BOUNDS = getZoneBounds('minus1-hub')
 
 // Ouvertures dans les murs de chaque salle (voir RoomShell). Constantes de
 // module : RoomShell recalcule ses murs si l'objet change de référence.
@@ -104,6 +108,10 @@ const MIRROR_MEMORY_A_OPENINGS: WallOpenings = { minZ: [MIRROR_MEMORY_OPENING] }
 const MIRROR_MEMORY_B_OPENINGS: WallOpenings = { maxZ: [MIRROR_MEMORY_OPENING] }
 const CODE_B_ROOM_OPENINGS: WallOpenings = { minX: [MIRROR_DOOR_OPENING] }
 const ELEVATOR_CABIN_OPENINGS: WallOpenings = { maxZ: [ELEVATOR_OPENING] }
+// Niveau -1 : même porte, décalée avec tout le niveau (voir MINUS1_OFFSET)
+const MINUS1_ELEVATOR_OPENING = { from: ELEVATOR_OPENING.from + MINUS1_OFFSET.x, to: ELEVATOR_OPENING.to + MINUS1_OFFSET.x }
+const MINUS1_CABIN_OPENINGS: WallOpenings = { maxZ: [MINUS1_ELEVATOR_OPENING] }
+const MINUS1_HUB_OPENINGS: WallOpenings = { minZ: [MINUS1_ELEVATOR_OPENING] }
 const VENT_ROOM_OPENINGS: WallOpenings = { maxX: [HUB_WEST_EXIT], minX: [VENT_DOOR_OPENING, DUCT_OPENING] }
 const VENT_DUCT_OPENINGS: WallOpenings = { minX: [DUCT_ENDS], maxX: [DUCT_ENDS] }
 const VENT_CORRIDOR_OPENINGS: WallOpenings = { minX: [VENT_CORRIDOR_ENDS], maxX: [VENT_CORRIDOR_ENDS] }
@@ -165,10 +173,11 @@ export function Scene() {
       <RoomShell id="hub" bounds={HUB_BOUNDS} openings={HUB_OPENINGS} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={HUB_BOUNDS} blockers={HUB_PILLARS} />
       {/* Fond du hub : l'ascenseur (énigme 10), ouvert par le code de
-          l'énigme 5. Cabine en métal (trajet à l'étape 2). */}
-      <ElevatorDoor />
+          l'énigme 5, vers le niveau -1 */}
+      <ElevatorDoor floor={0} />
       <RoomShell id="elevator-cabin" bounds={ELEVATOR_CABIN_BOUNDS} openings={ELEVATOR_CABIN_OPENINGS} theme={ELEVATOR_THEME} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={ELEVATOR_CABIN_BOUNDS} skin={ELEVATOR_THEME.ceiling} />
+      <ElevatorCabins />
       <HubPillars />
 
       {/* Branche droite, salle 1 : énigme 2, boutons synchronisés */}
@@ -224,6 +233,14 @@ export function Scene() {
 
       {/* Mort du joueur : mise en scène du jumpscare (le monstre attend sous
           le sol, monté dès le départ pour être préchargé et compilé) */}
+      {/* NIVEAU -1 ("poolrooms"), bâti loin du niveau 0 à la même hauteur
+          (voir MINUS1_OFFSET) : la cabine jumelle et le hub du niveau */}
+      <ElevatorDoor floor={-1} />
+      <RoomShell id="minus1-cabin" bounds={MINUS1_CABIN_BOUNDS} openings={MINUS1_CABIN_OPENINGS} theme={ELEVATOR_THEME} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_CABIN_BOUNDS} skin={ELEVATOR_THEME.ceiling} />
+      <RoomShell id="minus1-hub" bounds={MINUS1_HUB_BOUNDS} openings={MINUS1_HUB_OPENINGS} theme={POOL_THEME} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_HUB_BOUNDS} skin={POOL_THEME.ceiling} />
+
       <JumpscareMonster />
       <DeathDirector />
 

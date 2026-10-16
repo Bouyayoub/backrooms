@@ -23,6 +23,8 @@ const ROTATION_SMOOTH_SPEED = 12
 // Au-delà de ce délai sans nouvelle donnée reçue, on cache l'avatar plutôt
 // que de le laisser figé (déconnexion, coupure réseau...)
 const STALE_AFTER_MS = 4000
+// Au-delà, un déplacement d'une donnée à l'autre est une téléportation
+const TELEPORT_SNAP_DISTANCE = 5
 
 // Amortit un angle en passant par le chemin le plus court (ex: de 179° à
 // -179°, ça ne doit pas faire un tour complet) — THREE.MathUtils.damp seul
@@ -70,9 +72,12 @@ export function RemotePlayer() {
     // l'écart entre les yeux et le sol donné par eyeHeight.
     const targetFeetY = remote.y - remote.eyeHeight
 
-    if (!wasVisible.current) {
-      // Vient de réapparaître (première donnée, ou reconnexion) : on se
-      // place directement, pas de glissement depuis une ancienne position.
+    // Saut de plus de TELEPORT_SNAP_DISTANCE d'un coup : téléporté (trajet en
+    // ascenseur, réapparition) ; pas de glissement à travers la carte
+    const teleported = Math.hypot(remote.x - group.position.x, remote.z - group.position.z) > TELEPORT_SNAP_DISTANCE
+    if (!wasVisible.current || teleported) {
+      // Vient de réapparaître (première donnée, reconnexion, téléportation) :
+      // on se place directement, pas de glissement depuis une ancienne position.
       group.position.set(remote.x, targetFeetY, remote.z)
       group.rotation.y = remote.yaw
     } else {

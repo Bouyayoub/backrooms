@@ -164,3 +164,12 @@ export function playElevatorDing() {
 export function playElevatorDoors() {
   playOnce(elevatorDoorsAudio, 0.6)
 }
+
+// Moteur de la cabine pendant le trajet (boucle)
+const elevatorRideAudio = lazyAudio('/audio/elevator_ride.wav', (audio) => {
+  audio.loop = true
+})
+
+export function setElevatorRide(playing: boolean) {
+  loop(elevatorRideAudio, playing, 0.6)
+}
