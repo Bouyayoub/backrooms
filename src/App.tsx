@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Scene } from './scene/Scene'
 import { PlayerController } from './player/PlayerController'
@@ -30,7 +30,15 @@ import { SceneWarmup } from './loading/SceneWarmup'
 import { loadAllAssets } from './loading/assetLoader'
 import { setLoadingPhase, useLoadingState } from './loading/loadingState'
 import './debug/debugFlags'
+import { TRAILER_MODE } from './trailer/trailerMode'
 import './App.css'
+
+// Mode tournage du trailer (dev uniquement, voir trailer/trailerMode.ts) :
+// chargé à la demande, absent d'une partie normale
+const TrailerRig = lazy(() => import('./trailer/TrailerRig'))
+const TrailerOverlay = lazy(() =>
+  import('./trailer/TrailerOverlay').then((module) => ({ default: module.TrailerOverlay })),
+)
 
 function App() {
   useKeyboardMovement()
@@ -56,7 +64,7 @@ function App() {
         <Canvas className="scene-canvas" shadows>
           <Suspense fallback={null}>
             <Scene />
-            <PlayerController />
+            {TRAILER_MODE ? <TrailerRig /> : <PlayerController />}
             <SceneWarmup />
           </Suspense>
           {import.meta.env.DEV && <PerfMonitor />}
@@ -77,6 +85,11 @@ function App() {
       <InteractionPrompt />
       <DeathOverlay />
       <LoadingScreen />
+      {TRAILER_MODE && (
+        <Suspense fallback={null}>
+          <TrailerOverlay />
+        </Suspense>
+      )}
     </>
   )
 }

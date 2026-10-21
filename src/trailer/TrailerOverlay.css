@@ -1,0 +1,91 @@
+/* Mode trailer : on masque l'interface de jeu (invites "E", boutons
+   tactiles...), sauf la vue du clavier de l'ascenseur, qui fait partie du
+   scénario. Même police et mêmes couleurs que l'écran de chargement. */
+/* Le vrai écran de chargement (enfant direct de #root) est caché : le
+   trailer en rejoue une copie dans .trailer-loading */
+.trailer-mode .interaction-prompt,
+.trailer-mode .action-buttons,
+.trailer-mode .joystick-base,
+.trailer-mode #root > .loading-screen {
+  display: none !important;
+}
+
+.trailer-mode .keypad-panel {
+  zoom: 1.7;
+}
+
+/* Agrandi sans toucher à la mise en page : reste centré */
+.trailer-loading .loading-screen__content {
+  transform: scale(1.7);
+}
+
+.trailer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  font-family: ui-monospace, Consolas, monospace;
+  color: #f2e6ad;
+}
+
+.trailer-overlay > * {
+  position: absolute;
+  inset: 0;
+}
+
+.trailer-vignette {
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+.trailer-flash {
+  background: #fffaf0;
+  opacity: 0;
+}
+
+.trailer-black {
+  background: #000;
+}
+
+.trailer-caption {
+  inset: auto 0 11% 0;
+  text-align: center;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  /* Halo sombre : lisible même sur une surface claire (dalles allumées) */
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.95), 0 0 28px rgba(0, 0, 0, 0.8), 0 0 18px rgba(242, 230, 173, 0.25);
+  opacity: 0;
+}
+
+.trailer-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  text-align: center;
+  opacity: 0;
+}
+
+.trailer-card__overline {
+  margin: 0;
+  font-size: 30px;
+  letter-spacing: 0.4em;
+  color: rgba(232, 223, 168, 0.55);
+}
+
+.trailer-card__title {
+  margin: 0;
+  font-size: 128px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-shadow: 0 0 40px rgba(242, 230, 173, 0.3), 0 0 20px rgba(0, 0, 0, 0.9);
+}
+
+.trailer-card__lines p {
+  margin: 10px 0;
+  font-size: 30px;
+  letter-spacing: 0.12em;
+  color: rgba(232, 223, 168, 0.8);
+}

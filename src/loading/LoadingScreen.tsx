@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { setLoadingPhase, useLoadingState } from './loadingState'
+import { setLoadingPhase, useLoadingState, type LoadingSnapshot } from './loadingState'
 import { ensureAmbientStarted } from '../audio/soundManager'
 import './LoadingScreen.css'
 
@@ -35,8 +35,13 @@ function formatMegabytes(bytes: number) {
   })
 }
 
-export function LoadingScreen() {
-  const { phase, loadedBytes, totalBytes, fromCache } = useLoadingState()
+// snapshot : état imposé de l'extérieur au lieu du vrai chargement (le
+// trailer rejoue l'écran de chargement, voir trailer/TrailerOverlay.tsx)
+type LoadingScreenProps = { snapshot?: LoadingSnapshot }
+
+export function LoadingScreen({ snapshot }: LoadingScreenProps = {}) {
+  const live = useLoadingState()
+  const { phase, loadedBytes, totalBytes, fromCache } = snapshot ?? live
   const [flavorIndex, setFlavorIndex] = useState(0)
   // Monté encore un court instant après l'entrée, le temps du fondu.
   const [removed, setRemoved] = useState(false)
