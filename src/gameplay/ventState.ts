@@ -1,4 +1,4 @@
-import { playDoorOpen } from '../audio/soundManager'
+import { playHeavyDoorOpen, playLever } from '../audio/soundManager'
 import { broadcastEvent, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { getRemoteState, getRemoteStateAge } from '../network/remotePlayerState'
@@ -45,7 +45,6 @@ export function isGrateRaised() {
 export function setLocalWinchHeld(held: boolean) {
   if (held === localWinchHeld) return
   localWinchHeld = held
-  // Emplacement du futur son de grille (levée / retombée).
   broadcastEvent('vent-winch', { held })
 }
 
@@ -60,15 +59,14 @@ export function isVentDoorOpen() {
 function applyDoorOpen() {
   if (doorOpen) return
   doorOpen = true
-  // Son provisoire, comme pour la porte de l'énigme 2.
-  playDoorOpen()
+  playHeavyDoorOpen()
   notify()
 }
 
 // Levier abaissé (côté salle B).
 export function openVentDoor() {
   if (doorOpen) return
-  // Emplacement du futur son de levier.
+  playLever()
   applyDoorOpen()
   broadcastEvent('vent-door-open', {})
 }

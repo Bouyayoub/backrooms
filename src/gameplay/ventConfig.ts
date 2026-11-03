@@ -21,13 +21,13 @@ export const DUCT_CEILING_Y = FLOOR_Y + DUCT_HEIGHT
 export const DUCT_ENTRY_X = ROOM.minX
 export const DUCT_EXIT_X = EXIT_ROOM.maxX
 
-// Manivelle sur un poteau, à 5 m de la grille, face à elle : celui qui la
-// tient regarde son coéquipier entrer dans le conduit, mais ne peut pas
-// le suivre.
+// "Manivelle" : vanne à volant debout au sol, à 5 m de la grille, face à
+// elle : celui qui la tient regarde son coéquipier entrer dans le conduit,
+// mais ne peut pas le suivre. Taille au sol (pied) et hauteur (volant).
 export const WINCH_X = ROOM.minX + 5
 export const WINCH_Z = DUCT_Z
-export const WINCH_POST_SIZE = 0.4
-export const WINCH_POST_HEIGHT = 1
+export const WINCH_POST_SIZE = 0.36
+export const WINCH_POST_HEIGHT = 1.05
 export const WINCH_INTERACT_DISTANCE = 1.4
 
 // Levier sur le mur du massif côté salle B (mur épais : sa face est à une

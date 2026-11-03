@@ -24,10 +24,8 @@ const footstepAudios = FOOTSTEP_SOURCES.map((src) =>
 )
 let footstepIndex = 0
 
-// TODO: remplacer par un vrai son d'atterrissage une fois ajouté dans
-// public/audio — en attendant, réutilise un bruit de pas pour éviter le 404.
-const landingAudio = lazyAudio('/audio/footstep1.wav', (audio) => {
-  audio.volume = 0.2
+const landingAudio = lazyAudio('/audio/landing.mp3', (audio) => {
+  audio.volume = 0.3
 })
 
 const doorOpenAudio = lazyAudio('/audio/door_open.wav', (audio) => {
@@ -172,4 +170,36 @@ const elevatorRideAudio = lazyAudio('/audio/elevator_ride.wav', (audio) => {
 
 export function setElevatorRide(playing: boolean) {
   loop(elevatorRideAudio, playing, 0.6)
+}
+
+// Portes et mécanismes des énigmes 1 à 3, écrans de code des énigmes 5a/5b
+const doorCloseAudio = lazyAudio('/audio/door_close.mp3', () => {})
+const heavyDoorOpenAudio = lazyAudio('/audio/heavy_door_open.mp3', () => {})
+const grateAudio = lazyAudio('/audio/grate.mp3', () => {})
+const leverAudio = lazyAudio('/audio/lever.mp3', () => {})
+const puzzleSolvedAudio = lazyAudio('/audio/puzzle_solved.mp3', () => {})
+
+// Porte du sas (énigme 1) qui se referme d'un coup
+export function playDoorClose() {
+  playOnce(doorCloseAudio, 0.6)
+}
+
+// Porte lourde qui s'enfonce dans le sol (énigmes 2 et 3)
+export function playHeavyDoorOpen() {
+  playOnce(heavyDoorOpenAudio, 0.7)
+}
+
+// Grille du conduit qui se lève ou commence à redescendre (énigme 3)
+export function playGrate() {
+  playOnce(grateAudio, 0.6)
+}
+
+// Levier abaissé (énigme 3)
+export function playLever() {
+  playOnce(leverAudio, 0.7)
+}
+
+// Casse-tête résolu : le courant revient, l'écran du code s'allume
+export function playPuzzleSolved() {
+  playOnce(puzzleSolvedAudio, 0.6)
 }

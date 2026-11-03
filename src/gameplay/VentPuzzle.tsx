@@ -1,10 +1,17 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { setCollider, removeCollider } from '../scene/colliders'
+import { FittedModel } from '../scene/FittedModel'
+import { ModelBoundary } from '../scene/ModelBoundary'
+import { fitModel } from '../scene/fitModel'
+import { tileTexture } from '../scene/textureUtils'
+import { DUCT_THEME } from '../scene/roomThemes'
 import { registerInteractable } from '../interaction/interactionState'
 import { registerDebugKey } from '../debug/debugKeys'
+import { playGrate } from '../audio/soundManager'
 import { SinkingDoor } from './SinkingDoor'
 import { WallLintel } from './WallLintel'
 import { LowPassage } from './LowPassage'
@@ -42,8 +49,6 @@ import {
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
 
-const metalMaterial = new THREE.MeshStandardMaterial({ color: '#4a4c4f', roughness: 0.5, metalness: 0.6 })
-const darkMetalMaterial = new THREE.MeshStandardMaterial({ color: '#2b2c2e', roughness: 0.6, metalness: 0.5 })
 const leverHandleMaterial = new THREE.MeshStandardMaterial({ color: '#8a1d16', roughness: 0.6 })
 
 // --- Conduit ----------------------------------------------------------------
@@ -60,6 +65,7 @@ function Duct() {
         z={DUCT_Z}
         width={DUCT_WIDTH}
         height={DUCT_HEIGHT}
+        skin={DUCT_THEME.ceiling}
       />
       {/* Mur plein au-dessus des deux bouches du conduit */}
       <WallLintel id="vent-duct-entry-lintel" x={DUCT_ENTRY_X} z={DUCT_Z} width={DUCT_WIDTH} bottomY={DUCT_CEILING_Y} />
@@ -75,8 +81,11 @@ function Duct() {
 // repoussé d'un côté (voir colliders, sortie forcée).
 
 const GRATE_BARS = 6
-const GRATE_BAR_SIZE = 0.035
-const GRATE_THICKNESS = 0.04
+// Tubes de 4 cm de diamètre ; le collider a la même épaisseur
+const TUBE_RADIUS = 0.02
+const GRATE_THICKNESS = TUBE_RADIUS * 2
+// Hauteurs des traverses horizontales
+const CROSSBAR_HEIGHTS = [0.15, DUCT_HEIGHT / 2, DUCT_HEIGHT - 0.05]
 const GRATE_RAISED_OFFSET = DUCT_HEIGHT + 0.05
 const GRATE_RAISE_SPEED = 6
 // Descente à vitesse constante (m/s), plus lente que la montée
@@ -85,15 +94,54 @@ const GRATE_LOWER_SPEED = 0.5
 // (un peu sous la tête d'un joueur accroupi, ~1,05 m)
 const GRATE_BLOCKING_OFFSET = 1
 
+// Acier rouillé (Metal041B, ambientCG, voir CREDITS.md). Métal "à moitié",
+// comme les autres petits objets : un métal pur paraîtrait noir sans
+// reflets.
+const RUST_TEXTURES = [
+  '/textures/grate/rusty_metal_color.jpg',
+  '/textures/grate/rusty_metal_normal.jpg',
+  '/textures/grate/rusty_metal_roughness.jpg',
+]
+// Taille (en mètres) d'une répétition de l'image le long d'un tube
+const RUST_TILE_SIZE = 0.5
+
+// Sur un cylindre, l'image fait le tour du tube (U) et court sur sa
+// longueur (V) : un matériau par longueur de tube, pour garder la même
+// échelle de rouille partout.
+function useRustMaterial(length: number) {
+  const [color, normal, roughness] = useTexture(RUST_TEXTURES)
+  return useMemo(() => {
+    const around = (2 * Math.PI * TUBE_RADIUS) / RUST_TILE_SIZE
+    const along = length / RUST_TILE_SIZE
+    return new THREE.MeshStandardMaterial({
+      map: tileTexture(color, around, along),
+      normalMap: tileTexture(normal, around, along, THREE.NoColorSpace),
+      roughnessMap: tileTexture(roughness, around, along, THREE.NoColorSpace),
+      metalness: 0.5,
+    })
+  }, [color, normal, roughness, length])
+}
+
 function Grate() {
+  const verticalMaterial = useRustMaterial(DUCT_HEIGHT)
+  const crossbarMaterial = useRustMaterial(DUCT_WIDTH)
   const groupRef = useRef<THREE.Group>(null)
   const colliderActive = useRef(false)
+  const wasRaised = useRef(false)
 
   useFrame((_, delta) => {
     const group = groupRef.current
     if (!group) return
 
-    if (isGrateRaised()) {
+    // Son à chaque changement (levée ou début de descente), quel que soit
+    // le joueur qui tient la manivelle
+    const raised = isGrateRaised()
+    if (raised !== wasRaised.current) {
+      wasRaised.current = raised
+      playGrate()
+    }
+
+    if (raised) {
       group.position.y = THREE.MathUtils.damp(group.position.y, GRATE_RAISED_OFFSET, GRATE_RAISE_SPEED, delta)
     } else {
       group.position.y = Math.max(0, group.position.y - GRATE_LOWER_SPEED * delta)
@@ -119,22 +167,26 @@ function Grate() {
 
   useEffect(() => () => removeCollider('vent-grate'), [])
 
-  const barSpacing = DUCT_WIDTH / GRATE_BARS
+  // Tubes verticaux répartis sur la largeur, ceux du bord rentrés d'un
+  // rayon pour ne pas traverser les parois du conduit
+  const usableWidth = DUCT_WIDTH - TUBE_RADIUS * 2
+  const barSpacing = usableWidth / GRATE_BARS
   return (
     <group position={[DUCT_ENTRY_X, FLOOR_Y, DUCT_Z]}>
       <group ref={groupRef}>
         {Array.from({ length: GRATE_BARS + 1 }, (_, i) => (
           <mesh
             key={`v${i}`}
-            position={[0, DUCT_HEIGHT / 2, -DUCT_WIDTH / 2 + i * barSpacing]}
-            material={darkMetalMaterial}
+            position={[0, DUCT_HEIGHT / 2, -usableWidth / 2 + i * barSpacing]}
+            material={verticalMaterial}
           >
-            <boxGeometry args={[GRATE_THICKNESS, DUCT_HEIGHT, GRATE_BAR_SIZE]} />
+            <cylinderGeometry args={[TUBE_RADIUS, TUBE_RADIUS, DUCT_HEIGHT, 12]} />
           </mesh>
         ))}
-        {[0.15, DUCT_HEIGHT / 2, DUCT_HEIGHT - 0.05].map((y) => (
-          <mesh key={`h${y}`} position={[0, y, 0]} material={darkMetalMaterial}>
-            <boxGeometry args={[GRATE_THICKNESS, GRATE_BAR_SIZE, DUCT_WIDTH]} />
+        {/* Traverses : cylindres couchés le long de Z */}
+        {CROSSBAR_HEIGHTS.map((y) => (
+          <mesh key={`h${y}`} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} material={crossbarMaterial}>
+            <cylinderGeometry args={[TUBE_RADIUS, TUBE_RADIUS, DUCT_WIDTH, 12]} />
           </mesh>
         ))}
       </group>
@@ -144,13 +196,34 @@ function Grate() {
 
 // --- Manivelle ----------------------------------------------------------------
 
-const WHEEL_RADIUS = 0.22
-const WHEEL_Y = FLOOR_Y + WINCH_POST_HEIGHT - 0.2
+// Vanne à volant ("Valve Wheel 3D scan", grafi, voir CREDITS.md). Le scan
+// était d'un seul bloc : le volant a été détaché du pied dans Blender
+// (noeud "valve_wheel", origine sur son axe vertical) pour tourner seul.
+const VALVE_PATH = '/models/props/valve.glb'
+const WHEEL_NODE = 'valve_wheel'
 const WHEEL_SPIN_SPEED = 4
 
-function Winch() {
-  const wheelRef = useRef<THREE.Group>(null)
+function ValveModel() {
+  const { scene } = useGLTF(VALVE_PATH)
+  const model = useMemo(() => fitModel(scene, { height: WINCH_POST_HEIGHT }), [scene])
+  const wheelRef = useRef<THREE.Object3D | null>(null)
 
+  // Gardé dans une ref pour être tourné chaque frame hors du rendu React
+  useEffect(() => {
+    wheelRef.current = model.getObjectByName(WHEEL_NODE) ?? null
+  }, [model])
+
+  // Le volant tourne tant que la grille est levée : retour visuel pour les
+  // deux joueurs (et pour celui qui tient, que l'action est bien prise).
+  useFrame((_, delta) => {
+    const wheel = wheelRef.current
+    if (wheel && isGrateRaised()) wheel.rotation.y += WHEEL_SPIN_SPEED * delta
+  })
+
+  return <primitive object={model} />
+}
+
+function Winch() {
   useEffect(() => {
     const half = WINCH_POST_SIZE / 2
     setCollider('vent-winch-post', {
@@ -170,36 +243,19 @@ function Winch() {
         x: WINCH_X,
         z: WINCH_Z,
         maxDistance: WINCH_INTERACT_DISTANCE,
-        label: 'Maintenir la manivelle',
+        label: 'Maintenir la vanne',
         onInteract: () => setLocalWinchHeld(true),
         onRelease: () => setLocalWinchHeld(false),
       }),
     [],
   )
 
-  // La roue tourne tant que la grille est levée : retour visuel pour les
-  // deux joueurs (et pour celui qui tient, que l'action est bien prise).
-  useFrame((_, delta) => {
-    const wheel = wheelRef.current
-    if (wheel && isGrateRaised()) wheel.rotation.x += WHEEL_SPIN_SPEED * delta
-  })
-
   return (
-    <>
-      <mesh position={[WINCH_X, FLOOR_Y + WINCH_POST_HEIGHT / 2, WINCH_Z]} material={metalMaterial} castShadow receiveShadow>
-        <boxGeometry args={[WINCH_POST_SIZE, WINCH_POST_HEIGHT, WINCH_POST_SIZE]} />
-      </mesh>
-      {/* Roue sur la face côté salle (est), tournée vers la grille à l'ouest */}
-      <group ref={wheelRef} position={[WINCH_X + WINCH_POST_SIZE / 2 + 0.03, WHEEL_Y, WINCH_Z]}>
-        <mesh rotation={[0, 0, Math.PI / 2]} material={darkMetalMaterial}>
-          <cylinderGeometry args={[WHEEL_RADIUS, WHEEL_RADIUS, 0.04, 24]} />
-        </mesh>
-        {/* Poignée excentrée, pour voir la roue tourner */}
-        <mesh position={[0.06, WHEEL_RADIUS - 0.05, 0]} material={leverHandleMaterial}>
-          <boxGeometry args={[0.1, 0.05, 0.05]} />
-        </mesh>
-      </group>
-    </>
+    <group position={[WINCH_X, FLOOR_Y, WINCH_Z]}>
+      <ModelBoundary name={VALVE_PATH}>
+        <ValveModel />
+      </ModelBoundary>
+    </group>
   )
 }
 
@@ -208,6 +264,11 @@ function Winch() {
 const LEVER_UP_ANGLE = 0
 const LEVER_DOWN_ANGLE = Math.PI
 const LEVER_SPEED = 8
+// Coffret électrique ("Power Box 01", Poly Haven, voir CREDITS.md) qui
+// porte le levier : 0,5 m de haut, ~11 cm d'épaisseur
+const LEVER_BOX_PATH = '/models/props/power_box.glb'
+const LEVER_BOX_HEIGHT = 0.5
+const LEVER_BOX_DEPTH = 0.11
 
 function Lever() {
   const open = useSyncExternalStore(subscribeVent, isVentDoorOpen)
@@ -240,12 +301,12 @@ function Lever() {
 
   return (
     <group position={[LEVER_WALL_X, LEVER_Y, LEVER_Z]}>
-      {/* Plaque fixée au mur, face à la salle B (vers -X) */}
-      <mesh position={[-0.025, 0, 0]} material={metalMaterial}>
-        <boxGeometry args={[0.05, 0.45, 0.25]} />
-      </mesh>
+      {/* Coffret fixé au mur, porte face à la salle B (vers -X) */}
+      <group position={[-LEVER_BOX_DEPTH / 2, -LEVER_BOX_HEIGHT / 2, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <FittedModel path={LEVER_BOX_PATH} height={LEVER_BOX_HEIGHT} />
+      </group>
       {/* Poignée : pivote autour de l'axe Z, du haut (fermé) vers le bas */}
-      <group ref={pivotRef} position={[-0.08, 0, 0]}>
+      <group ref={pivotRef} position={[-LEVER_BOX_DEPTH - 0.03, 0, 0]}>
         <mesh position={[0, 0.18, 0]} material={leverHandleMaterial}>
           <boxGeometry args={[0.05, 0.36, 0.05]} />
         </mesh>

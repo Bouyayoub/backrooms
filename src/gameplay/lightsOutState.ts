@@ -1,4 +1,4 @@
-import { playButtonClick, playDoorOpen } from '../audio/soundManager'
+import { playButtonClick, playPuzzleSolved } from '../audio/soundManager'
 import { broadcastEvent, getConnectionRole, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { seededRandom } from './mirrorState'
@@ -89,8 +89,7 @@ function markSolved() {
   if (solved) return
   solved = true
   grid.fill(true)
-  // Son provisoire (voir project-missing-assets : puzzle_solved.wav)
-  playDoorOpen()
+  playPuzzleSolved()
   notify()
 }
 

@@ -25,9 +25,5 @@ export const DOOR_PLATES: { id: DoorPlateId; x: number; z: number }[] = [
   { id: 'far', x: PLATE_CORNER_X, z: DOOR_Z - 1 },
 ]
 
-export const PLATE_SIZE = 0.8
-export const PLATE_HEIGHT = 0.06
-// Plaque enfoncée : elle descend presque au ras du sol, retour visuel pour
-// que l'autre joueur voie de loin si elle est tenue.
-export const PLATE_PRESSED_HEIGHT = 0.015
+// Plaques rondes de 0,8 m (voir PressurePlateModel)
 export const PLATE_TRIGGER_RADIUS = 0.6

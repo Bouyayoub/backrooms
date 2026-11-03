@@ -3,13 +3,17 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { setCollider, removeCollider } from '../scene/colliders'
+import { FittedModel } from '../scene/FittedModel'
 import { WallLintel } from './WallLintel'
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
 const DOOR_THICKNESS = 0.08
 const SLIDE_SPEED = 2.5
 
-const doorMaterial = new THREE.MeshStandardMaterial({ color: '#5c5f63', roughness: 0.5, metalness: 0.6 })
+// Rideau métallique ("Rollershutter Door", Poly Haven, voir CREDITS.md),
+// étiré à la taille de l'ouverture. Sa largeur est sur son axe X : tourné
+// d'un quart de tour pour la mettre le long de Z, comme l'ouverture.
+const MODEL_PATH = '/models/props/sliding_door.glb'
 
 type SinkingDoorProps = {
   id: string
@@ -26,9 +30,10 @@ type SinkingDoorProps = {
 // dessous, il n'y a rien à voir, la caméra n'y va jamais) et ne remonte
 // plus. Le linteau au-dessus fait partie de la porte.
 export function SinkingDoor({ id, x, z, width, height, open }: SinkingDoorProps) {
-  const doorRef = useRef<THREE.Mesh>(null)
-  const closedY = FLOOR_Y + height / 2
-  const openY = FLOOR_Y - height / 2 - 0.05
+  const doorRef = useRef<THREE.Group>(null)
+  // Hauteur de la base de la porte
+  const closedY = FLOOR_Y
+  const openY = FLOOR_Y - height - 0.05
 
   useEffect(() => {
     if (open) return
@@ -50,9 +55,9 @@ export function SinkingDoor({ id, x, z, width, height, open }: SinkingDoorProps)
   return (
     <>
       <WallLintel id={`${id}-lintel`} x={x} z={z} width={width} bottomY={FLOOR_Y + height} />
-      <mesh ref={doorRef} position={[x, closedY, z]} material={doorMaterial} receiveShadow>
-        <boxGeometry args={[DOOR_THICKNESS, height, width]} />
-      </mesh>
+      <group ref={doorRef} position={[x, closedY, z]} rotation={[0, Math.PI / 2, 0]}>
+        <FittedModel path={MODEL_PATH} height={height} width={width} />
+      </group>
     </>
   )
 }

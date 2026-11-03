@@ -24,7 +24,7 @@ import { JumpscareMonster } from '../death/JumpscareMonster'
 import { DeathDirector } from '../death/DeathDirector'
 import { RemotePlayer } from '../network/RemotePlayer'
 import { HubPillars } from './HubPillars'
-import { ELEVATOR_THEME, POOL_THEME } from './roomThemes'
+import { DUCT_THEME, ELEVATOR_THEME, POOL_THEME } from './roomThemes'
 import { HUB_PILLARS } from './hubConfig'
 import {
   getZoneBounds,
@@ -210,7 +210,7 @@ export function Scene() {
           sombres. */}
       <RoomShell id="vent-room" bounds={VENT_ROOM_BOUNDS} openings={VENT_ROOM_OPENINGS} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={VENT_ROOM_BOUNDS} />
-      <RoomShell id="vent-duct" bounds={VENT_DUCT_BOUNDS} openings={VENT_DUCT_OPENINGS} />
+      <RoomShell id="vent-duct" bounds={VENT_DUCT_BOUNDS} openings={VENT_DUCT_OPENINGS} theme={DUCT_THEME} />
       <RoomShell id="vent-door-corridor" bounds={VENT_DOOR_CORRIDOR_BOUNDS} openings={VENT_CORRIDOR_OPENINGS} />
       <VentPuzzle />
 

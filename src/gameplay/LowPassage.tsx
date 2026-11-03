@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import * as THREE from 'three'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { setOverheadCollider, removeOverheadCollider } from '../scene/colliders'
+import type { SurfaceSkin } from '../scene/roomThemes'
+import { useSkinMaterial } from '../scene/skinMaterial'
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
 
@@ -18,6 +20,13 @@ type LowPassageProps = {
   width: number
   // Hauteur libre sous le plafond, depuis le sol
   height: number
+  // Habillage du plafond (absent = gris uni)
+  skin?: SurfaceSkin
+}
+
+function SkinnedCeiling({ skin, length, width }: { skin: SurfaceSkin; length: number; width: number }) {
+  const material = useSkinMaterial(skin, length, width)
+  return <primitive object={material} attach="material" />
 }
 
 // Passage au plafond abaissé (conduit, couloir bas) : un plafond à
@@ -26,7 +35,7 @@ type LowPassageProps = {
 // debout dessous, il y reste accroupi (voir PlayerController). Les murs
 // pleins au-dessus des deux bouches (WallLintel, ou le linteau d'une porte)
 // sont posés par le composant appelant.
-export function LowPassage({ id, minX, maxX, z, width, height }: LowPassageProps) {
+export function LowPassage({ id, minX, maxX, z, width, height, skin }: LowPassageProps) {
   const ceilingY = FLOOR_Y + height
 
   useEffect(() => {
@@ -41,8 +50,13 @@ export function LowPassage({ id, minX, maxX, z, width, height }: LowPassageProps
   }, [id, minX, maxX, z, width, ceilingY])
 
   return (
-    <mesh position={[(minX + maxX) / 2, ceilingY, z]} rotation={[Math.PI / 2, 0, 0]} material={ceilingMaterial}>
+    <mesh
+      position={[(minX + maxX) / 2, ceilingY, z]}
+      rotation={[Math.PI / 2, 0, 0]}
+      material={skin ? undefined : ceilingMaterial}
+    >
       <planeGeometry args={[maxX - minX, width]} />
+      {skin && <SkinnedCeiling skin={skin} length={maxX - minX} width={width} />}
     </mesh>
   )
 }

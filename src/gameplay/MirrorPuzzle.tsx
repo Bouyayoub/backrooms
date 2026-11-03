@@ -4,12 +4,14 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { setCollider, removeCollider } from '../scene/colliders'
 import { ModelBoundary } from '../scene/ModelBoundary'
+import { FittedModel } from '../scene/FittedModel'
 import { playerPosition, isPlayerGrounded } from '../player/playerState'
 import { getRemoteState, getRemoteStateAge } from '../network/remotePlayerState'
 import { getLoadingSnapshot } from '../loading/loadingState'
 import { registerDebugKey } from '../debug/debugKeys'
 import { setAlarm } from '../audio/soundManager'
 import { SinkingDoor } from './SinkingDoor'
+import { PressurePlateModel } from './PressurePlateModel'
 import {
   getAnswerProgress,
   getMirrorRound,
@@ -36,11 +38,9 @@ import {
   MIRROR_DOOR_X,
   MIRROR_DOOR_Z,
   MIRROR_OBJECT_KINDS,
-  MIRROR_PLATE_HEIGHT,
-  MIRROR_PLATE_PRESSED_HEIGHT,
   MIRROR_PLATE_RADIUS,
-  MIRROR_PLATE_SIZE,
   PEDESTAL_HEIGHT,
+  PEDESTAL_MODEL_PATH,
   PEDESTAL_SIZE,
   PLATE_LABEL_HEIGHT,
 } from './mirrorConfig'
@@ -53,8 +53,6 @@ const REMOTE_TIMEOUT_MS = 2000
 // WarmupShelf)
 const HIDDEN_Y = -50
 
-const standMaterial = new THREE.MeshStandardMaterial({ color: '#4a4a48', roughness: 0.8 })
-const plateMaterial = new THREE.MeshStandardMaterial({ color: '#8a8a8a', roughness: 0.6, metalness: 0.3 })
 
 // Pendant l'écran de chargement, tout reste visible : SceneWarmup compile
 // alors les shaders des objets qui seront cachés dans le noir ensuite
@@ -90,21 +88,7 @@ const occupancy = {
 // --- Plaque -------------------------------------------------------------------
 
 function Plate({ spot, isOccupied }: { spot: Spot; isOccupied: () => boolean }) {
-  const meshRef = useRef<THREE.Mesh>(null)
-
-  useFrame(() => {
-    const mesh = meshRef.current
-    if (!mesh) return
-    const height = isOccupied() ? MIRROR_PLATE_PRESSED_HEIGHT : MIRROR_PLATE_HEIGHT
-    mesh.scale.y = height / MIRROR_PLATE_HEIGHT
-    mesh.position.y = FLOOR_Y + height / 2
-  })
-
-  return (
-    <mesh ref={meshRef} position={[spot.x, FLOOR_Y + MIRROR_PLATE_HEIGHT / 2, spot.z]} material={plateMaterial} receiveShadow>
-      <boxGeometry args={[MIRROR_PLATE_SIZE, MIRROR_PLATE_HEIGHT, MIRROR_PLATE_SIZE]} />
-    </mesh>
-  )
+  return <PressurePlateModel x={spot.x} z={spot.z} isPressed={isOccupied} />
 }
 
 // --- Panneau "plaque de pression" ---------------------------------------------
@@ -198,6 +182,9 @@ function MirrorModel({ kind, position, yaw = 0, glowIndex, colliderId }: MirrorM
         const mesh = object as THREE.Mesh
         if (!mesh.isMesh) return
         const copy = (mesh.material as THREE.MeshStandardMaterial).clone()
+        // Une carte d'émission (ampoule de la lampe de bureau) limiterait
+        // l'éclat aux zones claires de l'image : tout l'objet doit briller
+        copy.emissiveMap = null
         copy.emissive.copy(GLOW_COLOR)
         copy.emissiveIntensity = 0
         mesh.material = copy
@@ -318,9 +305,10 @@ function Pedestal({ id, spot }: { id: string; spot: Spot }) {
   }, [id, spot])
 
   return (
-    <mesh position={[spot.x, FLOOR_Y + PEDESTAL_HEIGHT / 2, spot.z]} material={standMaterial} castShadow receiveShadow>
-      <boxGeometry args={[PEDESTAL_SIZE, PEDESTAL_HEIGHT, PEDESTAL_SIZE]} />
-    </mesh>
+    // Tiroir tourné vers l'entrée de la salle (ouest), comme les objets
+    <group position={[spot.x, FLOOR_Y, spot.z]} rotation={[0, -Math.PI / 2, 0]}>
+      <FittedModel path={PEDESTAL_MODEL_PATH} height={PEDESTAL_HEIGHT} width={PEDESTAL_SIZE} depth={PEDESTAL_SIZE} />
+    </group>
   )
 }
 

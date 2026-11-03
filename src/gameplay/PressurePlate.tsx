@@ -1,28 +1,16 @@
-import { useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { playerPosition, isPlayerGrounded } from '../player/playerState'
 import { getRemoteState } from '../network/remotePlayerState'
-import { ROOM_HEIGHT } from '../scene/dimensions'
 import { registerDebugKey } from '../debug/debugKeys'
-import { getGhostPlate, isPlateHeld, setGhostPlate, setPlateHeld, subscribeDoor } from './doorState'
-import {
-  DOOR_PLATES,
-  PLATE_SIZE,
-  PLATE_HEIGHT,
-  PLATE_PRESSED_HEIGHT,
-  PLATE_TRIGGER_RADIUS,
-  type DoorPlateId,
-} from './doorPuzzleConfig'
-
-const FLOOR_Y = -ROOM_HEIGHT / 2
+import { getGhostPlate, isPlateHeld, setGhostPlate, setPlateHeld } from './doorState'
+import { DOOR_PLATES, PLATE_TRIGGER_RADIUS, type DoorPlateId } from './doorPuzzleConfig'
+import { PressurePlateModel } from './PressurePlateModel'
 
 function isNear(plate: { x: number; z: number }, x: number, z: number) {
   return Math.hypot(x - plate.x, z - plate.z) <= PLATE_TRIGGER_RADIUS
 }
 
 function PressurePlate({ id, x, z }: { id: DoorPlateId; x: number; z: number }) {
-  const pressed = useSyncExternalStore(subscribeDoor, () => isPlateHeld(id))
-
   // Réévaluée à chaque frame (et plus déclenchée une seule fois) : la plaque
   // n'est pressée que tant que quelqu'un se tient dessus.
   useFrame(() => {
@@ -35,20 +23,7 @@ function PressurePlate({ id, x, z }: { id: DoorPlateId; x: number; z: number }) 
     setPlateHeld(id, localOnPlate || remoteOnPlate || getGhostPlate() === id)
   })
 
-  // Enfoncée par une mise à l'échelle verticale plutôt qu'en changeant la
-  // taille de la géométrie, qui serait recréée à chaque appui.
-  const height = pressed ? PLATE_PRESSED_HEIGHT : PLATE_HEIGHT
-
-  return (
-    <mesh
-      position={[x, FLOOR_Y + height / 2, z]}
-      scale={[1, height / PLATE_HEIGHT, 1]}
-      receiveShadow
-    >
-      <boxGeometry args={[PLATE_SIZE, PLATE_HEIGHT, PLATE_SIZE]} />
-      <meshStandardMaterial color="#8a8a8a" roughness={0.6} metalness={0.3} />
-    </mesh>
-  )
+  return <PressurePlateModel x={x} z={z} isPressed={() => isPlateHeld(id)} />
 }
 
 // Les deux plaques du sas, de part et d'autre de la porte.

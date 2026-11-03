@@ -1,4 +1,4 @@
-import { playButtonClick, playDoorOpen } from '../audio/soundManager'
+import { playButtonClick, playHeavyDoorOpen } from '../audio/soundManager'
 import { broadcastEvent, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { getRemoteState, getRemoteStateAge } from '../network/remotePlayerState'
@@ -75,9 +75,7 @@ function applyOpen() {
   if (passageOpen) return
   passageOpen = true
   progress = 1
-  // Son provisoire : à remplacer par un son de porte lourde (voir la liste
-  // des sons manquants).
-  playDoorOpen()
+  playHeavyDoorOpen()
   notify()
 }
 

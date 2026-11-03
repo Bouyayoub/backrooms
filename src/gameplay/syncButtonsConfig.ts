@@ -22,3 +22,5 @@ export const SYNC_PEDESTALS: { id: SyncButtonId; x: number; z: number }[] = [
 export const PEDESTAL_SIZE = 0.5
 export const PEDESTAL_HEIGHT = 1
 export const PEDESTAL_INTERACT_DISTANCE = 1.4
+// Armoire électrique ("Utility Box 01", Poly Haven, voir CREDITS.md)
+export const PEDESTAL_MODEL_PATH = '/models/props/pedestal.glb'

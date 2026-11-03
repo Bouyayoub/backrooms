@@ -87,3 +87,14 @@ export const POOL_THEME: RoomTheme = {
   floor: POOL_TILES,
   ceiling: POOL_TILES,
 }
+
+// Conduit de l'énigme 3 : tôles rivetées (MetalPlates001, ambientCG, voir
+// CREDITS.md) sur les parois, le sol et le plafond bas. Rendu mat (sans
+// `pbr`) : le conduit n'a pas de plafonnier, un vrai métal n'y refléterait
+// rien et paraîtrait noir.
+const DUCT_METAL: SurfaceSkin = { texture: '/textures/duct/metal_color.jpg', tileSize: 1.5 }
+export const DUCT_THEME: RoomTheme = {
+  wall: DUCT_METAL,
+  floor: DUCT_METAL,
+  ceiling: DUCT_METAL,
+}

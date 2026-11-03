@@ -1,4 +1,4 @@
-import { playDoorOpen } from '../audio/soundManager'
+import { playDoorClose, playDoorOpen } from '../audio/soundManager'
 // Import de type seulement (effacé à la compilation) : un vrai import de
 // doorPuzzleConfig créerait une boucle zoneConfig → doorState →
 // doorPuzzleConfig → zoneConfig.
@@ -35,7 +35,7 @@ export function setPlateHeld(id: DoorPlateId, held: boolean) {
   if (nextOpen !== open) {
     open = nextOpen
     if (open) playDoorOpen()
-    // Fermeture : emplacement du futur son de fermeture (playDoorClose).
+    else playDoorClose()
   }
   listeners.forEach((listener) => listener())
 }

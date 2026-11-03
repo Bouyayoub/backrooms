@@ -3,6 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { ROOM_HEIGHT, WALL_THICKNESS } from '../scene/dimensions'
 import { setCollider, removeCollider } from '../scene/colliders'
+import { useGLTF } from '@react-three/drei'
+import { FittedModel } from '../scene/FittedModel'
+import { ModelBoundary } from '../scene/ModelBoundary'
+import { fitModel } from '../scene/fitModel'
 import { SinkingDoor } from './SinkingDoor'
 import { IndustrialButton } from './IndustrialButton'
 import { registerInteractable } from '../interaction/interactionState'
@@ -28,18 +32,16 @@ import {
   PEDESTAL_SIZE,
   PEDESTAL_HEIGHT,
   PEDESTAL_INTERACT_DISTANCE,
+  PEDESTAL_MODEL_PATH,
 } from './syncButtonsConfig'
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
 
-// Couleurs des voyants. Ce sont des MeshBasicMaterial (qui brillent seuls,
-// sans vraie lumière, voir les règles d'éclairage) dont on change juste la
-// couleur : changer de matériau forcerait une compilation de shader.
-const LAMP_OFF = new THREE.Color('#1e2a1e')
+// Vert des voyants et de la jauge. Ils brillent par eux-mêmes (émission,
+// MeshBasicMaterial), sans vraie lumière : voir les règles d'éclairage.
 const LAMP_ON = new THREE.Color('#5dff6a')
 
-const pedestalMaterial = new THREE.MeshStandardMaterial({ color: '#4a4a48', roughness: 0.7, metalness: 0.4 })
-const panelMaterial = new THREE.MeshStandardMaterial({ color: '#202020', roughness: 0.8 })
+const gaugeBackMaterial = new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.8 })
 
 // --- Pupitres ---------------------------------------------------------------
 
@@ -75,9 +77,10 @@ function Pedestal({ id, x, z }: { id: SyncButtonId; x: number; z: number }) {
 
   return (
     <group position={[x, FLOOR_Y, z]}>
-      <mesh position={[0, PEDESTAL_HEIGHT / 2, 0]} material={pedestalMaterial} castShadow receiveShadow>
-        <boxGeometry args={[PEDESTAL_SIZE, PEDESTAL_HEIGHT, PEDESTAL_SIZE]} />
-      </mesh>
+      {/* Porte de l'armoire tournée vers la salle (+X, la porte de sortie) */}
+      <group rotation={[0, Math.PI / 2, 0]}>
+        <FittedModel path={PEDESTAL_MODEL_PATH} height={PEDESTAL_HEIGHT} />
+      </group>
       {/* Le bouton s'allume tant que quelqu'un le tient (soi, l'autre
           joueur ou le fantôme de debug) */}
       <IndustrialButton position={[0, PEDESTAL_HEIGHT, 0]} isHeld={() => isSyncButtonHeld(id)} />
@@ -91,22 +94,90 @@ function Pedestal({ id, x, z }: { id: SyncButtonId; x: number; z: number }) {
 // secondes de maintien commun. C'est le seul moyen pour chaque joueur de
 // savoir que l'autre tient son bouton.
 
-const PANEL_WIDTH = 1.6
-const PANEL_HEIGHT = 0.5
+// Assemblé à partir de deux modèles (voir CREDITS.md) : au centre le
+// coffret électrique du levier de l'énigme 3, avec la jauge sur sa porte ;
+// de chaque côté une lampe grillagée qui sert de voyant. Tous sont plaqués
+// contre la face du mur côté salle (mur épais : sa face est à une
+// demi-épaisseur de la frontière SYNC_DOOR_X, la salle est à l'ouest), leur
+// face avant (+Z dans les modèles) tournée vers la salle (-X).
+
 const PANEL_CENTER_Y = FLOOR_Y + SYNC_DOOR_HEIGHT + 0.4
-const BAR_WIDTH = 1.3
-// Collé à la face du mur côté salle (mur épais : sa face est à une
-// demi-épaisseur de la frontière SYNC_DOOR_X, la salle est à l'ouest)
-const PANEL_X = SYNC_DOOR_X - WALL_THICKNESS / 2 - 0.02
+const WALL_FACE_X = SYNC_DOOR_X - WALL_THICKNESS / 2
+const FACE_ROOM: [number, number, number] = [0, -Math.PI / 2, 0]
+
+const BOX_PATH = '/models/props/power_box.glb'
+const BOX_HEIGHT = 0.5
+const BOX_DEPTH = 0.11
+
+// Jauge : barre horizontale sur la porte du coffret, sous le pictogramme
+const BAR_WIDTH = 0.26
+const BAR_Y = PANEL_CENTER_Y - 0.13
+const BAR_X = WALL_FACE_X - BOX_DEPTH - 0.015
+
+// Lampes : "Industrial Wall Lamp" (Poly Haven), gauche = côté -Z, droite =
+// côté +Z, comme les pupitres
+const LAMP_PATH = '/models/props/wall_lamp.glb'
+const LAMP_HEIGHT = 0.3
+const LAMP_DEPTH = 0.1
+const LAMP_OFFSET_Z = 0.5
+// Éclat (émission) d'une lampe allumée : ampoule et verre
+const LAMP_GLOW = 2
+
+// Une lampe, avec sa propre copie des matériaux pour s'allumer seule. Le
+// verre du modèle utilise la "transmission" (vrai verre réfractant), qui
+// coûte un rendu de plus de la scène : remplacée par une simple
+// transparence. Allumer = régler l'émission (une valeur, pas de
+// recompilation de shader).
+function IndicatorLampModel({ isOn }: { isOn: () => boolean }) {
+  const { scene } = useGLTF(LAMP_PATH)
+  const { model, materials } = useMemo(() => {
+    const model = fitModel(scene, { height: LAMP_HEIGHT })
+    const materials: THREE.MeshStandardMaterial[] = []
+    model.traverse((object) => {
+      const mesh = object as THREE.Mesh
+      if (!mesh.isMesh) return
+      const material = (mesh.material as THREE.MeshPhysicalMaterial).clone()
+      if (material.transmission > 0) {
+        material.transmission = 0
+        material.transparent = true
+        material.opacity = 0.5
+      }
+      material.emissive.copy(LAMP_ON)
+      material.emissiveIntensity = 0
+      mesh.material = material
+      materials.push(material)
+    })
+    return { model, materials }
+  }, [scene])
+
+  // Gardé dans une ref pour être modifié chaque frame hors du rendu React
+  const materialsRef = useRef<THREE.MeshStandardMaterial[]>([])
+  useEffect(() => {
+    materialsRef.current = materials
+  }, [materials])
+
+  useFrame(() => {
+    const glow = isOn() ? LAMP_GLOW : 0
+    materialsRef.current.forEach((material) => {
+      material.emissiveIntensity = glow
+    })
+  })
+
+  return <primitive object={model} />
+}
+
+function IndicatorLamp({ id }: { id: SyncButtonId }) {
+  const z = SYNC_DOOR_Z + (id === 'left' ? -LAMP_OFFSET_Z : LAMP_OFFSET_Z)
+  return (
+    <group position={[WALL_FACE_X - LAMP_DEPTH / 2, PANEL_CENTER_Y - LAMP_HEIGHT / 2, z]} rotation={FACE_ROOM}>
+      <ModelBoundary name={LAMP_PATH}>
+        <IndicatorLampModel isOn={() => isSyncButtonHeld(id)} />
+      </ModelBoundary>
+    </group>
+  )
+}
 
 function IndicatorPanel() {
-  const lampMaterials = useMemo(
-    () => ({
-      left: new THREE.MeshBasicMaterial({ color: LAMP_OFF.clone(), toneMapped: false }),
-      right: new THREE.MeshBasicMaterial({ color: LAMP_OFF.clone(), toneMapped: false }),
-    }),
-    [],
-  )
   const barMaterial = useMemo(
     () => new THREE.MeshBasicMaterial({ color: LAMP_ON.clone(), toneMapped: false }),
     [],
@@ -117,8 +188,6 @@ function IndicatorPanel() {
   // seule fois), puis affichée sans passer par React (pas de re-render).
   useFrame((_, delta) => {
     updateSyncProgress(delta)
-    lampMaterials.left.color.copy(isSyncButtonHeld('left') ? LAMP_ON : LAMP_OFF)
-    lampMaterials.right.color.copy(isSyncButtonHeld('right') ? LAMP_ON : LAMP_OFF)
 
     const bar = barRef.current
     if (!bar) return
@@ -130,19 +199,18 @@ function IndicatorPanel() {
 
   return (
     <group>
-      <mesh position={[PANEL_X, PANEL_CENTER_Y, SYNC_DOOR_Z]} material={panelMaterial}>
-        <boxGeometry args={[0.04, PANEL_HEIGHT, PANEL_WIDTH]} />
+      <group position={[WALL_FACE_X - BOX_DEPTH / 2, PANEL_CENTER_Y - BOX_HEIGHT / 2, SYNC_DOOR_Z]} rotation={FACE_ROOM}>
+        <FittedModel path={BOX_PATH} height={BOX_HEIGHT} />
+      </group>
+      {/* Jauge : fond sombre, puis la barre qui se remplit par-dessus */}
+      <mesh position={[BAR_X + 0.008, BAR_Y, SYNC_DOOR_Z]} material={gaugeBackMaterial}>
+        <boxGeometry args={[0.01, 0.06, BAR_WIDTH + 0.03]} />
       </mesh>
-      {/* Voyants : gauche = côté -Z, droite = côté +Z, comme les pupitres */}
-      <mesh position={[PANEL_X - 0.03, PANEL_CENTER_Y + 0.09, SYNC_DOOR_Z - 0.5]} material={lampMaterials.left}>
-        <boxGeometry args={[0.03, 0.16, 0.16]} />
+      <mesh ref={barRef} position={[BAR_X, BAR_Y, SYNC_DOOR_Z]} material={barMaterial}>
+        <boxGeometry args={[0.01, 0.035, BAR_WIDTH]} />
       </mesh>
-      <mesh position={[PANEL_X - 0.03, PANEL_CENTER_Y + 0.09, SYNC_DOOR_Z + 0.5]} material={lampMaterials.right}>
-        <boxGeometry args={[0.03, 0.16, 0.16]} />
-      </mesh>
-      <mesh ref={barRef} position={[PANEL_X - 0.03, PANEL_CENTER_Y - 0.13, SYNC_DOOR_Z]} material={barMaterial}>
-        <boxGeometry args={[0.03, 0.07, BAR_WIDTH]} />
-      </mesh>
+      <IndicatorLamp id="left" />
+      <IndicatorLamp id="right" />
     </group>
   )
 }

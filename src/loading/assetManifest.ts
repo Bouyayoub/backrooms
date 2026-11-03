@@ -24,6 +24,15 @@ export const ASSET_PATHS = [
   '/models/props/desk_lamp.glb',
   '/models/props/alarm_light.glb',
   '/models/props/elevator_keypad.glb',
+  // Énigmes 2 et 3 (portes, pupitres, levier, vanne, voyants)
+  '/models/props/sliding_door.glb',
+  '/models/props/pedestal.glb',
+  '/models/props/power_box.glb',
+  '/models/props/valve.glb',
+  '/models/props/wall_lamp.glb',
+  // Plaques de pression (énigmes 1 et 7), socles de l'énigme 7
+  '/models/props/pressure_plate.glb',
+  '/models/props/nightstand.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',
@@ -47,6 +56,10 @@ export const ASSET_PATHS = [
   '/textures/pool/pool_tiles_color.jpg',
   '/textures/pool/pool_tiles_normal.jpg',
   '/textures/pool/pool_tiles_roughness.jpg',
+  '/textures/duct/metal_color.jpg',
+  '/textures/grate/rusty_metal_color.jpg',
+  '/textures/grate/rusty_metal_normal.jpg',
+  '/textures/grate/rusty_metal_roughness.jpg',
 
   // Sons
   '/audio/footstep1.wav',
@@ -66,6 +79,12 @@ export const ASSET_PATHS = [
   '/audio/elevator_ding.wav',
   '/audio/elevator_doors.wav',
   '/audio/elevator_ride.wav',
+  '/audio/landing.mp3',
+  '/audio/door_close.mp3',
+  '/audio/heavy_door_open.mp3',
+  '/audio/grate.mp3',
+  '/audio/lever.mp3',
+  '/audio/puzzle_solved.mp3',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est

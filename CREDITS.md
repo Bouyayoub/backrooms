@@ -21,6 +21,12 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `heartbeat.wav` | Heartbeat loop | .name | https://freesound.org/s/418866/ | CC BY 4.0 |
 | `button_click.mp3` | VS Button Click 04.mp3 | Vilkas_Sound | https://freesound.org/s/707041/ | CC BY 4.0 |
 | `keypad_beep.wav` | Nokia Keypad Beep.wav | edinc90 | https://freesound.org/s/268917/ | CC BY 4.0 |
+| `puzzle_solved.mp3` | Industrial/Warehouse Lights Turn On Epic | GaryQ | https://freesound.org/s/135434/ | CC BY 4.0 |
+| `door_close.mp3` | Metal Door Slam_SoundSmith.wav | Lunardrive | https://freesound.org/s/48980/ | CC0 |
+| `heavy_door_open.mp3` | Heavy Mechancial Door Open | lowpolygon | https://freesound.org/s/421722/ | CC0 |
+| `grate.mp3` | Rattle1.wav | BMacZero | https://freesound.org/s/94131/ | CC0 |
+| `lever.mp3` | Metal Lever 1.aif | timgormly | https://freesound.org/s/151271/ | CC0 |
+| `landing.mp3` | Human Impact on Ground | alegemaate | https://freesound.org/s/364690/ | CC0 |
 | `alarm.wav`, `keypad_error.mp3`, `elevator_ding.wav`, `elevator_doors.wav`, `elevator_ride.wav` | — | — | (source non notée) | CC0 |
 
 ## Modèles 3D (`public/models/`)
@@ -31,6 +37,13 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/industrial_button.glb` | Industrial Button | Mark | https://skfb.ly/oBOBF | CC BY 4.0 |
 | `props/alarm_light.glb` | Alarm Light | 5CNG5 | https://skfb.ly/oE9CF | CC BY 4.0 |
 | `props/elevator_keypad.glb` | Access control panel Signaling | tasha.kosaykina | https://skfb.ly/6TZyV | CC BY 4.0 |
+| `props/sliding_door.glb` | Rollershutter Door | MP (Poly Haven) | https://polyhaven.com/a/rollershutter_door | CC0 |
+| `props/pedestal.glb` | Utility Box 01 | James Ray Cock (Poly Haven) | https://polyhaven.com/a/utility_box_01 | CC0 |
+| `props/power_box.glb` | Power Box 01 | Rico Cilliers, Yann Kervran (Poly Haven) | https://polyhaven.com/a/power_box_01 | CC0 |
+| `props/valve.glb` (volant détaché du pied dans Blender) | Valve Wheel 3D scan | grafi | https://skfb.ly/6RAvq | CC BY 4.0 |
+| `props/pressure_plate.glb` | pressure plate | Blocky_productions | https://skfb.ly/ptGCv | CC BY 4.0 |
+| `props/nightstand.glb` | Painted Wooden Nightstand | Kirill Sannikov (Poly Haven) | https://polyhaven.com/a/painted_wooden_nightstand | CC0 |
+| `props/wall_lamp.glb` | Industrial Wall Lamp | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/industrial_wall_lamp | CC0 |
 | `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
 
 ## Textures (`public/textures/`)
@@ -41,6 +54,8 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `elevator/brushed_metal_color2.jpg`, `elevator/brushed_metal2_*` | Leaking012A | ambientCG | https://ambientcg.com/a/Leaking012A | CC0 |
 | `elevator/floor_plate_*` | DiamondPlate002 | ambientCG | https://ambientcg.com/a/DiamondPlate002 | CC0 |
 | `elevator/ceiling_*` | MetalPlates004 | ambientCG | https://ambientcg.com/a/MetalPlates004 | CC0 |
+| `duct/metal_color.jpg` | MetalPlates001 | ambientCG | https://ambientcg.com/a/MetalPlates001 | CC0 |
+| `grate/rusty_metal_*` | Metal041B | ambientCG | https://ambientcg.com/a/Metal041B | CC0 |
 | `pool/pool_tiles_*` | pool_tiles (pack « backrooms » : textures backrooms et poolrooms) | — | (source non notée) | CC0 |
 
 ## À compléter

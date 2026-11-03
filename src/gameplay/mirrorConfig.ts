@@ -36,8 +36,11 @@ if (MIRROR_OBJECT_KINDS.length !== OBJECT_KIND_COUNT) {
 // ouest, une côté est) : les deux joueurs désignent un objet en se plaçant
 // chacun sur une des plaques de son socle.
 
+// Table de chevet ("Painted Wooden Nightstand", Poly Haven, voir
+// CREDITS.md) : 0,5 m de côté, à peine plus haute que l'originale (0,62 m)
 export const PEDESTAL_SIZE = 0.5
-export const PEDESTAL_HEIGHT = 0.9
+export const PEDESTAL_HEIGHT = 0.7
+export const PEDESTAL_MODEL_PATH = '/models/props/nightstand.glb'
 const PEDESTAL_X = MIRROR_CENTER_X + 1.5
 const PEDESTAL_SPACING = 2.5
 const ANSWER_PLATE_OFFSET = 1
@@ -113,10 +116,8 @@ export const MEMORY_LAYOUTS = {
   b: A_LAYOUTS.map((layout) => layout.map((spot) => ({ x: spot.x, z: mirrorZ(spot.z), yaw: Math.PI - spot.yaw }))),
 }
 
-// Plaques (mémoire et réponse) : mêmes dimensions que celles du sas
-export const MIRROR_PLATE_SIZE = 0.8
-export const MIRROR_PLATE_HEIGHT = 0.06
-export const MIRROR_PLATE_PRESSED_HEIGHT = 0.015
+// Plaques (mémoire et réponse) : même modèle que celles du sas (voir
+// PressurePlateModel), rayon de détection
 export const MIRROR_PLATE_RADIUS = 0.6
 
 // Panneau "plaque de pression" flottant au-dessus des plaques de mémoire
