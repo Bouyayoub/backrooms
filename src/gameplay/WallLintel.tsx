@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { ROOM_HEIGHT, WALL_THICKNESS } from '../scene/dimensions'
+import { FLOOR_Y, ROOM_HEIGHT, WALL_THICKNESS } from '../scene/dimensions'
 import { setOverheadCollider, removeOverheadCollider } from '../scene/colliders'
 import { BACKROOMS_THEME, type SurfaceSkin } from '../scene/roomThemes'
 import { useSkinMaterial } from '../scene/skinMaterial'
@@ -31,6 +31,9 @@ type WallLintelProps = {
   // Par défaut, le linteau lui-même.
   positiveLightAt?: { x: number; z: number }
   negativeLightAt?: { x: number; z: number }
+  // Hauteur sous plafond de la plus haute des deux salles : le linteau monte
+  // jusqu'à son plafond (ROOM_HEIGHT par défaut).
+  roomHeight?: number
 }
 
 // Le morceau de mur épais au-dessus d'une ouverture (porte, conduit) qui
@@ -47,9 +50,10 @@ export function WallLintel({
   negativeSkin = BACKROOMS_THEME.wall,
   positiveLightAt,
   negativeLightAt,
+  roomHeight = ROOM_HEIGHT,
 }: WallLintelProps) {
   // Dépasse très légèrement du plafond pour ne pas lui être coplanaire.
-  const topY = ROOM_HEIGHT / 2 + 0.05
+  const topY = FLOOR_Y + roomHeight + 0.05
   const height = topY - bottomY
 
   // Ordre des faces de BoxGeometry : +x, -x, +y, -y, +z, -z. Les deux

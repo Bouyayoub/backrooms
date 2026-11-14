@@ -2,6 +2,12 @@
 // pour rester cohérentes entre elles.
 export const ROOM_WIDTH = 8
 export const ROOM_HEIGHT = 3
+// Le sol est à la même hauteur partout (tout le gameplay y est calé : joueur,
+// colliders, objets) ; une salle plus haute ne monte que son plafond.
+export const FLOOR_Y = -ROOM_HEIGHT / 2
+// Hauteur sous plafond des poolrooms (niveau -1), plus vastes que les
+// backrooms : plafond à FLOOR_Y + POOL_ROOM_HEIGHT.
+export const POOL_ROOM_HEIGHT = 5
 export const ROOM_DEPTH = 46
 
 // La salle de spawn et la salle 2 d'origine ont été conçues avec

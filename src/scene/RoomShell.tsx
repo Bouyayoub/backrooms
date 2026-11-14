@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { ROOM_HEIGHT, WALL_THICKNESS } from './dimensions'
+import { FLOOR_Y, ROOM_HEIGHT, WALL_THICKNESS } from './dimensions'
 import { setCollider, removeCollider } from './colliders'
 import type { ZoneBounds } from './zoneConfig'
 import { BACKROOMS_THEME, type RoomTheme, type SurfaceSkin } from './roomThemes'
@@ -74,34 +74,34 @@ function inset(segment: WallSegment) {
 // Position et orientation d'un morceau de mur. Un plan est visible du côté
 // de sa normale (+Z par défaut) : on le tourne pour qu'il regarde
 // l'intérieur de la salle.
-function segmentTransform(segment: WallSegment, bounds: ZoneBounds) {
+function segmentTransform(segment: WallSegment, bounds: ZoneBounds, y: number) {
   const middle = (segment.from + segment.to) / 2
   const d = inset(segment)
   switch (segment.side) {
     case 'minZ':
-      return { position: [middle, 0, bounds.minZ + d] as const, rotationY: 0 }
+      return { position: [middle, y, bounds.minZ + d] as const, rotationY: 0 }
     case 'maxZ':
-      return { position: [middle, 0, bounds.maxZ - d] as const, rotationY: Math.PI }
+      return { position: [middle, y, bounds.maxZ - d] as const, rotationY: Math.PI }
     case 'minX':
-      return { position: [bounds.minX + d, 0, middle] as const, rotationY: Math.PI / 2 }
+      return { position: [bounds.minX + d, y, middle] as const, rotationY: Math.PI / 2 }
     case 'maxX':
-      return { position: [bounds.maxX - d, 0, middle] as const, rotationY: -Math.PI / 2 }
+      return { position: [bounds.maxX - d, y, middle] as const, rotationY: -Math.PI / 2 }
   }
 }
 
 // Le tableau couvre la demi-épaisseur entre la face du mur et la frontière.
 // Rotations : un plan regarde +Z par défaut ; π/2 → +X, -π/2 → -X, π → -Z.
-function jambTransform(jamb: Jamb, bounds: ZoneBounds) {
+function jambTransform(jamb: Jamb, bounds: ZoneBounds, y: number) {
   const q = HALF_THICKNESS / 2
   switch (jamb.side) {
     case 'minZ':
-      return { position: [jamb.at, 0, bounds.minZ + q] as const, rotationY: jamb.towardPositive ? Math.PI / 2 : -Math.PI / 2 }
+      return { position: [jamb.at, y, bounds.minZ + q] as const, rotationY: jamb.towardPositive ? Math.PI / 2 : -Math.PI / 2 }
     case 'maxZ':
-      return { position: [jamb.at, 0, bounds.maxZ - q] as const, rotationY: jamb.towardPositive ? Math.PI / 2 : -Math.PI / 2 }
+      return { position: [jamb.at, y, bounds.maxZ - q] as const, rotationY: jamb.towardPositive ? Math.PI / 2 : -Math.PI / 2 }
     case 'minX':
-      return { position: [bounds.minX + q, 0, jamb.at] as const, rotationY: jamb.towardPositive ? 0 : Math.PI }
+      return { position: [bounds.minX + q, y, jamb.at] as const, rotationY: jamb.towardPositive ? 0 : Math.PI }
     case 'maxX':
-      return { position: [bounds.maxX - q, 0, jamb.at] as const, rotationY: jamb.towardPositive ? 0 : Math.PI }
+      return { position: [bounds.maxX - q, y, jamb.at] as const, rotationY: jamb.towardPositive ? 0 : Math.PI }
   }
 }
 
@@ -127,21 +127,23 @@ function WallSegmentMesh({
   bounds,
   skin,
   roomCenter,
+  height,
 }: {
   segment: WallSegment
   bounds: ZoneBounds
   skin: SurfaceSkin
   roomCenter: Spot
+  height: number
 }) {
   const length = segment.to - segment.from
   // Chaque morceau a sa propre répétition de texture, calée sur sa longueur,
   // pour que le papier peint garde la même échelle partout.
-  const material = useSkinMaterial(skin, length, ROOM_HEIGHT, roomCenter)
-  const { position, rotationY } = segmentTransform(segment, bounds)
+  const material = useSkinMaterial(skin, length, height, roomCenter)
+  const { position, rotationY } = segmentTransform(segment, bounds, FLOOR_Y + height / 2)
 
   return (
     <mesh position={position} rotation={[0, rotationY, 0]} material={material} receiveShadow>
-      <planeGeometry args={[length, ROOM_HEIGHT]} />
+      <planeGeometry args={[length, height]} />
     </mesh>
   )
 }
@@ -153,13 +155,17 @@ type RoomShellProps = {
   openings?: WallOpenings
   // Habillage (textures des murs et du sol) ; les backrooms par défaut
   theme?: RoomTheme
+  // Hauteur sous plafond : le sol reste à FLOOR_Y, seul le plafond monte.
+  // ROOM_HEIGHT par défaut (backrooms).
+  height?: number
 }
 
 // Une zone = sol + plafond + murs, de n'importe quelle taille rectangulaire.
 // Les murs sont découpés autour de leurs ouvertures et sont de vrais
 // obstacles (colliders), ce qui permet des salles de largeurs différentes
 // reliées par des passages.
-export function RoomShell({ id, bounds, openings = {}, theme = BACKROOMS_THEME }: RoomShellProps) {
+export function RoomShell({ id, bounds, openings = {}, theme = BACKROOMS_THEME, height = ROOM_HEIGHT }: RoomShellProps) {
+  const wallCenterY = FLOOR_Y + height / 2
   const wallSkinFor = (side: WallSide) => theme.wallBySide?.[side] ?? theme.wall
 
   const width = bounds.maxX - bounds.minX
@@ -185,7 +191,7 @@ export function RoomShell({ id, bounds, openings = {}, theme = BACKROOMS_THEME }
     }
   }, [bounds, openings])
 
-  const jambMaterial = useSkinMaterial(theme.wall, HALF_THICKNESS, ROOM_HEIGHT, roomCenter)
+  const jambMaterial = useSkinMaterial(theme.wall, HALF_THICKNESS, height, roomCenter)
 
   useEffect(() => {
     const ids = segments.map((segment, i) => {
@@ -198,10 +204,10 @@ export function RoomShell({ id, bounds, openings = {}, theme = BACKROOMS_THEME }
 
   return (
     <>
-      <mesh position={[centerX, -ROOM_HEIGHT / 2, centerZ]} rotation={[-Math.PI / 2, 0, 0]} material={floorMaterial} receiveShadow>
+      <mesh position={[centerX, FLOOR_Y, centerZ]} rotation={[-Math.PI / 2, 0, 0]} material={floorMaterial} receiveShadow>
         <planeGeometry args={[width, depth]} />
       </mesh>
-      <mesh position={[centerX, ROOM_HEIGHT / 2, centerZ]} rotation={[Math.PI / 2, 0, 0]} material={ceilingGroutMaterial}>
+      <mesh position={[centerX, FLOOR_Y + height, centerZ]} rotation={[Math.PI / 2, 0, 0]} material={ceilingGroutMaterial}>
         <planeGeometry args={[width, depth]} />
       </mesh>
       {segments.map((segment, i) => (
@@ -211,13 +217,14 @@ export function RoomShell({ id, bounds, openings = {}, theme = BACKROOMS_THEME }
           bounds={bounds}
           skin={wallSkinFor(segment.side)}
           roomCenter={roomCenter}
+          height={height}
         />
       ))}
       {jambs.map((jamb, i) => {
-        const { position, rotationY } = jambTransform(jamb, bounds)
+        const { position, rotationY } = jambTransform(jamb, bounds, wallCenterY)
         return (
           <mesh key={`jamb-${i}`} position={position} rotation={[0, rotationY, 0]} material={jambMaterial} receiveShadow>
-            <planeGeometry args={[HALF_THICKNESS, ROOM_HEIGHT]} />
+            <planeGeometry args={[HALF_THICKNESS, height]} />
           </mesh>
         )
       })}

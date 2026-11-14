@@ -18,6 +18,12 @@ export type LightSource = {
   // lumière part éclairer une autre dalle, et la dalle reste éteinte. Rien
   // n'est ajouté ni retiré de la scène : pas de recompilation de shader.
   power: number
+  // Portée relative de la lumière (1 = plafond des backrooms, à ROOM_HEIGHT
+  // du sol). Sous un plafond plus haut, la lumière doit porter plus loin
+  // pour atteindre le sol : sa portée est multipliée par `reach` et son
+  // intensité par reach² (atténuation en 1/d²), ce qui donne au sol le même
+  // éclairement que dans une salle normale. Absent = 1.
+  reach?: number
 }
 
 // Toutes les sources de lumière de la carte, toutes salles confondues.

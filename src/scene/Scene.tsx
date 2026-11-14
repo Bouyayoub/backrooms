@@ -45,7 +45,7 @@ import {
   MINUS1_OFFSET,
 } from './zoneConfig'
 import type { WallOpenings } from './RoomShell'
-import { FOG_NEAR, FOG_FAR } from './dimensions'
+import { FOG_NEAR, FOG_FAR, POOL_ROOM_HEIGHT } from './dimensions'
 import { useDebugFlag } from '../debug/debugFlags'
 
 const SPAWN_BOUNDS = getZoneBounds('spawn')
@@ -238,8 +238,8 @@ export function Scene() {
       <ElevatorDoor floor={-1} />
       <RoomShell id="minus1-cabin" bounds={MINUS1_CABIN_BOUNDS} openings={MINUS1_CABIN_OPENINGS} theme={ELEVATOR_THEME} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_CABIN_BOUNDS} skin={ELEVATOR_THEME.ceiling} />
-      <RoomShell id="minus1-hub" bounds={MINUS1_HUB_BOUNDS} openings={MINUS1_HUB_OPENINGS} theme={POOL_THEME} />
-      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_HUB_BOUNDS} skin={POOL_THEME.ceiling} />
+      <RoomShell id="minus1-hub" bounds={MINUS1_HUB_BOUNDS} openings={MINUS1_HUB_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_HUB_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
 
       <JumpscareMonster />
       <DeathDirector />

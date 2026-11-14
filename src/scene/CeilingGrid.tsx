@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { ROOM_HEIGHT, CEILING_TILE_SIZE } from './dimensions'
+import { FLOOR_Y, ROOM_HEIGHT, CEILING_TILE_SIZE } from './dimensions'
 import type { ZoneBounds } from './zoneConfig'
 import type { BoxCollider } from './colliders'
 import { FULLY_LIT_SINGLE_FLICKER, type CeilingLightingPreset, type LightPanelState } from './ceilingPresets'
@@ -113,11 +113,14 @@ function isUnderBlocker(x: number, z: number, blockers: BoxCollider[]) {
   )
 }
 
-function buildLayout(preset: CeilingLightingPreset, bounds: ZoneBounds, blockers: BoxCollider[]) {
+function buildLayout(preset: CeilingLightingPreset, bounds: ZoneBounds, blockers: BoxCollider[], height: number) {
   const xs = buildAxisPositions(bounds.maxX - bounds.minX, bounds.minX)
   const zs = buildAxisPositions(bounds.maxZ - bounds.minZ, bounds.minZ)
   const totalLights = xs.length * zs.length
-  const ceilingY = ROOM_HEIGHT / 2
+  const ceilingY = FLOOR_Y + height
+  // Plafond plus haut que celui des backrooms : lumières qui portent plus
+  // loin (voir LightSource.reach), abaissées d'autant sous la dalle.
+  const reach = height / ROOM_HEIGHT
 
   const panels: LightPanel[] = []
   const lightSources: LightSource[] = []
@@ -137,12 +140,13 @@ function buildLayout(preset: CeilingLightingPreset, bounds: ZoneBounds, blockers
       const source: LightSource = {
         position: new THREE.Vector3(
           x + offsetFromEdges(x, bounds.minX, bounds.maxX),
-          ceilingY - LIGHT_SOURCE_DROP,
+          ceilingY - LIGHT_SOURCE_DROP * reach,
           z + offsetFromEdges(z, bounds.minZ, bounds.maxZ),
         ),
         flicker: state === 'on-flicker',
         glow: 0,
         power: 1,
+        reach,
       }
       lightSources.push(source)
       panels.push({ position, state, source })
@@ -241,6 +245,8 @@ type CeilingGridProps = {
   // Texture du plafond si ce n'est pas celui des backrooms (voir
   // RoomTheme.ceiling). Les cadres lumineux restent les mêmes.
   skin?: SurfaceSkin
+  // Hauteur sous plafond de la salle (même valeur que son RoomShell).
+  height?: number
 }
 
 // Évite le scintillement (z-fighting) avec la face plafond de RoomShell,
@@ -259,10 +265,11 @@ export function CeilingGrid({
   withLights = true,
   getPower,
   skin = BACKROOMS_CEILING,
+  height = ROOM_HEIGHT,
 }: CeilingGridProps) {
   const showPlane = useDebugFlag('ceilingPlane')
   const showLights = useDebugFlag('ceilingLights') && withLights
-  const layout = useMemo(() => buildLayout(preset, bounds, blockers), [preset, bounds, blockers])
+  const layout = useMemo(() => buildLayout(preset, bounds, blockers, height), [preset, bounds, blockers, height])
   const width = bounds.maxX - bounds.minX
   const depth = bounds.maxZ - bounds.minZ
 

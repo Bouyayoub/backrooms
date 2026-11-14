@@ -19,7 +19,7 @@ import {
   type SurfaceSkin,
 } from '../scene/roomThemes'
 import { useSkinMaterial } from '../scene/skinMaterial'
-import { WALL_THICKNESS } from '../scene/dimensions'
+import { POOL_ROOM_HEIGHT, WALL_THICKNESS } from '../scene/dimensions'
 import {
   debugUnlockElevator,
   getCabinFloor,
@@ -362,6 +362,8 @@ export function ElevatorDoor({ floor }: FloorProps) {
         negativeSkin={ELEVATOR_THEME.wall}
         positiveLightAt={HUB_CENTERS[floor]}
         negativeLightAt={CABIN_CENTERS[floor]}
+        // Au niveau -1, le linteau monte jusqu'au haut plafond des poolrooms
+        roomHeight={floor === -1 ? POOL_ROOM_HEIGHT : undefined}
       />
       <group position={[ox, 0, oz]}>
         <DoorPanels floor={floor} />

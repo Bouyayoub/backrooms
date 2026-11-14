@@ -134,8 +134,13 @@ export function CeilingLightPool() {
 
       const fade = Math.min(1, (excludedDistance - candidateDistances[i]) / FADE_DISTANCE)
       const flicker = source.flicker ? flickerFactor(clock.elapsedTime) : 1
+      // Portée et intensité suivent la hauteur du plafond de la source (voir
+      // LightSource.reach) : simples valeurs envoyées au shader, changer
+      // `distance` ne provoque aucune recompilation.
+      const reach = source.reach ?? 1
       light.position.copy(source.position)
-      light.intensity = BASE_INTENSITY * fade * flicker * source.power
+      light.distance = LIGHT_DISTANCE * reach
+      light.intensity = BASE_INTENSITY * reach * reach * fade * flicker * source.power
       source.glow = fade * flicker * source.power
       glowingSources.push(source)
     }
