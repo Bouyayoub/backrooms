@@ -32,7 +32,7 @@ const ENV_INTENSITY = 0.1
 // pool à moins de REFLECTION_LIGHT_RANGE mètres, atténué avec la distance.
 const REFLECTION_LIGHT_RANGE = 5
 
-function nearbyLightLevel(x: number, z: number) {
+export function nearbyLightLevel(x: number, z: number) {
   let level = 0
   getLightSources().forEach((source) => {
     if (source.glow <= 0) return
@@ -46,7 +46,7 @@ function nearbyLightLevel(x: number, z: number) {
 let environmentMap: THREE.Texture | null = null
 
 // Préfiltrée (PMREM) pour des reflets plus ou moins flous selon la rugosité
-function getEnvironmentMap(gl: THREE.WebGLRenderer) {
+export function getEnvironmentMap(gl: THREE.WebGLRenderer) {
   if (!environmentMap) {
     const generator = new THREE.PMREMGenerator(gl)
     environmentMap = generator.fromScene(new RoomEnvironment(), 0.04).texture

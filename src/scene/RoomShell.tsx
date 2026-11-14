@@ -122,6 +122,46 @@ function segmentCollider(segment: WallSegment, bounds: ZoneBounds) {
 
 type Spot = { x: number; z: number }
 
+const NO_HOLES: ZoneBounds[] = []
+
+// Sol de la salle, percé des trous demandés (bassins). Sans trou : un simple
+// plan. Avec : une forme (Shape) à trous, dans le repère du plan avant sa
+// rotation (x local = x monde, y local = -z monde, origine au centre). Ses
+// coordonnées de texture sont recalculées comme celles d'un plan (0 à 1 sur
+// toute la salle), pour que le carrelage garde la même échelle et le même
+// calage qu'un sol sans trou.
+function buildFloorGeometry(bounds: ZoneBounds, holes: ZoneBounds[]) {
+  const width = bounds.maxX - bounds.minX
+  const depth = bounds.maxZ - bounds.minZ
+  if (holes.length === 0) return new THREE.PlaneGeometry(width, depth)
+
+  const centerX = (bounds.minX + bounds.maxX) / 2
+  const centerZ = (bounds.minZ + bounds.maxZ) / 2
+  const rectangle = (path: THREE.Path, minX: number, maxX: number, minY: number, maxY: number) => {
+    path.moveTo(minX, minY)
+    path.lineTo(maxX, minY)
+    path.lineTo(maxX, maxY)
+    path.lineTo(minX, maxY)
+    path.closePath()
+  }
+  const shape = new THREE.Shape()
+  rectangle(shape, -width / 2, width / 2, -depth / 2, depth / 2)
+  holes.forEach((hole) => {
+    const path = new THREE.Path()
+    rectangle(path, hole.minX - centerX, hole.maxX - centerX, centerZ - hole.maxZ, centerZ - hole.minZ)
+    shape.holes.push(path)
+  })
+
+  const geometry = new THREE.ShapeGeometry(shape)
+  const positions = geometry.attributes.position
+  const uvs = geometry.attributes.uv
+  for (let i = 0; i < positions.count; i++) {
+    uvs.setXY(i, positions.getX(i) / width + 0.5, positions.getY(i) / depth + 0.5)
+  }
+  uvs.needsUpdate = true
+  return geometry
+}
+
 function WallSegmentMesh({
   segment,
   bounds,
@@ -158,13 +198,24 @@ type RoomShellProps = {
   // Hauteur sous plafond : le sol reste à FLOOR_Y, seul le plafond monte.
   // ROOM_HEIGHT par défaut (backrooms).
   height?: number
+  // Trous dans le sol (bassins des poolrooms, voir PoolBasin), en
+  // coordonnées monde. Constante de module : le sol est reconstruit si la
+  // référence change.
+  floorHoles?: ZoneBounds[]
 }
 
 // Une zone = sol + plafond + murs, de n'importe quelle taille rectangulaire.
 // Les murs sont découpés autour de leurs ouvertures et sont de vrais
 // obstacles (colliders), ce qui permet des salles de largeurs différentes
 // reliées par des passages.
-export function RoomShell({ id, bounds, openings = {}, theme = BACKROOMS_THEME, height = ROOM_HEIGHT }: RoomShellProps) {
+export function RoomShell({
+  id,
+  bounds,
+  openings = {},
+  theme = BACKROOMS_THEME,
+  height = ROOM_HEIGHT,
+  floorHoles = NO_HOLES,
+}: RoomShellProps) {
   const wallCenterY = FLOOR_Y + height / 2
   const wallSkinFor = (side: WallSide) => theme.wallBySide?.[side] ?? theme.wall
 
@@ -177,6 +228,8 @@ export function RoomShell({ id, bounds, openings = {}, theme = BACKROOMS_THEME, 
   // la salle (voir skinMaterial)
   const roomCenter = { x: centerX, z: centerZ }
   const floorMaterial = useSkinMaterial(theme.floor, width, depth, roomCenter)
+  const floorGeometry = useMemo(() => buildFloorGeometry(bounds, floorHoles), [bounds, floorHoles])
+  useEffect(() => () => floorGeometry.dispose(), [floorGeometry])
 
   const { segments, jambs } = useMemo(() => {
     const sides = [
@@ -204,9 +257,7 @@ export function RoomShell({ id, bounds, openings = {}, theme = BACKROOMS_THEME, 
 
   return (
     <>
-      <mesh position={[centerX, FLOOR_Y, centerZ]} rotation={[-Math.PI / 2, 0, 0]} material={floorMaterial} receiveShadow>
-        <planeGeometry args={[width, depth]} />
-      </mesh>
+      <mesh position={[centerX, FLOOR_Y, centerZ]} rotation={[-Math.PI / 2, 0, 0]} material={floorMaterial} geometry={floorGeometry} receiveShadow />
       <mesh position={[centerX, FLOOR_Y + height, centerZ]} rotation={[Math.PI / 2, 0, 0]} material={ceilingGroutMaterial}>
         <planeGeometry args={[width, depth]} />
       </mesh>

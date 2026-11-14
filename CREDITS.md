@@ -57,6 +57,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `duct/metal_color.jpg` | MetalPlates001 | ambientCG | https://ambientcg.com/a/MetalPlates001 | CC0 |
 | `grate/rusty_metal_*` | Metal041B | ambientCG | https://ambientcg.com/a/Metal041B | CC0 |
 | `pool/pool_tiles_*` | pool_tiles (pack « backrooms » : textures backrooms et poolrooms) | — | (source non notée) | CC0 |
+| `pool/water_normal.jpg` | Water_1_M_Normal (exemples three.js) | three.js authors | https://github.com/mrdoob/three.js/blob/r170/examples/textures/water/Water_1_M_Normal.jpg | MIT |
 
 ## À compléter
 

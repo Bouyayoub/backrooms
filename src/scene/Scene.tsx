@@ -25,6 +25,8 @@ import { DeathDirector } from '../death/DeathDirector'
 import { RemotePlayer } from '../network/RemotePlayer'
 import { HubPillars } from './HubPillars'
 import { DUCT_THEME, ELEVATOR_THEME, POOL_THEME } from './roomThemes'
+import { PoolBasin } from './PoolBasin'
+import { MINUS1_HUB_BASINS, MINUS1_HUB_FLOOR_HOLES } from './poolConfig'
 import { HUB_PILLARS } from './hubConfig'
 import {
   getZoneBounds,
@@ -238,8 +240,12 @@ export function Scene() {
       <ElevatorDoor floor={-1} />
       <RoomShell id="minus1-cabin" bounds={MINUS1_CABIN_BOUNDS} openings={MINUS1_CABIN_OPENINGS} theme={ELEVATOR_THEME} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_CABIN_BOUNDS} skin={ELEVATOR_THEME.ceiling} />
-      <RoomShell id="minus1-hub" bounds={MINUS1_HUB_BOUNDS} openings={MINUS1_HUB_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
+      <RoomShell id="minus1-hub" bounds={MINUS1_HUB_BOUNDS} openings={MINUS1_HUB_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} floorHoles={MINUS1_HUB_FLOOR_HOLES} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_HUB_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
+      {/* Deux bassins de part et d'autre de l'allée, face à l'ascenseur */}
+      {MINUS1_HUB_BASINS.map((basin) => (
+        <PoolBasin key={basin.id} {...basin} />
+      ))}
 
       <JumpscareMonster />
       <DeathDirector />

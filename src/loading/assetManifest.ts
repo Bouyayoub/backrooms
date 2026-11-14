@@ -56,6 +56,7 @@ export const ASSET_PATHS = [
   '/textures/pool/pool_tiles_color.jpg',
   '/textures/pool/pool_tiles_normal.jpg',
   '/textures/pool/pool_tiles_roughness.jpg',
+  '/textures/pool/water_normal.jpg',
   '/textures/duct/metal_color.jpg',
   '/textures/grate/rusty_metal_color.jpg',
   '/textures/grate/rusty_metal_normal.jpg',
