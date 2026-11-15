@@ -33,6 +33,88 @@ export function consumeTeleport() {
   return teleport
 }
 
+// DÉPLACEMENT SCRIPTÉ (monter ou descendre une échelle, se hisser sur un
+// rebord) : le joueur suit une suite de points (position au sol et hauteur
+// des pieds) pendant `duration` secondes, sans pouvoir bouger ;
+// PlayerController l'applique. `t` (secondes) : moment du passage à ce
+// point ; sans `t`, chaque tronçon dure la même part du temps total.
+// `segment` : réglages du tronçon qui PART de ce point (animation, direction
+// du corps...), prioritaires sur ceux du déplacement entier. Ex. pour une
+// échelle : marcher jusqu'au pied, grimper le long des barreaux, puis
+// enjamber le bord en marchant.
+export type ScriptedMoveOptions = {
+  animation?: AnimationName
+  // Direction du corps (yaw, même convention que le regard)
+  facingYaw?: number
+  // Vitesse de lecture de l'animation (négative = à l'envers)
+  animationTimeScale?: number
+}
+export type ScriptedPoint = { x: number; z: number; feetY: number; t?: number; segment?: ScriptedMoveOptions }
+let scriptedMove: {
+  points: ScriptedPoint[]
+  duration: number
+  elapsed: number
+  options: ScriptedMoveOptions
+  segment: number
+} | null = null
+
+export function requestScriptedMove(points: ScriptedPoint[], duration: number, options: ScriptedMoveOptions = {}) {
+  if (points.length < 2) return
+  scriptedMove = { points, duration, elapsed: 0, options, segment: 0 }
+}
+
+// Réglages en cours : ceux du déplacement, complétés par ceux du tronçon
+export function getScriptedMoveOptions(): ScriptedMoveOptions | null {
+  if (!scriptedMove) return null
+  return { ...scriptedMove.options, ...scriptedMove.points[scriptedMove.segment].segment }
+}
+
+export function isScriptedMoveActive() {
+  return scriptedMove !== null
+}
+
+// Avance le déplacement de `delta` secondes et donne la position à
+// appliquer (le dernier point à la fin, puis null)
+const scriptedPosition: ScriptedPoint = { x: 0, z: 0, feetY: 0 }
+export function stepScriptedMove(delta: number): ScriptedPoint | null {
+  if (!scriptedMove) return null
+  const { points, duration } = scriptedMove
+  scriptedMove.elapsed += delta
+  const progress = Math.min(1, scriptedMove.elapsed / duration)
+  scriptedMove.segment = sampleScriptedPath(points, duration, progress * duration, scriptedPosition)
+  if (progress >= 1) scriptedMove = null
+  return scriptedPosition
+}
+
+// Position sur un trajet scripté au temps `time` (s), écrite dans `out` ;
+// renvoie le numéro du tronçon en cours. Fonction pure : sert aussi à
+// l'aperçu des animations (debug)
+export function sampleScriptedPath(points: ScriptedPoint[], duration: number, time: number, out: ScriptedPoint) {
+  const progress = duration > 0 ? Math.min(1, Math.max(0, time / duration)) : 1
+  let index: number
+  let t: number
+  if (points[0].t !== undefined) {
+    // Temps donnés : le tronçon en cours
+    const now = progress * duration
+    index = 0
+    while (index < points.length - 2 && (points[index + 1].t ?? 0) < now) index++
+    const t0 = points[index].t ?? 0
+    const t1 = points[index + 1].t ?? duration
+    t = t1 > t0 ? Math.min(1, Math.max(0, (now - t0) / (t1 - t0))) : 1
+  } else {
+    // Chaque tronçon dure la même part du temps total
+    const scaled = progress * (points.length - 1)
+    index = Math.min(points.length - 2, Math.floor(scaled))
+    t = scaled - index
+  }
+  const a = points[index]
+  const b = points[index + 1]
+  out.x = a.x + (b.x - a.x) * t
+  out.z = a.z + (b.z - a.z) * t
+  out.feetY = a.feetY + (b.feetY - a.feetY) * t
+  return index
+}
+
 // Accroupi forcé : le joueur est sous un plafond bas (conduit) et ne peut
 // pas se relever, même touche relâchée. Sert à l'animation (CharacterModel).
 let forcedCrouch = false

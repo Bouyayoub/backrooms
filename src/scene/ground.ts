@@ -29,6 +29,10 @@ export type GroundSurface = {
   ramp?: { axis: 'x' | 'z'; toY: number }
   // Épaisseur sous le dessus ; absente = pleine jusqu'en bas
   thickness?: number
+  // Chemin courbe (passerelle) : la surface n'est que la bande de demi-
+  // largeur halfWidth autour de cette ligne brisée ; `bounds` doit alors
+  // l'englober (test rapide)
+  path?: { points: { x: number; z: number }[]; halfWidth: number }
 }
 
 const surfaces = new Map<string, GroundSurface>()
@@ -59,6 +63,30 @@ function contains(b: ZoneBounds, x: number, z: number) {
   return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ
 }
 
+// Distance (au carré) du point à la ligne brisée
+function distanceToPathSq(points: { x: number; z: number }[], x: number, z: number) {
+  let best = Infinity
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]
+    const b = points[i + 1]
+    const abx = b.x - a.x
+    const abz = b.z - a.z
+    const lengthSq = abx * abx + abz * abz
+    const t = lengthSq === 0 ? 0 : Math.min(1, Math.max(0, ((x - a.x) * abx + (z - a.z) * abz) / lengthSq))
+    const dx = x - (a.x + abx * t)
+    const dz = z - (a.z + abz * t)
+    best = Math.min(best, dx * dx + dz * dz)
+  }
+  return best
+}
+
+function surfaceContains(surface: GroundSurface, x: number, z: number) {
+  if (!contains(surface.bounds, x, z)) return false
+  if (!surface.path) return true
+  const { points, halfWidth } = surface.path
+  return distanceToPathSq(points, x, z) <= halfWidth * halfWidth
+}
+
 // Hauteur du dessus d'une surface au point (x, z) (supposé dedans)
 export function surfaceTopAt(surface: GroundSurface, x: number, z: number) {
   if (!surface.ramp) return surface.y
@@ -80,7 +108,7 @@ export function groundHeightAt(x: number, z: number, maxY = Infinity) {
   let ground = isInHole(x, z) ? -Infinity : FLOOR_Y
   if (ground > maxY) ground = -Infinity
   for (const surface of surfaces.values()) {
-    if (!contains(surface.bounds, x, z)) continue
+    if (!surfaceContains(surface, x, z)) continue
     const top = surfaceTopAt(surface, x, z)
     if (top <= maxY && top > ground) ground = top
   }
@@ -94,7 +122,7 @@ export function isGroundBlocking(x: number, z: number, fromY: number, toY: numbe
   // trou (bassin), son bord est une paroi
   if (FLOOR_Y > fromY && !isInHole(x, z)) return true
   for (const surface of surfaces.values()) {
-    if (!contains(surface.bounds, x, z)) continue
+    if (!surfaceContains(surface, x, z)) continue
     const top = surfaceTopAt(surface, x, z)
     const bottom = surface.thickness === undefined ? -Infinity : top - surface.thickness
     if (top > fromY && bottom < toY) return true

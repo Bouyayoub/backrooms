@@ -1,8 +1,18 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 
 export const MODEL_PATH = '/models/character/character.glb'
 
-export type AnimationName = 'idle' | 'walk' | 'run' | 'jump' | 'crouch' | 'crouchwalk'
+export type AnimationName =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'jump'
+  | 'crouch'
+  | 'crouchwalk'
+  // Mixamo, reciblées et ajoutées à character.glb : monter / descendre une
+  // échelle (boucle sur place), se hisser sur un rebord (une seule fois)
+  | 'climbladder'
+  | 'climbledge'
 
 const CROSSFADE_DURATION = 0.25
 // Le clip d'origine dure plus longtemps que le saut réel dans le jeu.
@@ -29,6 +39,13 @@ export function initAnimation(
 ) {
   actions[initial]?.reset().play()
   currentRef.current = initial
+  // Se hisser sur un rebord : jouée une fois, figée sur sa dernière image
+  // (accroupi) jusqu'au fondu vers l'animation suivante
+  const ledge = actions.climbledge
+  if (ledge) {
+    ledge.setLoop(THREE.LoopOnce, 1)
+    ledge.clampWhenFinished = true
+  }
 }
 
 // Bascule vers l'animation demandée avec un fondu enchaîné, seulement si

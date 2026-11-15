@@ -69,3 +69,13 @@ Assets dont la source n'a pas encore été notée :
   `props/telephone_booth.glb`
 - Textures : `wall/wall_color.jpg`, `floor/carpet_color.jpg`,
   `ceiling/ceiling_color.jpg`, `door/door_color.jpg`, `board/cork.jpg`
+
+## Animations du personnage
+
+Ajoutées à `character/character.glb` après reciblage sur son squelette (les
+FBX d'origine, renommés, sont dans `Desktop/Backrooms assets/animations/`) :
+
+| Clip | Animation Mixamo | Source | Licence |
+|---|---|---|---|
+| `climbladder` (`climb_ladder.fbx`) | Climbing Ladder | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `climbledge` (`climb_ledge.fbx`) | Braced Hang To Crouch | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |

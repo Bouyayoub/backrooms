@@ -15,7 +15,11 @@ import {
   setForcedCrouch,
   setCameraDistance,
   consumeTeleport,
+  isScriptedMoveActive,
+  stepScriptedMove,
+  requestScriptedMove,
 } from './playerState'
+import { buildLedgeClimb } from './climbLedgeMotion'
 import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
@@ -84,6 +88,48 @@ function supportHeight(x: number, z: number, maxY: number) {
   let support = -Infinity
   for (const [dx, dz] of FOOT_SAMPLES) support = Math.max(support, groundHeightAt(x + dx, z + dz, maxY))
   return support
+}
+
+// SE HISSER SUR UN REBORD : touche saut face à un bloc trop haut pour être
+// sauté (entre CLIMB_MIN et CLIMB_MAX au-dessus des pieds) mais dont le
+// dessus est libre. Le bord est cherché devant le joueur, jusqu'à
+// CLIMB_REACH ; la trajectoire est calée sur sa distance (climbLedgeMotion).
+const CLIMB_MIN = 1.0
+const CLIMB_MAX = 1.9
+const CLIMB_REACH = 0.75
+const EDGE_SEARCH_STEP = 0.05
+
+function tryStartLedgeClimb(x: number, z: number, yaw: number, feet: number) {
+  const fx = -Math.sin(yaw)
+  const fz = -Math.cos(yaw)
+  // Premier point devant le joueur où le sol dépasse une marche
+  let edge = -1
+  let top = feet
+  for (let d = PLAYER_RADIUS - 0.05; d <= CLIMB_REACH; d += EDGE_SEARCH_STEP) {
+    const ground = groundHeightAt(x + fx * d, z + fz * d)
+    if (ground - feet > STEP_UP) {
+      edge = d - EDGE_SEARCH_STEP / 2
+      top = ground
+      break
+    }
+  }
+  const height = top - feet
+  if (edge < 0 || !(height > CLIMB_MIN && height <= CLIMB_MAX)) return false
+
+  const climb = buildLedgeClimb(x, z, yaw, feet, edge, top)
+  // L'arrivée : un dessus plat à la même hauteur, sans obstacle ni plafond bas
+  const endX = x + fx * climb.standDistance
+  const endZ = z + fz * climb.standDistance
+  const headTop = top + STANDING_EYE_HEIGHT + HEAD_CLEARANCE
+  if (Math.abs(supportHeight(endX, endZ, top + 0.05) - top) > 0.05) return false
+  if (isBodyBlocked(endX, endZ, top + STEP_UP, headTop)) return false
+  if (ceilingHeightAt(endX, endZ) < top + CROUCH_EYE_HEIGHT + HEAD_CLEARANCE) return false
+  if (!isInsideUnlockedZones(endX, endZ)) return false
+  const free = resolveCollisions(endX, endZ, PLAYER_RADIUS, headTop)
+  if (Math.hypot(free.x - endX, free.z - endZ) > 0.01) return false
+
+  requestScriptedMove(climb.points, climb.duration, climb.options)
+  return true
 }
 
 // Une surface trop haute pour être enjambée occupe-t-elle le corps du joueur
@@ -155,7 +201,15 @@ export function PlayerController() {
 
     // La galerie, le tableau et le téléphone couvrent l'écran : le joueur
     // doit rester en place derrière
-    const immobile = viewfinder || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen() || isKeypadOpen() || isPlayerLocked()
+    // Pendant un déplacement scripté (échelle) aussi
+    const immobile =
+      viewfinder ||
+      isGalleryOpen() ||
+      isBoardOpen() ||
+      isPhoneMenuOpen() ||
+      isKeypadOpen() ||
+      isPlayerLocked() ||
+      isScriptedMoveActive()
     if (immobile) {
       movement.x = 0
       movement.z = 0
@@ -258,9 +312,19 @@ export function PlayerController() {
       delta,
     )
 
+    // Déplacement scripté (échelle) : position imposée, pas de gravité
+    const scripted = stepScriptedMove(delta)
+    if (scripted) {
+      group.position.x = scripted.x
+      group.position.z = scripted.z
+      feetY.current = scripted.feetY
+      grounded.current = true
+      verticalVelocity.current = 0
+    }
+
     // Au sol : on suit le sol (marche montée ou descendue), ou on tombe s'il
     // s'est dérobé de plus de STEP_DOWN (bord d'une plateforme, d'un bassin)
-    if (grounded.current) {
+    if (grounded.current && !scripted) {
       const support = supportHeight(group.position.x, group.position.z, feetY.current + STEP_UP)
       if (support >= feetY.current - STEP_DOWN) {
         feetY.current = support
@@ -272,9 +336,12 @@ export function PlayerController() {
 
     // Le saut n'est déclenché que si le joueur est au sol
     const jumpPressed = consumeJumpRequest()
-    if (jumpPressed && !immobile && grounded.current) {
-      verticalVelocity.current = JUMP_VELOCITY
-      grounded.current = false
+    if (jumpPressed && !immobile && grounded.current && !scripted) {
+      // Face à un rebord trop haut : on s'y hisse au lieu de sauter
+      if (!tryStartLedgeClimb(group.position.x, group.position.z, yaw, feetY.current)) {
+        verticalVelocity.current = JUMP_VELOCITY
+        grounded.current = false
+      }
     }
 
     // En l'air : gravité, puis atterrissage sur ce qui est sous les pieds

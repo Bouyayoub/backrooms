@@ -10,6 +10,7 @@ import { MINUS1_RESPAWN, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 //   http://localhost:5173/?start=circuit → code-b-room, circuit (énigme 5b)
 //   http://localhost:5173/?start=elevator → fond du hub, face à l'ascenseur
 //   http://localhost:5173/?start=minus1  → hub du niveau -1, face à l'ascenseur
+//   http://localhost:5173/?start=a1      → salle A1 du -1, palier d'entrée (passerelle, échelles)
 //   http://localhost:5173/?start=ground  → salle B1 du -1, parcours de test du sol variable
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
@@ -32,6 +33,7 @@ const neonEndRoom = getZoneBounds('neon-end-room')
 const codeBRoom = getZoneBounds('code-b-room')
 const hub = getZoneBounds('hub')
 const minus1B1 = getZoneBounds('minus1-b1')
+const minus1A1 = getZoneBounds('minus1-a1')
 
 const DEBUG_STARTS: Record<string, StartPoint> = {
   neons: {
@@ -71,6 +73,13 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     z: MINUS1_RESPAWN.z + 1,
     yaw: 0, // vers -Z, la porte de l'ascenseur
     zones: ['minus1-hub'],
+  },
+  // Salle A1 : sur le palier d'entrée, face à la passerelle
+  a1: {
+    x: minus1A1.minX + 1.2,
+    z: minus1A1.maxZ - 2.25,
+    yaw: -Math.PI / 2, // vers +X
+    zones: ['minus1-hub', 'minus1-a1'],
   },
   // Parcours de test du sol à hauteur variable (GroundTestCourse)
   ground: {

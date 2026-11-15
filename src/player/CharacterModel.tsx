@@ -11,7 +11,9 @@ import {
   getCameraBlend,
   getCameraDistance,
   setLocalAnimationName,
+  getScriptedMoveOptions,
 } from './playerState'
+import { getLookState } from '../input/lookInput'
 import {
   MODEL_PATH,
   MODEL_SCALE,
@@ -34,6 +36,9 @@ const WALK_ANIMATION: AnimationName = 'run'
 const movement = { x: 0, z: 0 }
 
 function pickAnimation(): AnimationName {
+  // Déplacement scripté (échelle, rebord) : son animation
+  const scripted = getScriptedMoveOptions()?.animation
+  if (scripted) return scripted
   if (!isPlayerGrounded()) return 'jump'
 
   getMovementVector(movement)
@@ -56,6 +61,10 @@ export function CharacterModel() {
   useFrame(() => {
     const next = pickAnimation()
     applyAnimation(actions, next, currentAnimation)
+    const options = getScriptedMoveOptions()
+    if (options?.animationTimeScale !== undefined && actions[next]) {
+      actions[next].timeScale = options.animationTimeScale
+    }
     // Publié pour que NetworkSync puisse l'envoyer à l'autre joueur, sans
     // avoir à recalculer la même logique une seconde fois ailleurs.
     setLocalAnimationName(next)
@@ -64,6 +73,10 @@ export function CharacterModel() {
       // Les pieds restent au sol : le groupe caméra (parent) est à hauteur
       // des yeux, donc on redescend le modèle de cette même hauteur.
       groupRef.current.position.y = -getEyeHeight()
+      // Corps tourné vers l'échelle ou le rebord pendant un déplacement
+      // scripté, quel que soit le regard (le groupe parent suit le regard)
+      const facing = options?.facingYaw
+      groupRef.current.rotation.y = facing === undefined ? 0 : facing - getLookState().yaw
       // Caméra quasiment aux yeux du personnage (viseur ouvert) : on masque
       // le modèle plutôt que de voir l'intérieur de son casque.
       groupRef.current.visible =

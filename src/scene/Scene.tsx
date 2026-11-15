@@ -34,6 +34,7 @@ import {
   MINUS1_SIDE_ARCH,
 } from './poolConfig'
 import { RoundPillars, pillarBlockers } from './RoundPillars'
+import { PoolRoomA1, A1_FLOOR_HOLES } from './PoolRoomA1'
 import { GroundTestCourse, GROUND_TEST_FLOOR_HOLES } from '../debug/GroundTestCourse'
 import { HUB_PILLARS } from './hubConfig'
 import {
@@ -277,7 +278,17 @@ export function Scene() {
 
       {/* Salles provisoires (vides) derrière les trois arches du hub -1 :
           A1 (aile des bassins), B1 (aile technique), F (salle finale) */}
-      <RoomShell id="minus1-a1" bounds={MINUS1_A1_BOUNDS} openings={MINUS1_A1_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
+      {/* A1 : toute la salle est un bassin (passerelle courbe, échelles) */}
+      <RoomShell
+        id="minus1-a1"
+        bounds={MINUS1_A1_BOUNDS}
+        openings={MINUS1_A1_OPENINGS}
+        theme={POOL_THEME}
+        height={POOL_ROOM_HEIGHT}
+        floorHoles={A1_FLOOR_HOLES}
+        showFloor={false}
+      />
+      <PoolRoomA1 />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_A1_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
       <RoomShell
         id="minus1-b1"

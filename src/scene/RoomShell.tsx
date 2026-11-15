@@ -358,6 +358,9 @@ type RoomShellProps = {
   // coordonnées monde. Constante de module : le sol est reconstruit si la
   // référence change.
   floorHoles?: ZoneBounds[]
+  // false : pas de sol dessiné (salle entièrement occupée par un bassin) ;
+  // les trous restent déclarés pour les déplacements
+  showFloor?: boolean
 }
 
 // Une zone = sol + plafond + murs, de n'importe quelle taille rectangulaire.
@@ -371,6 +374,7 @@ export function RoomShell({
   theme = BACKROOMS_THEME,
   height = ROOM_HEIGHT,
   floorHoles = NO_HOLES,
+  showFloor = true,
 }: RoomShellProps) {
   const wallCenterY = FLOOR_Y + height / 2
   const wallSkinFor = (side: WallSide) => theme.wallBySide?.[side] ?? theme.wall
@@ -384,8 +388,11 @@ export function RoomShell({
   // la salle (voir skinMaterial)
   const roomCenter = { x: centerX, z: centerZ }
   const floorMaterial = useSkinMaterial(theme.floor, width, depth, roomCenter)
-  const floorGeometry = useMemo(() => buildFloorGeometry(bounds, floorHoles), [bounds, floorHoles])
-  useEffect(() => () => floorGeometry.dispose(), [floorGeometry])
+  const floorGeometry = useMemo(
+    () => (showFloor ? buildFloorGeometry(bounds, floorHoles) : null),
+    [bounds, floorHoles, showFloor],
+  )
+  useEffect(() => () => floorGeometry?.dispose(), [floorGeometry])
 
   // Pour les déplacements (voir ground) : pas de sol dans les trous, et le
   // plafond de la salle à sa hauteur
@@ -446,7 +453,9 @@ export function RoomShell({
           roomHeight={height}
         />
       ))}
-      <mesh position={[centerX, FLOOR_Y, centerZ]} rotation={[-Math.PI / 2, 0, 0]} material={floorMaterial} geometry={floorGeometry} receiveShadow />
+      {floorGeometry && (
+        <mesh position={[centerX, FLOOR_Y, centerZ]} rotation={[-Math.PI / 2, 0, 0]} material={floorMaterial} geometry={floorGeometry} receiveShadow />
+      )}
       <mesh position={[centerX, FLOOR_Y + height, centerZ]} rotation={[Math.PI / 2, 0, 0]} material={ceilingGroutMaterial}>
         <planeGeometry args={[width, depth]} />
       </mesh>

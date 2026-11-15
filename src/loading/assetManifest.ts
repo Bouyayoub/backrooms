@@ -93,4 +93,4 @@ export const ASSET_PATHS = [
 // joueurs qui ont déjà l'ancienne version en mémoire locale la garderaient
 // sinon indéfiniment. Ajouter un NOUVEAU fichier ne demande rien de
 // particulier (il n'est pas encore en cache, il sera téléchargé).
-export const ASSET_CACHE_VERSION = 1
+export const ASSET_CACHE_VERSION = 2
