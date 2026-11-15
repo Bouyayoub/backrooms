@@ -65,25 +65,37 @@ type ExtraParameters = Pick<THREE.MaterialParameters, 'polygonOffset' | 'polygon
 
 // `at` : position (au sol) de la surface, pour régler ses reflets selon
 // l'éclairage autour (surfaces métal seulement)
+// `offset` : décalage du motif, en mètres (u le long de la surface, v en
+// hauteur), pour raccorder ses joints à ceux d'une surface voisine (morceaux
+// d'un même mur séparés par une ouverture, linteau, arche)
 export function useSkinMaterial(
   skin: SurfaceSkin,
   width: number,
   height: number,
   at?: { x: number; z: number },
   extra?: ExtraParameters,
+  offset?: { u: number; v: number },
 ) {
   const gl = useThree((state) => state.gl)
   const maps = useTexture(skinPaths(skin))
   const followsLight = at !== undefined
 
+  const offsetU = offset?.u ?? 0
+  const offsetV = offset?.v ?? 0
+
   const material = useMemo(() => {
     const repeatX = width / skin.tileSize
     const repeatY = height / skin.tileSize
-    const map = tileTexture(maps[0], repeatX, repeatY)
+    // Coordonnée de texture = uv × répétition + décalage (en nombre d'images)
+    const shift = (texture: THREE.Texture) => {
+      texture.offset.set(offsetU / skin.tileSize, offsetV / skin.tileSize)
+      return texture
+    }
+    const map = shift(tileTexture(maps[0], repeatX, repeatY))
     const color = skin.tint ?? '#ffffff'
     if (!skin.pbr) return new THREE.MeshLambertMaterial({ map, color, ...extra })
 
-    const data = (texture: THREE.Texture) => tileTexture(texture, repeatX, repeatY, THREE.NoColorSpace)
+    const data = (texture: THREE.Texture) => shift(tileTexture(texture, repeatX, repeatY, THREE.NoColorSpace))
     return new THREE.MeshStandardMaterial({
       map,
       color,
@@ -99,7 +111,7 @@ export function useSkinMaterial(
       envMapIntensity: followsLight ? 0 : ENV_INTENSITY,
       ...extra,
     })
-  }, [gl, maps, skin, width, height, extra, followsLight])
+  }, [gl, maps, skin, width, height, extra, followsLight, offsetU, offsetV])
 
   // Modifié uniquement via la ref (dans useFrame), comme le veut le linter
   const materialRef = useRef(material)

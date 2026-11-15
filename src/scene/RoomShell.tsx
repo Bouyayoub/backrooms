@@ -5,6 +5,7 @@ import { setCollider, removeCollider, setOverheadCollider, removeOverheadCollide
 import type { ZoneBounds } from './zoneConfig'
 import { BACKROOMS_THEME, type RoomTheme, type SurfaceSkin } from './roomThemes'
 import { useSkinMaterial } from './skinMaterial'
+import { setFloorHole, removeFloorHole, setCeiling, removeCeiling } from './ground'
 
 // Épaisseur des colliders des murs, posés côté extérieur de la paroi : le
 // joueur s'arrête à son rayon de collision de la surface visible.
@@ -72,6 +73,26 @@ function segmentJambs(segment: WallSegment, start: number, end: number, openings
   if (segment.from > start && !bordersArch(segment.from)) jambs.push({ side: segment.side, at: segment.from, towardPositive: false })
   if (segment.to < end && !bordersArch(segment.to)) jambs.push({ side: segment.side, at: segment.to, towardPositive: true })
   return jambs
+}
+
+// RACCORD DU CARRELAGE / PAPIER PEINT : la texture d'un plan commence à son
+// bord u = 0. Pour qu'un mur coupé par une ouverture garde un motif continu
+// (et que linteau ou arche au-dessus s'y raccordent), chaque morceau décale
+// sa texture de la distance entre le début du mur et ce bord. Selon la
+// rotation du plan, u = 0 est au bout `from` ou `to` du morceau :
+// minZ (rotation 0) et maxX (-π/2) : u croît avec X / Z, part de `from` ;
+// maxZ (π) et minX (π/2) : u croît vers les X / Z décroissants, part de `to`.
+export function wallTextureStart(side: WallSide, from: number, to: number, bounds: ZoneBounds) {
+  switch (side) {
+    case 'minZ':
+      return from - bounds.minX
+    case 'maxX':
+      return from - bounds.minZ
+    case 'maxZ':
+      return bounds.maxX - to
+    case 'minX':
+      return bounds.maxZ - to
+  }
 }
 
 // Décalage de la face vers l'intérieur de la salle (murs épais seulement).
@@ -220,8 +241,13 @@ function ArchFill({
     [width, arch.springHeight, roomHeight],
   )
   useEffect(() => () => geometry.dispose(), [geometry])
-  // UV en mètres : une "surface" de 1 × 1 donne la répétition par mètre
-  const archMaterial = useSkinMaterial(skin, 1, 1, roomCenter)
+  // UV en mètres : une "surface" de 1 × 1 donne la répétition par mètre.
+  // Le bord x = 0 de la forme tombe, une fois tourné, au bout du passage
+  // où le mur a son u = 0 : même raccord que les morceaux de mur.
+  const archMaterial = useSkinMaterial(skin, 1, 1, roomCenter, undefined, {
+    u: wallTextureStart(side, opening.from, opening.to, bounds),
+    v: 0,
+  })
   const jambMaterial = useSkinMaterial(skin, HALF_THICKNESS, arch.springHeight, roomCenter)
 
   useEffect(() => {
@@ -307,7 +333,8 @@ function WallSegmentMesh({
   const length = segment.to - segment.from
   // Chaque morceau a sa propre répétition de texture, calée sur sa longueur,
   // pour que le papier peint garde la même échelle partout.
-  const material = useSkinMaterial(skin, length, height, roomCenter)
+  const textureStart = wallTextureStart(segment.side, segment.from, segment.to, bounds)
+  const material = useSkinMaterial(skin, length, height, roomCenter, undefined, { u: textureStart, v: 0 })
   const { position, rotationY } = segmentTransform(segment, bounds, FLOOR_Y + height / 2)
 
   return (
@@ -359,6 +386,21 @@ export function RoomShell({
   const floorMaterial = useSkinMaterial(theme.floor, width, depth, roomCenter)
   const floorGeometry = useMemo(() => buildFloorGeometry(bounds, floorHoles), [bounds, floorHoles])
   useEffect(() => () => floorGeometry.dispose(), [floorGeometry])
+
+  // Pour les déplacements (voir ground) : pas de sol dans les trous, et le
+  // plafond de la salle à sa hauteur
+  useEffect(() => {
+    const ids = floorHoles.map((hole, i) => {
+      const holeId = `${id}-hole-${i}`
+      setFloorHole(holeId, hole)
+      return holeId
+    })
+    setCeiling(id, bounds, FLOOR_Y + height)
+    return () => {
+      ids.forEach(removeFloorHole)
+      removeCeiling(id)
+    }
+  }, [id, bounds, floorHoles, height])
 
   const { segments, jambs } = useMemo(() => {
     const sides = [

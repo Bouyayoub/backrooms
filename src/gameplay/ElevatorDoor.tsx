@@ -8,7 +8,7 @@ import { registerInteractable } from '../interaction/interactionState'
 import { registerDebugKey } from '../debug/debugKeys'
 import { playElevatorDoors } from '../audio/soundManager'
 import { playerPosition } from '../player/playerState'
-import { getZoneBounds, MINUS1_OFFSET, type ZoneId } from '../scene/zoneConfig'
+import { getZoneBounds, MINUS1_OFFSET, type ZoneBounds, type ZoneId } from '../scene/zoneConfig'
 import { WallLintel } from './WallLintel'
 import {
   BACKROOMS_THEME,
@@ -95,6 +95,9 @@ function zoneCenter(id: ZoneId): Spot {
 }
 const HUB_CENTERS: Record<Floor, Spot> = { 0: zoneCenter('hub'), [-1]: zoneCenter('minus1-hub') }
 const CABIN_CENTERS: Record<Floor, Spot> = { 0: zoneCenter('elevator-cabin'), [-1]: zoneCenter('minus1-cabin') }
+// Et leurs limites, pour raccorder le motif du linteau à leurs murs
+const HUB_BOUNDS: Record<Floor, ZoneBounds> = { 0: getZoneBounds('hub'), [-1]: getZoneBounds('minus1-hub') }
+const CABIN_BOUNDS: Record<Floor, ZoneBounds> = { 0: getZoneBounds('elevator-cabin'), [-1]: getZoneBounds('minus1-cabin') }
 
 function isNearDoor(floor: Floor) {
   const spot = DOOR_SPOTS[floor]
@@ -362,6 +365,8 @@ export function ElevatorDoor({ floor }: FloorProps) {
         negativeSkin={ELEVATOR_THEME.wall}
         positiveLightAt={HUB_CENTERS[floor]}
         negativeLightAt={CABIN_CENTERS[floor]}
+        positiveRoom={HUB_BOUNDS[floor]}
+        negativeRoom={CABIN_BOUNDS[floor]}
         // Au niveau -1, le linteau monte jusqu'au haut plafond des poolrooms
         roomHeight={floor === -1 ? POOL_ROOM_HEIGHT : undefined}
       />

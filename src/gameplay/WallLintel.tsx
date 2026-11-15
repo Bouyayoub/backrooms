@@ -4,6 +4,8 @@ import { FLOOR_Y, ROOM_HEIGHT, WALL_THICKNESS } from '../scene/dimensions'
 import { setOverheadCollider, removeOverheadCollider } from '../scene/colliders'
 import { BACKROOMS_THEME, type SurfaceSkin } from '../scene/roomThemes'
 import { useSkinMaterial } from '../scene/skinMaterial'
+import { wallTextureStart } from '../scene/RoomShell'
+import type { ZoneBounds } from '../scene/zoneConfig'
 
 // Dessous du linteau : même couleur unie que les rebords du mur du sas
 // (DividerWall) ; les deux faces vues depuis les salles portent le papier peint.
@@ -34,6 +36,11 @@ type WallLintelProps = {
   // Hauteur sous plafond de la plus haute des deux salles : le linteau monte
   // jusqu'à son plafond (ROOM_HEIGHT par défaut).
   roomHeight?: number
+  // Salle de chaque côté, pour raccorder le motif de chaque face à celui du
+  // mur de cette salle (voir wallTextureStart). Absent = motif qui part du
+  // bord du linteau.
+  positiveRoom?: ZoneBounds
+  negativeRoom?: ZoneBounds
 }
 
 // Le morceau de mur épais au-dessus d'une ouverture (porte, conduit) qui
@@ -51,6 +58,8 @@ export function WallLintel({
   positiveLightAt,
   negativeLightAt,
   roomHeight = ROOM_HEIGHT,
+  positiveRoom,
+  negativeRoom,
 }: WallLintelProps) {
   // Dépasse très légèrement du plafond pour ne pas lui être coplanaire.
   const topY = FLOOR_Y + roomHeight + 0.05
@@ -58,8 +67,18 @@ export function WallLintel({
 
   // Ordre des faces de BoxGeometry : +x, -x, +y, -y, +z, -z. Les deux
   // faces vues depuis les salles portent l'habillage de leur salle.
-  const positive = useSkinMaterial(positiveSkin, width, height, positiveLightAt ?? { x, z })
-  const negative = useSkinMaterial(negativeSkin, width, height, negativeLightAt ?? { x, z })
+  // Chaque face vue depuis une salle est un morceau du mur de cette salle :
+  // la face +X (ou +Z) appartient à son mur minX (minZ), la face -X (-Z) à
+  // son mur maxX (maxZ). Les faces de BoxGeometry ont le même sens de u que
+  // ces murs. En hauteur, le motif des murs part du sol.
+  const center = alongX ? x : z
+  const from = center - width / 2
+  const to = center + width / 2
+  const v = bottomY - FLOOR_Y
+  const positiveOffset = positiveRoom ? { u: wallTextureStart(alongX ? 'minZ' : 'minX', from, to, positiveRoom), v } : { u: 0, v }
+  const negativeOffset = negativeRoom ? { u: wallTextureStart(alongX ? 'maxZ' : 'maxX', from, to, negativeRoom), v } : { u: 0, v }
+  const positive = useSkinMaterial(positiveSkin, width, height, positiveLightAt ?? { x, z }, undefined, positiveOffset)
+  const negative = useSkinMaterial(negativeSkin, width, height, negativeLightAt ?? { x, z }, undefined, negativeOffset)
   const materials = useMemo(
     () =>
       alongX

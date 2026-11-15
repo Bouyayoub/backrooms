@@ -21,7 +21,8 @@ import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
 import { isKeypadOpen } from '../gameplay/elevatorState'
 import { CharacterModel } from './CharacterModel'
-import { ROOM_HEIGHT } from '../scene/dimensions'
+import { FLOOR_Y } from '../scene/dimensions'
+import { groundHeightAt, isGroundBlocking, ceilingHeightAt } from '../scene/ground'
 import { START_POINT } from '../debug/debugStart'
 import { getDeathPhase, isPlayerLocked } from '../death/deathState'
 import { checkZoneUnlocks, isInsideUnlockedZones } from '../scene/zoneState'
@@ -35,7 +36,16 @@ const JUMP_VELOCITY = 6.5
 export const PLAYER_RADIUS = 0.3 // marge de collision avec les murs, et avec l'autre joueur
 const HEAD_CLEARANCE = 0.15 // marge entre les yeux et le sommet de la tête, pour les linteaux
 const STEP_DISTANCE = 1.6 // distance parcourue entre deux bruits de pas
-const FLOOR_Y = -ROOM_HEIGHT / 2
+// SOL À HAUTEUR VARIABLE (voir scene/ground) : marche la plus haute qu'on
+// monte sans sauter, et la plus basse qu'on descend en restant collé au sol
+// (au-delà, on tombe). En l'air, on ne se pose que sur ce qui est sous les
+// pieds (petite tolérance).
+const STEP_UP = 0.35
+const STEP_DOWN = 0.35
+const AIR_STEP = 0.1
+// Lissage de la hauteur affichée quand le joueur monte ou descend une marche
+// d'un coup : la caméra suit en douceur au lieu de sauter
+const STEP_SMOOTH_SPEED = 20
 // Caméra troisième personne : reculée (+Z) et surélevée (+Y) par rapport à
 // l'origine du groupe joueur, plutôt que collée à l'intérieur de la tête.
 const CAMERA_BACK_OFFSET = 1.8
@@ -49,7 +59,39 @@ const CAMERA_BLEND_SPEED = 12 // vitesse de la transition troisième personne <-
 // avance, elle, instantanément : on ne doit jamais voir à travers un mur).
 const CAMERA_WALL_MARGIN = 0.2
 const CAMERA_RETURN_SPEED = 8
-const CEILING_Y = ROOM_HEIGHT / 2
+
+// Le joueur est un cercle de rayon PLAYER_RADIUS : il tient sur une
+// plateforme tant qu'un bout de ce cercle est dessus (il ne tombe pas dès
+// que son centre passe le bord), et bute contre un bloc dès que ce cercle
+// le touche. Ces points d'échantillon couvrent le cercle (centre + 8 points
+// du bord).
+const DIAGONAL = PLAYER_RADIUS * Math.SQRT1_2
+const FOOT_SAMPLES: [number, number][] = [
+  [0, 0],
+  [PLAYER_RADIUS, 0],
+  [-PLAYER_RADIUS, 0],
+  [0, PLAYER_RADIUS],
+  [0, -PLAYER_RADIUS],
+  [DIAGONAL, DIAGONAL],
+  [DIAGONAL, -DIAGONAL],
+  [-DIAGONAL, DIAGONAL],
+  [-DIAGONAL, -DIAGONAL],
+]
+
+// Sol qui porte le joueur en (x, z) : le plus haut sous l'un des points du
+// cercle, sans dépasser maxY (ce qu'il peut atteindre)
+function supportHeight(x: number, z: number, maxY: number) {
+  let support = -Infinity
+  for (const [dx, dz] of FOOT_SAMPLES) support = Math.max(support, groundHeightAt(x + dx, z + dz, maxY))
+  return support
+}
+
+// Une surface trop haute pour être enjambée occupe-t-elle le corps du joueur
+// (de stepTop jusqu'au sommet de sa tête) s'il se tenait en (x, z) ?
+function isBodyBlocked(x: number, z: number, stepTop: number, headTop: number) {
+  for (const [dx, dz] of FOOT_SAMPLES) if (isGroundBlocking(x + dx, z + dz, stepTop, headTop)) return true
+  return false
+}
 
 // Objets/refs réutilisés chaque frame pour éviter d'en recréer à chaque appel
 const movement = { x: 0, z: 0 }
@@ -60,7 +102,11 @@ export function PlayerController() {
   const cameraRef = useRef<THREE.PerspectiveCamera>(null)
   const eyeHeight = useRef(STANDING_EYE_HEIGHT)
   const verticalVelocity = useRef(0)
-  const jumpOffset = useRef(0)
+  // Hauteur des pieds (monde), et au sol ou non
+  const feetY = useRef(FLOOR_Y)
+  const grounded = useRef(true)
+  // Hauteur des pieds affichée (lissée sur les marches)
+  const displayFeetY = useRef(FLOOR_Y)
   const stepDistance = useRef(0)
   const wasMoving = useRef(false)
   const cameraBlend = useRef(0)
@@ -78,7 +124,11 @@ export function PlayerController() {
       group.position.x = teleport.x
       group.position.z = teleport.z
       eyeHeight.current = STANDING_EYE_HEIGHT
-      jumpOffset.current = 0
+      // Posé sur le sol le plus haut à cet endroit
+      const ground = supportHeight(teleport.x, teleport.z, Infinity)
+      feetY.current = Number.isFinite(ground) ? ground : FLOOR_Y
+      displayFeetY.current = feetY.current
+      grounded.current = true
       verticalVelocity.current = 0
       cameraReach.current = 1
     }
@@ -147,8 +197,26 @@ export function PlayerController() {
         }
       }
 
+      // Même principe contre une surface trop haute pour être enjambée
+      // (bord d'une plateforme, paroi d'un bassin vue d'en bas) : on annule
+      // un axe pour glisser le long, ou les deux. Au sol, on monte seul une
+      // marche de STEP_UP ; en l'air, presque rien (il faut passer au-dessus).
+      const stepTop = feetY.current + (grounded.current ? STEP_UP : AIR_STEP)
+      const headTop = feetY.current + eyeHeight.current + HEAD_CLEARANCE
+      const blocked = (x: number, z: number) => isBodyBlocked(x, z, stepTop, headTop)
+      if (blocked(group.position.x, group.position.z) && !blocked(previousX, previousZ)) {
+        if (!blocked(previousX, group.position.z)) {
+          group.position.x = previousX
+        } else if (!blocked(group.position.x, previousZ)) {
+          group.position.z = previousZ
+        } else {
+          group.position.x = previousX
+          group.position.z = previousZ
+        }
+      }
+
       // Pas de bruit de pas en l'air — seulement au sol (debout ou accroupi)
-      if (jumpOffset.current === 0) {
+      if (grounded.current) {
         // Un pas immédiat dès le démarrage (sinon il faut attendre
         // STEP_DISTANCE avant d'entendre quoi que ce soit), puis un pas
         // toutes les STEP_DISTANCE unités parcourues — la cadence suit
@@ -178,7 +246,7 @@ export function PlayerController() {
     // Sous un plafond bas (conduit), impossible de se relever : on reste
     // accroupi même touche relâchée, jusqu'à en être sorti.
     const ceilingY = clampHeadHeight(group.position.x, group.position.z, PLAYER_RADIUS, Infinity)
-    const lowCeiling = ceilingY < FLOOR_Y + STANDING_EYE_HEIGHT + HEAD_CLEARANCE
+    const lowCeiling = ceilingY < feetY.current + STANDING_EYE_HEIGHT + HEAD_CLEARANCE
     setForcedCrouch(lowCeiling)
 
     // Transition douce (pas instantanée) entre hauteur debout et accroupie
@@ -190,19 +258,38 @@ export function PlayerController() {
       delta,
     )
 
-    // Le saut n'est déclenché que si le joueur est au sol (jumpOffset à 0)
-    const jumpPressed = consumeJumpRequest()
-    if (jumpPressed && !immobile && jumpOffset.current === 0) {
-      verticalVelocity.current = JUMP_VELOCITY
+    // Au sol : on suit le sol (marche montée ou descendue), ou on tombe s'il
+    // s'est dérobé de plus de STEP_DOWN (bord d'une plateforme, d'un bassin)
+    if (grounded.current) {
+      const support = supportHeight(group.position.x, group.position.z, feetY.current + STEP_UP)
+      if (support >= feetY.current - STEP_DOWN) {
+        feetY.current = support
+      } else {
+        grounded.current = false
+        verticalVelocity.current = 0
+      }
     }
 
-    if (verticalVelocity.current !== 0 || jumpOffset.current > 0) {
+    // Le saut n'est déclenché que si le joueur est au sol
+    const jumpPressed = consumeJumpRequest()
+    if (jumpPressed && !immobile && grounded.current) {
+      verticalVelocity.current = JUMP_VELOCITY
+      grounded.current = false
+    }
+
+    // En l'air : gravité, puis atterrissage sur ce qui est sous les pieds
+    if (!grounded.current) {
+      const previousFeetY = feetY.current
       verticalVelocity.current -= GRAVITY * delta
-      jumpOffset.current += verticalVelocity.current * delta
-      if (jumpOffset.current <= 0) {
-        jumpOffset.current = 0
-        verticalVelocity.current = 0
-        playLanding()
+      feetY.current += verticalVelocity.current * delta
+      if (verticalVelocity.current <= 0) {
+        const support = supportHeight(group.position.x, group.position.z, previousFeetY + AIR_STEP)
+        if (feetY.current <= support) {
+          feetY.current = support
+          verticalVelocity.current = 0
+          grounded.current = true
+          playLanding()
+        }
       }
     }
 
@@ -210,24 +297,32 @@ export function PlayerController() {
     // n'ont pas besoin qu'on bouge pour nous repousser). Un obstacle en
     // hauteur ne bloque que si la tête le dépasse : linteau franchi debout
     // mais pas en sautant, conduit franchi seulement accroupi.
-    const headY = FLOOR_Y + eyeHeight.current + jumpOffset.current + HEAD_CLEARANCE
+    const headY = feetY.current + eyeHeight.current + HEAD_CLEARANCE
     const resolved = resolveCollisions(group.position.x, group.position.z, PLAYER_RADIUS, headY)
     group.position.x = resolved.x
     group.position.z = resolved.z
 
     // Complète la poussée ci-dessus pour le cas où le joueur est déjà pile
     // centré sous l'obstacle (saut sur place) : la tête se cogne au plafond
-    // bas plutôt que de continuer à monter au travers.
-    const proposedHeadY = FLOOR_Y + eyeHeight.current + jumpOffset.current + HEAD_CLEARANCE
-    const clampedHeadY = clampHeadHeight(group.position.x, group.position.z, PLAYER_RADIUS, proposedHeadY)
-    if (clampedHeadY < proposedHeadY) {
-      jumpOffset.current -= proposedHeadY - clampedHeadY
+    // bas (ou à celui de la salle) plutôt que de continuer à monter au travers.
+    const proposedHeadY = feetY.current + eyeHeight.current + HEAD_CLEARANCE
+    const roomCeilingY = ceilingHeightAt(group.position.x, group.position.z)
+    const clampedHeadY = Math.min(
+      roomCeilingY,
+      clampHeadHeight(group.position.x, group.position.z, PLAYER_RADIUS, proposedHeadY),
+    )
+    if (clampedHeadY < proposedHeadY && !grounded.current) {
+      feetY.current -= proposedHeadY - clampedHeadY
       if (verticalVelocity.current > 0) verticalVelocity.current = 0
     }
 
-    group.position.y = FLOOR_Y + eyeHeight.current + jumpOffset.current
+    // Hauteur affichée : lissée au sol (marches), exacte en l'air
+    displayFeetY.current = grounded.current
+      ? THREE.MathUtils.damp(displayFeetY.current, feetY.current, STEP_SMOOTH_SPEED, delta)
+      : feetY.current
+    group.position.y = displayFeetY.current + eyeHeight.current
 
-    setPlayerGrounded(jumpOffset.current === 0)
+    setPlayerGrounded(grounded.current)
     setEyeHeight(eyeHeight.current)
     playerPosition.copy(group.position)
 
@@ -242,7 +337,7 @@ export function PlayerController() {
     cameraTarget.x = group.position.x + backOffset * Math.sin(yaw)
     cameraTarget.y = group.position.y + upOffset
     cameraTarget.z = group.position.z + backOffset * Math.cos(yaw)
-    const reach = castCameraRay(group.position, cameraTarget, CAMERA_WALL_MARGIN, FLOOR_Y, CEILING_Y)
+    const reach = castCameraRay(group.position, cameraTarget, CAMERA_WALL_MARGIN, displayFeetY.current, roomCeilingY)
     cameraReach.current =
       reach < cameraReach.current
         ? reach

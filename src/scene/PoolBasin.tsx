@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { setCollider, removeCollider } from './colliders'
+import { setGroundSurface, removeGroundSurface } from './ground'
 import { POOL_THEME } from './roomThemes'
 import { useSkinMaterial } from './skinMaterial'
 import { useWaterMaterial } from './waterMaterial'
@@ -50,7 +51,7 @@ function BasinWall({ side, bounds, center }: { side: Side; bounds: ZoneBounds; c
   )
 }
 
-export function PoolBasin({ id, bounds }: PoolBasinDef) {
+export function PoolBasin({ id, bounds, water = true, enterable = false }: PoolBasinDef) {
   const width = bounds.maxX - bounds.minX
   const length = bounds.maxZ - bounds.minZ
   const center = useMemo(() => ({ x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2 }), [bounds])
@@ -61,9 +62,14 @@ export function PoolBasin({ id, bounds }: PoolBasinDef) {
 
   useEffect(() => {
     const colliderId = `${id}-basin`
-    setCollider(colliderId, { ...bounds, blocksCamera: false })
-    return () => removeCollider(colliderId)
-  }, [id, bounds])
+    if (!enterable) setCollider(colliderId, { ...bounds, blocksCamera: false })
+    // Le fond porte le joueur (le sol de la salle est percé au-dessus)
+    setGroundSurface(colliderId, { bounds, y: BASIN_BOTTOM_Y })
+    return () => {
+      removeCollider(colliderId)
+      removeGroundSurface(colliderId)
+    }
+  }, [id, bounds, enterable])
 
   const waterSegmentsX = Math.ceil(width / WATER_SEGMENT_SIZE)
   const waterSegmentsZ = Math.ceil(length / WATER_SEGMENT_SIZE)
@@ -80,6 +86,8 @@ export function PoolBasin({ id, bounds }: PoolBasinDef) {
 
       {/* Caustiques sur le fond et la partie immergée des parois, dessinées
           avant l'eau (renderOrder) qui passe ensuite par-dessus */}
+      {water && (
+        <>
       <mesh position={[center.x, BASIN_BOTTOM_Y, center.z]} rotation={[-Math.PI / 2, 0, 0]} material={causticsMaterial} renderOrder={1}>
         <planeGeometry args={[width, length]} />
       </mesh>
@@ -96,6 +104,8 @@ export function PoolBasin({ id, bounds }: PoolBasinDef) {
       <mesh position={[center.x, WATER_Y, center.z]} rotation={[-Math.PI / 2, 0, 0]} material={waterMaterial} renderOrder={2}>
         <planeGeometry args={[width, length, waterSegmentsX, waterSegmentsZ]} />
       </mesh>
+        </>
+      )}
     </>
   )
 }

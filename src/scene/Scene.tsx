@@ -34,6 +34,7 @@ import {
   MINUS1_SIDE_ARCH,
 } from './poolConfig'
 import { RoundPillars, pillarBlockers } from './RoundPillars'
+import { GroundTestCourse, GROUND_TEST_FLOOR_HOLES } from '../debug/GroundTestCourse'
 import { HUB_PILLARS } from './hubConfig'
 import {
   getZoneBounds,
@@ -278,8 +279,17 @@ export function Scene() {
           A1 (aile des bassins), B1 (aile technique), F (salle finale) */}
       <RoomShell id="minus1-a1" bounds={MINUS1_A1_BOUNDS} openings={MINUS1_A1_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_A1_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
-      <RoomShell id="minus1-b1" bounds={MINUS1_B1_BOUNDS} openings={MINUS1_B1_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
+      <RoomShell
+        id="minus1-b1"
+        bounds={MINUS1_B1_BOUNDS}
+        openings={MINUS1_B1_OPENINGS}
+        theme={POOL_THEME}
+        height={POOL_ROOM_HEIGHT}
+        floorHoles={GROUND_TEST_FLOOR_HOLES}
+      />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_B1_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
+      {/* TEMPORAIRE (dev) : parcours de test du sol variable, ?start=ground */}
+      <GroundTestCourse />
       <RoomShell id="minus1-final" bounds={MINUS1_FINAL_BOUNDS} openings={MINUS1_FINAL_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_FINAL_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
 

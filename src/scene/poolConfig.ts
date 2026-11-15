@@ -31,7 +31,15 @@ function basinIn(room: ZoneBounds, fromMinX: number, fromMaxZ: number, sizeX: nu
   return { minX, maxX: minX + snap(sizeX), minZ: maxZ - snap(sizeZ), maxZ }
 }
 
-export type PoolBasinDef = { id: string; bounds: ZoneBounds }
+export type PoolBasinDef = {
+  id: string
+  bounds: ZoneBounds
+  // false : fosse vide (pas d'eau ni de caustiques)
+  water?: boolean
+  // true : on peut y descendre (pas d'obstacle autour, le fond porte le
+  // joueur) ; sinon toute l'emprise est un obstacle
+  enterable?: boolean
+}
 
 // Hub du niveau -1 (16 × 16, porte de l'ascenseur au milieu du mur minZ) :
 // un bassin de chaque côté de l'allée centrale, pour voir l'eau dès la
