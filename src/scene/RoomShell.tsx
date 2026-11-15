@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { FLOOR_Y, ROOM_HEIGHT, WALL_THICKNESS } from './dimensions'
-import { setCollider, removeCollider } from './colliders'
+import { setCollider, removeCollider, setOverheadCollider, removeOverheadCollider } from './colliders'
 import type { ZoneBounds } from './zoneConfig'
 import { BACKROOMS_THEME, type RoomTheme, type SurfaceSkin } from './roomThemes'
 import { useSkinMaterial } from './skinMaterial'
@@ -31,7 +31,12 @@ export type WallSide = 'minX' | 'maxX' | 'minZ' | 'maxZ'
 // les murs minZ/maxZ, en Z pour les murs minX/maxX). Une ouverture qui
 // couvre tout le mur remplace l'ancien "capMinZ/capMaxZ = false" (frontière
 // fournie par un autre composant : mur secret, mur de la porte...).
-export type WallOpening = { from: number; to: number }
+// `arch` : passage en arche (poolrooms) ; le haut de l'ouverture est un
+// demi-cercle de la largeur du passage, posé à `springHeight` du sol (la
+// hauteur où la courbe commence). Le mur au-dessus est dessiné par la salle
+// (voir ArchFill). Sans `arch` : ouverture sur toute la hauteur.
+export type WallArch = { springHeight: number }
+export type WallOpening = { from: number; to: number; arch?: WallArch }
 export type WallOpenings = Partial<Record<WallSide, WallOpening[]>>
 
 type WallSegment = { side: WallSide; from: number; to: number; thick: boolean }
@@ -59,10 +64,13 @@ function solidSegments(side: WallSide, start: number, end: number, openings: Wal
 
 // Les tableaux : une extrémité de morceau qui ne touche pas un coin de la
 // salle borde forcément une ouverture.
-function segmentJambs(segment: WallSegment, start: number, end: number): Jamb[] {
+function segmentJambs(segment: WallSegment, start: number, end: number, openings: WallOpening[] = []): Jamb[] {
+  // Les tableaux d'une arche sont plus courts (jusqu'au début de la
+  // courbe) : c'est ArchFill qui les dessine
+  const bordersArch = (at: number) => openings.some((o) => o.arch && (o.from === at || o.to === at))
   const jambs: Jamb[] = []
-  if (segment.from > start) jambs.push({ side: segment.side, at: segment.from, towardPositive: false })
-  if (segment.to < end) jambs.push({ side: segment.side, at: segment.to, towardPositive: true })
+  if (segment.from > start && !bordersArch(segment.from)) jambs.push({ side: segment.side, at: segment.from, towardPositive: false })
+  if (segment.to < end && !bordersArch(segment.to)) jambs.push({ side: segment.side, at: segment.to, towardPositive: true })
   return jambs
 }
 
@@ -121,6 +129,127 @@ function segmentCollider(segment: WallSegment, bounds: ZoneBounds) {
 }
 
 type Spot = { x: number; z: number }
+
+// ARCHE : le morceau de mur au-dessus d'un passage en arche, sur la
+// demi-épaisseur de mur de cette salle (la salle voisine dessine l'autre
+// moitié, avec son propre habillage). Une forme 2D (rectangle jusqu'au
+// plafond, moins le demi-cercle du passage) extrudée sur HALF_THICKNESS.
+const ARCH_CURVE_SEGMENTS = 24
+// Dépasse très légèrement du plafond pour ne pas lui être coplanaire
+const ARCH_TOP_MARGIN = 0.05
+
+function buildArchGeometry(width: number, springHeight: number, roomHeight: number) {
+  const radius = width / 2
+  const top = roomHeight + ARCH_TOP_MARGIN
+  // Repère de la forme : x le long du mur (0 = début de l'ouverture),
+  // y = hauteur au-dessus du sol. Les coordonnées de texture d'une
+  // extrusion sont ces positions, en mètres (voir le matériau, répété
+  // tous les tileSize mètres)
+  const shape = new THREE.Shape()
+  shape.moveTo(0, springHeight)
+  shape.lineTo(0, top)
+  shape.lineTo(width, top)
+  shape.lineTo(width, springHeight)
+  shape.absarc(radius, springHeight, radius, 0, Math.PI, false)
+  shape.closePath()
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: HALF_THICKNESS,
+    bevelEnabled: false,
+    curveSegments: ARCH_CURVE_SEGMENTS,
+  })
+  // Centré sur l'ouverture, posé sur le sol (les UV ne bougent pas)
+  geometry.translate(-radius, FLOOR_Y, 0)
+  return geometry
+}
+
+// L'extrusion part de la frontière (z local 0) vers l'intérieur de la salle
+// (z local +) : même orientation que les murs, mais posée sur la frontière.
+function archTransform(side: WallSide, opening: WallOpening, bounds: ZoneBounds) {
+  const middle = (opening.from + opening.to) / 2
+  switch (side) {
+    case 'minZ':
+      return { position: [middle, 0, bounds.minZ] as const, rotationY: 0 }
+    case 'maxZ':
+      return { position: [middle, 0, bounds.maxZ] as const, rotationY: Math.PI }
+    case 'minX':
+      return { position: [bounds.minX, 0, middle] as const, rotationY: Math.PI / 2 }
+    case 'maxX':
+      return { position: [bounds.maxX, 0, middle] as const, rotationY: -Math.PI / 2 }
+  }
+}
+
+// Obstacle en hauteur sous l'arche (sur la demi-épaisseur de cette salle) :
+// on passe dessous debout, la tête ne traverse pas la courbe en sautant
+// près des bords. Bas de l'obstacle à mi-hauteur de la courbe.
+function archOverheadCollider(side: WallSide, opening: WallOpening, bounds: ZoneBounds, minY: number) {
+  const { from, to } = opening
+  switch (side) {
+    case 'minZ':
+      return { minX: from, maxX: to, minZ: bounds.minZ, maxZ: bounds.minZ + HALF_THICKNESS, minY }
+    case 'maxZ':
+      return { minX: from, maxX: to, minZ: bounds.maxZ - HALF_THICKNESS, maxZ: bounds.maxZ, minY }
+    case 'minX':
+      return { minX: bounds.minX, maxX: bounds.minX + HALF_THICKNESS, minZ: from, maxZ: to, minY }
+    case 'maxX':
+      return { minX: bounds.maxX - HALF_THICKNESS, maxX: bounds.maxX, minZ: from, maxZ: to, minY }
+  }
+}
+
+function ArchFill({
+  id,
+  side,
+  opening,
+  arch,
+  bounds,
+  skin,
+  roomCenter,
+  roomHeight,
+}: {
+  id: string
+  side: WallSide
+  opening: WallOpening
+  arch: WallArch
+  bounds: ZoneBounds
+  skin: SurfaceSkin
+  roomCenter: Spot
+  roomHeight: number
+}) {
+  const width = opening.to - opening.from
+  const geometry = useMemo(
+    () => buildArchGeometry(width, arch.springHeight, roomHeight),
+    [width, arch.springHeight, roomHeight],
+  )
+  useEffect(() => () => geometry.dispose(), [geometry])
+  // UV en mètres : une "surface" de 1 × 1 donne la répétition par mètre
+  const archMaterial = useSkinMaterial(skin, 1, 1, roomCenter)
+  const jambMaterial = useSkinMaterial(skin, HALF_THICKNESS, arch.springHeight, roomCenter)
+
+  useEffect(() => {
+    const colliderId = `${id}-arch-${side}-${opening.from}`
+    setOverheadCollider(colliderId, archOverheadCollider(side, opening, bounds, FLOOR_Y + arch.springHeight + width / 4))
+    return () => removeOverheadCollider(colliderId)
+  }, [id, side, opening, bounds, arch.springHeight, width])
+
+  const { position, rotationY } = archTransform(side, opening, bounds)
+  const jambY = FLOOR_Y + arch.springHeight / 2
+  const jambs: Jamb[] = [
+    { side, at: opening.from, towardPositive: true },
+    { side, at: opening.to, towardPositive: false },
+  ]
+  return (
+    <>
+      <mesh geometry={geometry} material={archMaterial} position={position} rotation={[0, rotationY, 0]} receiveShadow />
+      {jambs.map((jamb) => {
+        const t = jambTransform(jamb, bounds, jambY)
+        return (
+          <mesh key={jamb.at} position={t.position} rotation={[0, t.rotationY, 0]} material={jambMaterial} receiveShadow>
+            <planeGeometry args={[HALF_THICKNESS, arch.springHeight]} />
+          </mesh>
+        )
+      })}
+    </>
+  )
+}
 
 const NO_HOLES: ZoneBounds[] = []
 
@@ -240,7 +369,7 @@ export function RoomShell({
     ].flat()
     return {
       segments: sides.map(({ s }) => s),
-      jambs: sides.flatMap(({ s, start, end }) => (s.thick ? segmentJambs(s, start, end) : [])),
+      jambs: sides.flatMap(({ s, start, end }) => (s.thick ? segmentJambs(s, start, end, openings[s.side]) : [])),
     }
   }, [bounds, openings])
 
@@ -255,8 +384,26 @@ export function RoomShell({
     return () => ids.forEach(removeCollider)
   }, [id, segments, bounds])
 
+  // Passages en arche de cette salle
+  const arches = (Object.keys(openings) as WallSide[]).flatMap((side) =>
+    (openings[side] ?? []).flatMap((opening) => (opening.arch ? [{ side, opening, arch: opening.arch }] : [])),
+  )
+
   return (
     <>
+      {arches.map(({ side, opening, arch }) => (
+        <ArchFill
+          key={`arch-${side}-${opening.from}`}
+          id={id}
+          side={side}
+          opening={opening}
+          arch={arch}
+          bounds={bounds}
+          skin={wallSkinFor(side)}
+          roomCenter={roomCenter}
+          roomHeight={height}
+        />
+      ))}
       <mesh position={[centerX, FLOOR_Y, centerZ]} rotation={[-Math.PI / 2, 0, 0]} material={floorMaterial} geometry={floorGeometry} receiveShadow />
       <mesh position={[centerX, FLOOR_Y + height, centerZ]} rotation={[Math.PI / 2, 0, 0]} material={ceilingGroutMaterial}>
         <planeGeometry args={[width, depth]} />

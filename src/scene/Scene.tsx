@@ -26,7 +26,14 @@ import { RemotePlayer } from '../network/RemotePlayer'
 import { HubPillars } from './HubPillars'
 import { DUCT_THEME, ELEVATOR_THEME, POOL_THEME } from './roomThemes'
 import { PoolBasin } from './PoolBasin'
-import { MINUS1_HUB_BASINS, MINUS1_HUB_FLOOR_HOLES } from './poolConfig'
+import {
+  MINUS1_FINAL_ARCH,
+  MINUS1_HUB_BASINS,
+  MINUS1_HUB_FLOOR_HOLES,
+  MINUS1_HUB_PILLARS,
+  MINUS1_SIDE_ARCH,
+} from './poolConfig'
+import { RoundPillars, pillarBlockers } from './RoundPillars'
 import { HUB_PILLARS } from './hubConfig'
 import {
   getZoneBounds,
@@ -67,6 +74,11 @@ const NEON_END_ROOM_BOUNDS = getZoneBounds('neon-end-room')
 const ELEVATOR_CABIN_BOUNDS = getZoneBounds('elevator-cabin')
 const MINUS1_CABIN_BOUNDS = getZoneBounds('minus1-cabin')
 const MINUS1_HUB_BOUNDS = getZoneBounds('minus1-hub')
+const MINUS1_A1_BOUNDS = getZoneBounds('minus1-a1')
+const MINUS1_B1_BOUNDS = getZoneBounds('minus1-b1')
+const MINUS1_FINAL_BOUNDS = getZoneBounds('minus1-final')
+// Pas de dalle lumineuse au-dessus d'un pilier
+const MINUS1_HUB_BLOCKERS = pillarBlockers(MINUS1_HUB_PILLARS)
 
 // Ouvertures dans les murs de chaque salle (voir RoomShell). Constantes de
 // module : RoomShell recalcule ses murs si l'objet change de référence.
@@ -113,7 +125,15 @@ const ELEVATOR_CABIN_OPENINGS: WallOpenings = { maxZ: [ELEVATOR_OPENING] }
 // Niveau -1 : même porte, décalée avec tout le niveau (voir MINUS1_OFFSET)
 const MINUS1_ELEVATOR_OPENING = { from: ELEVATOR_OPENING.from + MINUS1_OFFSET.x, to: ELEVATOR_OPENING.to + MINUS1_OFFSET.x }
 const MINUS1_CABIN_OPENINGS: WallOpenings = { maxZ: [MINUS1_ELEVATOR_OPENING] }
-const MINUS1_HUB_OPENINGS: WallOpenings = { minZ: [MINUS1_ELEVATOR_OPENING] }
+const MINUS1_HUB_OPENINGS: WallOpenings = {
+  minZ: [MINUS1_ELEVATOR_OPENING],
+  maxX: [MINUS1_SIDE_ARCH],
+  minX: [MINUS1_SIDE_ARCH],
+  maxZ: [MINUS1_FINAL_ARCH],
+}
+const MINUS1_A1_OPENINGS: WallOpenings = { minX: [MINUS1_SIDE_ARCH] }
+const MINUS1_B1_OPENINGS: WallOpenings = { maxX: [MINUS1_SIDE_ARCH] }
+const MINUS1_FINAL_OPENINGS: WallOpenings = { minZ: [MINUS1_FINAL_ARCH] }
 const VENT_ROOM_OPENINGS: WallOpenings = { maxX: [HUB_WEST_EXIT], minX: [VENT_DOOR_OPENING, DUCT_OPENING] }
 const VENT_DUCT_OPENINGS: WallOpenings = { minX: [DUCT_ENDS], maxX: [DUCT_ENDS] }
 const VENT_CORRIDOR_OPENINGS: WallOpenings = { minX: [VENT_CORRIDOR_ENDS], maxX: [VENT_CORRIDOR_ENDS] }
@@ -241,11 +261,27 @@ export function Scene() {
       <RoomShell id="minus1-cabin" bounds={MINUS1_CABIN_BOUNDS} openings={MINUS1_CABIN_OPENINGS} theme={ELEVATOR_THEME} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_CABIN_BOUNDS} skin={ELEVATOR_THEME.ceiling} />
       <RoomShell id="minus1-hub" bounds={MINUS1_HUB_BOUNDS} openings={MINUS1_HUB_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} floorHoles={MINUS1_HUB_FLOOR_HOLES} />
-      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_HUB_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
+      <CeilingGrid
+        preset={FULLY_LIT_SINGLE_FLICKER}
+        bounds={MINUS1_HUB_BOUNDS}
+        blockers={MINUS1_HUB_BLOCKERS}
+        skin={POOL_THEME.ceiling}
+        height={POOL_ROOM_HEIGHT}
+      />
       {/* Deux bassins de part et d'autre de l'allée, face à l'ascenseur */}
       {MINUS1_HUB_BASINS.map((basin) => (
         <PoolBasin key={basin.id} {...basin} />
       ))}
+      <RoundPillars id="minus1-hub" pillars={MINUS1_HUB_PILLARS} height={POOL_ROOM_HEIGHT} />
+
+      {/* Salles provisoires (vides) derrière les trois arches du hub -1 :
+          A1 (aile des bassins), B1 (aile technique), F (salle finale) */}
+      <RoomShell id="minus1-a1" bounds={MINUS1_A1_BOUNDS} openings={MINUS1_A1_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_A1_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
+      <RoomShell id="minus1-b1" bounds={MINUS1_B1_BOUNDS} openings={MINUS1_B1_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_B1_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
+      <RoomShell id="minus1-final" bounds={MINUS1_FINAL_BOUNDS} openings={MINUS1_FINAL_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_FINAL_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
 
       <JumpscareMonster />
       <DeathDirector />

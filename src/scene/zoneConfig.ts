@@ -23,6 +23,9 @@ export type ZoneId =
   | 'elevator-cabin'
   | 'minus1-cabin'
   | 'minus1-hub'
+  | 'minus1-a1'
+  | 'minus1-b1'
+  | 'minus1-final'
 
 // Une zone est un rectangle au sol (vu de dessus) : les salles n'ont plus
 // toutes la même largeur (le hub est deux fois plus large que le couloir du
@@ -217,6 +220,31 @@ const MINUS1_CABIN_BOUNDS = offsetBounds(ELEVATOR_CABIN_BOUNDS)
 // Hub du niveau -1 ("poolrooms") : même emprise que le hub du niveau 0,
 // devant la porte de l'ascenseur (au +Z de la cabine)
 const MINUS1_HUB_BOUNDS = offsetBounds(HUB_BOUNDS)
+// Salles autour du hub -1 (provisoires : vides pour l'instant, voir la map
+// des poolrooms). En sortant de l'ascenseur (regard vers +Z) : l'aile des
+// bassins à gauche (+X, A1), l'aile technique à droite (-X, B1), la salle
+// finale au fond (+Z, F). Elles s'ouvrent par des arches (voir poolConfig).
+const MINUS1_SIDE_ROOM_WIDTH = 14 // en X
+const MINUS1_A1_BOUNDS: ZoneBounds = {
+  minX: MINUS1_HUB_BOUNDS.maxX,
+  maxX: MINUS1_HUB_BOUNDS.maxX + MINUS1_SIDE_ROOM_WIDTH,
+  minZ: MINUS1_HUB_BOUNDS.minZ,
+  maxZ: MINUS1_HUB_BOUNDS.maxZ,
+}
+const MINUS1_B1_BOUNDS: ZoneBounds = {
+  minX: MINUS1_HUB_BOUNDS.minX - MINUS1_SIDE_ROOM_WIDTH,
+  maxX: MINUS1_HUB_BOUNDS.minX,
+  minZ: MINUS1_HUB_BOUNDS.minZ,
+  maxZ: MINUS1_HUB_BOUNDS.maxZ,
+}
+const MINUS1_FINAL_SIZE = 20
+const MINUS1_FINAL_BOUNDS: ZoneBounds = {
+  minX: (MINUS1_HUB_BOUNDS.minX + MINUS1_HUB_BOUNDS.maxX) / 2 - MINUS1_FINAL_SIZE / 2,
+  maxX: (MINUS1_HUB_BOUNDS.minX + MINUS1_HUB_BOUNDS.maxX) / 2 + MINUS1_FINAL_SIZE / 2,
+  minZ: MINUS1_HUB_BOUNDS.maxZ,
+  maxZ: MINUS1_HUB_BOUNDS.maxZ + MINUS1_FINAL_SIZE,
+}
+
 // Tout ce qui est au-delà de cette limite en X est au niveau -1 (voir la
 // réapparition après une mort)
 export const MINUS1_MIN_X = MINUS1_OFFSET.x - 50
@@ -341,6 +369,23 @@ export const ZONES: ZoneDef[] = [
     id: 'minus1-hub',
     bounds: MINUS1_HUB_BOUNDS,
     unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.z >= MINUS1_HUB_BOUNDS.minZ - ZONE_UNLOCK_MARGIN,
+  },
+  // Arches libres : débloquées en approchant le mur du hub
+  {
+    id: 'minus1-a1',
+    bounds: MINUS1_A1_BOUNDS,
+    unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.x >= MINUS1_HUB_BOUNDS.maxX - ZONE_UNLOCK_MARGIN,
+  },
+  {
+    id: 'minus1-b1',
+    bounds: MINUS1_B1_BOUNDS,
+    unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.x <= MINUS1_HUB_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
+  },
+  {
+    // Salle finale : ouverte dès le départ
+    id: 'minus1-final',
+    bounds: MINUS1_FINAL_BOUNDS,
+    unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.z >= MINUS1_HUB_BOUNDS.maxZ - ZONE_UNLOCK_MARGIN,
   },
 ]
 
