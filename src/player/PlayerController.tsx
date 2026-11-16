@@ -18,7 +18,26 @@ import {
   isScriptedMoveActive,
   stepScriptedMove,
   requestScriptedMove,
+  getScriptedMoveOptions,
+  getControlOverride,
+  setControlOverride,
+  cancelScriptedMove,
+  setLocomotion,
+  type Locomotion,
 } from './playerState'
+import {
+  SWIM_WATERLINE,
+  SWIM_EYE_HEIGHT,
+  SWIM_SPEED,
+  CRAWL_EYE_HEIGHT,
+  CRAWL_SPEED,
+  CRAWL_BACK_SPEED,
+  LAND_HEIGHT,
+  HARD_LAND_HEIGHT,
+  LAND_TIME_SCALE,
+  HARD_LAND_TIME_SCALE,
+} from './locomotionConfig'
+import { waterSurfaceAt } from '../scene/water'
 import { buildLedgeClimb } from './climbLedgeMotion'
 import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
@@ -34,6 +53,13 @@ import { checkZoneUnlocks, isInsideUnlockedZones } from '../scene/zoneState'
 const MOVE_SPEED = 3.2 // unités par seconde
 const STANDING_EYE_HEIGHT = 1.6
 const CROUCH_EYE_HEIGHT = 0.9
+// Plafond bas cherché un peu au-delà du joueur : accroupi, il se met à plat
+// ventre en arrivant devant l'entrée d'un tunnel (sinon sa tête, encore à
+// hauteur accroupie, buterait dessus)
+const CRAWL_LOOKAHEAD = 0.45
+// Durées des clips d'atterrissage (voir tools/retarget-mixamo.mjs)
+const LAND_CLIP_DURATION = 1.23
+const HARD_LAND_CLIP_DURATION = 1.93
 const CROUCH_TRANSITION_SPEED = 10 // vitesse de la transition debout/accroupi
 const GRAVITY = 18 // unités/s², plus fort que 9.8 pour un ressenti arcade
 const JUMP_VELOCITY = 6.5
@@ -141,6 +167,7 @@ function isBodyBlocked(x: number, z: number, stepTop: number, headTop: number) {
 
 // Objets/refs réutilisés chaque frame pour éviter d'en recréer à chaque appel
 const movement = { x: 0, z: 0 }
+const overrideInput = { x: 0, z: 0 }
 const cameraTarget = { x: 0, y: 0, z: 0 }
 
 export function PlayerController() {
@@ -158,6 +185,11 @@ export function PlayerController() {
   const cameraBlend = useRef(0)
   // Part (0 à 1) de la distance normale de la caméra effectivement utilisée
   const cameraReach = useRef(1)
+  // À pied, à la nage ou en rampant (voir locomotionConfig)
+  const mode = useRef<Locomotion>('walk')
+  // Point le plus haut atteint depuis que les pieds ont quitté le sol :
+  // hauteur de la chute à l'atterrissage
+  const airPeak = useRef(FLOOR_Y)
 
   useFrame((_, delta) => {
     const group = groupRef.current
@@ -167,6 +199,9 @@ export function PlayerController() {
     // Réapparition : on repart debout, au sol, à la position demandée
     const teleport = consumeTeleport()
     if (teleport) {
+      // Ce qui était en cours (échelle, bouton tenu, banc...) s'arrête
+      cancelScriptedMove()
+      setControlOverride(null)
       group.position.x = teleport.x
       group.position.z = teleport.z
       eyeHeight.current = STANDING_EYE_HEIGHT
@@ -177,6 +212,7 @@ export function PlayerController() {
       grounded.current = true
       verticalVelocity.current = 0
       cameraReach.current = 1
+      mode.current = 'walk'
     }
 
     const { yaw, pitch } = getLookState()
@@ -202,20 +238,27 @@ export function PlayerController() {
     // La galerie, le tableau et le téléphone couvrent l'écran : le joueur
     // doit rester en place derrière
     // Pendant un déplacement scripté (échelle) aussi
-    const immobile =
-      viewfinder ||
-      isGalleryOpen() ||
-      isBoardOpen() ||
-      isPhoneMenuOpen() ||
-      isKeypadOpen() ||
-      isPlayerLocked() ||
-      isScriptedMoveActive()
+    const uiLocked =
+      viewfinder || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen() || isKeypadOpen() || isPlayerLocked()
+    // Un objet qui a pris la main (caisse poussée, banc) gère lui-même les
+    // déplacements (plus bas)
+    const override = getControlOverride()
+    const immobile = uiLocked || isScriptedMoveActive() || override !== null
     if (immobile) {
       movement.x = 0
       movement.z = 0
     } else {
       getMovementVector(movement)
     }
+    // Vitesse selon le mode (celui de l'image précédente)
+    const speed =
+      mode.current === 'swim'
+        ? SWIM_SPEED
+        : mode.current === 'crawl'
+          ? movement.z > 0.3
+            ? CRAWL_BACK_SPEED
+            : CRAWL_SPEED
+          : MOVE_SPEED
     if (movement.x !== 0 || movement.z !== 0) {
       // Le vecteur d'entrée est local (avant/côté par rapport au regard) :
       // on le fait pivoter par yaw pour obtenir un déplacement monde.
@@ -224,8 +267,8 @@ export function PlayerController() {
 
       const previousX = group.position.x
       const previousZ = group.position.z
-      group.position.x += worldX * MOVE_SPEED * delta
-      group.position.z += worldZ * MOVE_SPEED * delta
+      group.position.x += worldX * speed * delta
+      group.position.z += worldZ * speed * delta
 
       // Vérifié avant le test ci-dessous : si le joueur vient d'atteindre la
       // frontière de la zone suivante, elle se débloque dans la foulée, sans
@@ -255,7 +298,7 @@ export function PlayerController() {
       // (bord d'une plateforme, paroi d'un bassin vue d'en bas) : on annule
       // un axe pour glisser le long, ou les deux. Au sol, on monte seul une
       // marche de STEP_UP ; en l'air, presque rien (il faut passer au-dessus).
-      const stepTop = feetY.current + (grounded.current ? STEP_UP : AIR_STEP)
+      const stepTop = feetY.current + (grounded.current || mode.current === 'swim' ? STEP_UP : AIR_STEP)
       const headTop = feetY.current + eyeHeight.current + HEAD_CLEARANCE
       const blocked = (x: number, z: number) => isBodyBlocked(x, z, stepTop, headTop)
       if (blocked(group.position.x, group.position.z) && !blocked(previousX, previousZ)) {
@@ -281,7 +324,7 @@ export function PlayerController() {
         }
         wasMoving.current = true
 
-        stepDistance.current += Math.hypot(movement.x, movement.z) * MOVE_SPEED * delta
+        stepDistance.current += Math.hypot(movement.x, movement.z) * speed * delta
         while (stepDistance.current >= STEP_DISTANCE) {
           stepDistance.current -= STEP_DISTANCE
           playFootstep()
@@ -297,14 +340,48 @@ export function PlayerController() {
       stepDistance.current = 0
     }
 
+    // Contrôle délégué (caisse, banc) : l'objet décide du déplacement
+    if (override) {
+      if (uiLocked) {
+        overrideInput.x = 0
+        overrideInput.z = 0
+      } else {
+        getMovementVector(overrideInput)
+      }
+      const { dx, dz } = override.update(delta, overrideInput, yaw)
+      group.position.x += dx
+      group.position.z += dz
+    }
+
     // Sous un plafond bas (conduit), impossible de se relever : on reste
     // accroupi même touche relâchée, jusqu'à en être sorti.
     const ceilingY = clampHeadHeight(group.position.x, group.position.z, PLAYER_RADIUS, Infinity)
     const lowCeiling = ceilingY < feetY.current + STANDING_EYE_HEIGHT + HEAD_CLEARANCE
-    setForcedCrouch(lowCeiling)
+    // Plus bas encore (tunnel) : à plat ventre, sans pouvoir se relever. On
+    // s'y met de soi-même, accroupi devant l'entrée.
+    const crouchHead = feetY.current + CROUCH_EYE_HEIGHT + HEAD_CLEARANCE
+    const ceilingNear = clampHeadHeight(group.position.x, group.position.z, PLAYER_RADIUS + CRAWL_LOOKAHEAD, Infinity)
+    const wantsLow = isCrouching() || lowCeiling
+    const crawling =
+      mode.current !== 'swim' &&
+      !override &&
+      !isScriptedMoveActive() &&
+      (ceilingY < crouchHead || (wantsLow && ceilingNear < crouchHead))
+    if (mode.current !== 'swim') mode.current = crawling ? 'crawl' : 'walk'
+    setForcedCrouch(lowCeiling && !crawling)
 
-    // Transition douce (pas instantanée) entre hauteur debout et accroupie
-    const targetEyeHeight = isCrouching() || lowCeiling ? CROUCH_EYE_HEIGHT : STANDING_EYE_HEIGHT
+    // Transition douce (pas instantanée) entre les hauteurs des yeux :
+    // imposée (assis...), à la nage, à plat ventre, accroupi ou debout
+    const imposedEyeHeight = getScriptedMoveOptions()?.eyeHeight ?? override?.eyeHeight
+    const targetEyeHeight =
+      imposedEyeHeight ??
+      (mode.current === 'swim'
+        ? SWIM_EYE_HEIGHT
+        : crawling
+          ? CRAWL_EYE_HEIGHT
+          : wantsLow
+            ? CROUCH_EYE_HEIGHT
+            : STANDING_EYE_HEIGHT)
     eyeHeight.current = THREE.MathUtils.damp(
       eyeHeight.current,
       targetEyeHeight,
@@ -322,6 +399,32 @@ export function PlayerController() {
       verticalVelocity.current = 0
     }
 
+    // NAGE : dans une eau plus profonde que la hauteur de flottaison, les
+    // pieds ne touchent pas le fond : le joueur remonte (ou s'enfonce un
+    // peu après un plongeon) jusqu'à flotter, sans gravité ni saut.
+    const surface = scripted ? null : waterSurfaceAt(group.position.x, group.position.z)
+    let swimming = false
+    if (surface !== null) {
+      const floatFeet = surface - SWIM_WATERLINE
+      const bottom = supportHeight(group.position.x, group.position.z, feetY.current + STEP_UP)
+      swimming = bottom < floatFeet - 0.05 && feetY.current <= floatFeet + 0.05
+      if (swimming) {
+        verticalVelocity.current = THREE.MathUtils.damp(verticalVelocity.current, 0, 6, delta)
+        feetY.current += verticalVelocity.current * delta
+        feetY.current = Math.max(bottom, THREE.MathUtils.damp(feetY.current, floatFeet, 2.5, delta))
+        grounded.current = false
+      }
+    }
+    // Sortie de l'eau (fond qui remonte, escalier) : on retombe sur le fond
+    if (!swimming && mode.current === 'swim') {
+      mode.current = 'walk'
+      verticalVelocity.current = 0
+    }
+    if (swimming) mode.current = 'swim'
+    // Hauteur de chute : depuis le point le plus haut atteint en l'air
+    if (grounded.current || swimming || scripted) airPeak.current = feetY.current
+    else airPeak.current = Math.max(airPeak.current, feetY.current)
+
     // Au sol : on suit le sol (marche montée ou descendue), ou on tombe s'il
     // s'est dérobé de plus de STEP_DOWN (bord d'une plateforme, d'un bassin)
     if (grounded.current && !scripted) {
@@ -335,17 +438,19 @@ export function PlayerController() {
     }
 
     // Le saut n'est déclenché que si le joueur est au sol
+    // À la nage : pas de saut, mais on peut se hisser hors de l'eau sur le
+    // bord du bassin. À plat ventre : rien.
     const jumpPressed = consumeJumpRequest()
-    if (jumpPressed && !immobile && grounded.current && !scripted) {
+    if (jumpPressed && !immobile && (grounded.current || swimming) && !scripted && mode.current !== 'crawl') {
       // Face à un rebord trop haut : on s'y hisse au lieu de sauter
-      if (!tryStartLedgeClimb(group.position.x, group.position.z, yaw, feetY.current)) {
+      if (!tryStartLedgeClimb(group.position.x, group.position.z, yaw, feetY.current) && !swimming) {
         verticalVelocity.current = JUMP_VELOCITY
         grounded.current = false
       }
     }
 
     // En l'air : gravité, puis atterrissage sur ce qui est sous les pieds
-    if (!grounded.current) {
+    if (!grounded.current && !swimming) {
       const previousFeetY = feetY.current
       verticalVelocity.current -= GRAVITY * delta
       feetY.current += verticalVelocity.current * delta
@@ -356,6 +461,20 @@ export function PlayerController() {
           verticalVelocity.current = 0
           grounded.current = true
           playLanding()
+          // Chute haute : réception (immobile le temps du clip)
+          const fall = airPeak.current - feetY.current
+          if (fall >= LAND_HEIGHT) {
+            const hard = fall >= HARD_LAND_HEIGHT
+            const timeScale = hard ? HARD_LAND_TIME_SCALE : LAND_TIME_SCALE
+            const duration = (hard ? HARD_LAND_CLIP_DURATION : LAND_CLIP_DURATION) / timeScale
+            const here = { x: group.position.x, z: group.position.z, feetY: feetY.current }
+            requestScriptedMove([here, here], duration, {
+              animation: hard ? 'hardland' : 'land',
+              facingYaw: yaw,
+              animationTimeScale: timeScale,
+            })
+          }
+          airPeak.current = feetY.current
         }
       }
     }
@@ -390,6 +509,7 @@ export function PlayerController() {
     group.position.y = displayFeetY.current + eyeHeight.current
 
     setPlayerGrounded(grounded.current)
+    setLocomotion(mode.current)
     setEyeHeight(eyeHeight.current)
     playerPosition.copy(group.position)
 

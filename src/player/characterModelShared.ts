@@ -13,6 +13,38 @@ export type AnimationName =
   // échelle (boucle sur place), se hisser sur un rebord (une seule fois)
   | 'climbladder'
   | 'climbledge'
+  // Mixamo, ajoutées le 2026-11-15 (voir tools/retarget-mixamo.mjs) :
+  // nage (avancer / sur place), atterrissages après une chute, levier
+  // (poignée de disjoncteur), bouton sur un pupitre, pousser une caisse
+  // (et lâcher), assis sur un banc, assis bas (toboggan), ramper sur le
+  // ventre, reculer assis sur les mains
+  | 'swim'
+  | 'treadwater'
+  | 'land'
+  | 'hardland'
+  | 'pulllever'
+  | 'pushbutton'
+  | 'push'
+  | 'pushstop'
+  | 'sitidle'
+  | 'sitdodge'
+  | 'lowcrawl'
+  | 'crawlback'
+
+// Clips joués une seule fois, figés sur leur dernière image jusqu'au fondu
+// vers l'animation suivante
+const ONCE_ANIMATIONS: AnimationName[] = ['climbledge', 'land', 'hardland', 'pulllever', 'pushbutton', 'pushstop', 'sitdodge']
+
+// Fondu plus long vers ces animations : changement de posture plus ample
+// (s'asseoir, se mettre à plat ventre, entrer dans l'eau)
+const SLOW_CROSSFADE: Partial<Record<AnimationName, number>> = {
+  sitidle: 0.45,
+  sitdodge: 0.35,
+  lowcrawl: 0.4,
+  crawlback: 0.4,
+  swim: 0.4,
+  treadwater: 0.4,
+}
 
 const CROSSFADE_DURATION = 0.25
 // Le clip d'origine dure plus longtemps que le saut réel dans le jeu.
@@ -39,12 +71,13 @@ export function initAnimation(
 ) {
   actions[initial]?.reset().play()
   currentRef.current = initial
-  // Se hisser sur un rebord : jouée une fois, figée sur sa dernière image
-  // (accroupi) jusqu'au fondu vers l'animation suivante
-  const ledge = actions.climbledge
-  if (ledge) {
-    ledge.setLoop(THREE.LoopOnce, 1)
-    ledge.clampWhenFinished = true
+  // Se hisser sur un rebord, atterrir, tirer un levier... : jouées une fois,
+  // figées sur leur dernière image jusqu'au fondu vers l'animation suivante
+  for (const name of ONCE_ANIMATIONS) {
+    const action = actions[name]
+    if (!action) continue
+    action.setLoop(THREE.LoopOnce, 1)
+    action.clampWhenFinished = true
   }
 }
 
@@ -53,12 +86,32 @@ export function initAnimation(
 // joueurs distants : même logique de lecture, seule la source de "quelle
 // animation jouer" change (les entrées locales, ou les données reçues du
 // réseau).
-export function applyAnimation(actions: ActionMap, target: AnimationName, currentRef: AnimationRef) {
-  if (target === currentRef.current) return
+export function applyAnimation(
+  actions: ActionMap,
+  target: AnimationName,
+  currentRef: AnimationRef,
+  // Vitesse de lecture imposée (négative = à l'envers), appliquée à chaque
+  // frame ; absente = vitesse normale
+  timeScale?: number,
+) {
   const nextAction = actions[target]
-  const prevAction = currentRef.current ? actions[currentRef.current] : null
-  nextAction?.reset().fadeIn(CROSSFADE_DURATION).play()
-  if (nextAction) nextAction.timeScale = target === 'jump' ? JUMP_TIME_SCALE : 1
-  prevAction?.fadeOut(CROSSFADE_DURATION)
-  currentRef.current = target
+  if (target !== currentRef.current) {
+    const prevAction = currentRef.current ? actions[currentRef.current] : null
+    // Fondu lent pour entrer dans une posture ample, ou pour en sortir
+    const fade = Math.max(
+      SLOW_CROSSFADE[target] ?? CROSSFADE_DURATION,
+      currentRef.current ? (SLOW_CROSSFADE[currentRef.current] ?? CROSSFADE_DURATION) : 0,
+    )
+    nextAction?.reset().fadeIn(fade).play()
+    if (nextAction) {
+      nextAction.timeScale = target === 'jump' ? JUMP_TIME_SCALE : 1
+      // Clip joué une fois, à l'envers (relever un levier) : il part de la fin
+      if (timeScale !== undefined && timeScale < 0 && nextAction.loop === THREE.LoopOnce) {
+        nextAction.time = nextAction.getClip().duration
+      }
+    }
+    prevAction?.fadeOut(fade)
+    currentRef.current = target
+  }
+  if (nextAction && timeScale !== undefined) nextAction.timeScale = timeScale
 }

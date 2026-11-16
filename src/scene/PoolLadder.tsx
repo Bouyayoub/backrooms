@@ -11,6 +11,7 @@ import {
   type ScriptedMoveOptions,
 } from '../player/playerState'
 import { getEnvironmentMap, nearbyLightLevel } from './skinMaterial'
+import { SWIM_WATERLINE } from '../player/locomotionConfig'
 
 // ÉCHELLE DE PISCINE, sur le modèle classique des piscines : deux rampes
 // d'inox séparées, chacune un tube qui sort du sol en retrait du bord, monte,
@@ -33,6 +34,9 @@ export type PoolLadderDef = {
   // Sol au bord, et fond du bassin
   topY: number
   bottomY: number
+  // Surface de l'eau, si elle est assez profonde pour nager : l'échelle
+  // s'arrête là où l'on flotte (voir SWIM_WATERLINE), pas au fond
+  waterY?: number
 }
 
 // --- Forme (repère local : z vers l'eau, 0 = le bord ; y = hauteur monde)
@@ -188,7 +192,11 @@ export function buildLadderClimb(def: PoolLadderDef, here: { x: number; z: numbe
   }
 
   // Les quatre positions clés
-  const base = at(CLIMB_DISTANCE, bottomY) // pied de l'échelle, dans l'eau
+  // Pied de l'échelle, dans l'eau : au fond, ou à la hauteur où l'on flotte
+  const lowest = def.waterY === undefined ? bottomY : Math.max(bottomY, def.waterY - SWIM_WATERLINE)
+  // En montant depuis l'eau : depuis la hauteur où l'on est
+  const baseY = fromTop ? lowest : Math.min(Math.max(lowest, here.feetY), topY - LAST_TREAD_DROP)
+  const base = at(CLIMB_DISTANCE, baseY)
   const tread = at(CLIMB_DISTANCE, topY - LAST_TREAD_DROP) // sur la dernière marche
   const edge = at(0.05, topY) // un pied posé sur le bord
   const deck = at(-0.6, topY) // debout sur le sol, entre les rampes

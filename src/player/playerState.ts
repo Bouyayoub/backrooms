@@ -48,6 +48,8 @@ export type ScriptedMoveOptions = {
   facingYaw?: number
   // Vitesse de lecture de l'animation (négative = à l'envers)
   animationTimeScale?: number
+  // Hauteur des yeux (caméra) imposée : assis, sur un toboggan...
+  eyeHeight?: number
 }
 export type ScriptedPoint = { x: number; z: number; feetY: number; t?: number; segment?: ScriptedMoveOptions }
 let scriptedMove: {
@@ -56,17 +58,36 @@ let scriptedMove: {
   elapsed: number
   options: ScriptedMoveOptions
   segment: number
+  onDone?: () => void
 } | null = null
 
-export function requestScriptedMove(points: ScriptedPoint[], duration: number, options: ScriptedMoveOptions = {}) {
+// `onDone` : appelé à l'arrivée (ex. s'asseoir : la posture assise prend
+// le relais du trajet)
+export function requestScriptedMove(
+  points: ScriptedPoint[],
+  duration: number,
+  options: ScriptedMoveOptions = {},
+  onDone?: () => void,
+) {
   if (points.length < 2) return
-  scriptedMove = { points, duration, elapsed: 0, options, segment: 0 }
+  scriptedMove = { points, duration, elapsed: 0, options, segment: 0, onDone }
+}
+
+// Temps écoulé depuis le début du déplacement scripté en cours (null s'il
+// n'y en a pas) : un levier, un bouton s'animent en suivant la main
+export function getScriptedMoveElapsed() {
+  return scriptedMove ? scriptedMove.elapsed : null
 }
 
 // Réglages en cours : ceux du déplacement, complétés par ceux du tronçon
 export function getScriptedMoveOptions(): ScriptedMoveOptions | null {
   if (!scriptedMove) return null
   return { ...scriptedMove.options, ...scriptedMove.points[scriptedMove.segment].segment }
+}
+
+// Arrêt net (téléportation : réapparition, ascenseur), sans onDone
+export function cancelScriptedMove() {
+  scriptedMove = null
 }
 
 export function isScriptedMoveActive() {
@@ -82,7 +103,11 @@ export function stepScriptedMove(delta: number): ScriptedPoint | null {
   scriptedMove.elapsed += delta
   const progress = Math.min(1, scriptedMove.elapsed / duration)
   scriptedMove.segment = sampleScriptedPath(points, duration, progress * duration, scriptedPosition)
-  if (progress >= 1) scriptedMove = null
+  if (progress >= 1) {
+    const done = scriptedMove.onDone
+    scriptedMove = null
+    done?.()
+  }
   return scriptedPosition
 }
 
@@ -113,6 +138,48 @@ export function sampleScriptedPath(points: ScriptedPoint[], duration: number, ti
   out.z = a.z + (b.z - a.z) * t
   out.feetY = a.feetY + (b.feetY - a.feetY) * t
   return index
+}
+
+// CONTRÔLE DÉLÉGUÉ : un objet prend la main sur les déplacements du joueur
+// tant qu'il est actif (pousser une caisse, rester assis). À chaque frame,
+// PlayerController lui donne l'entrée (avant/côté, repère du regard) et
+// applique le déplacement monde qu'il renvoie ; l'animation et la direction
+// du corps sont les siennes. Les collisions s'appliquent toujours.
+export type ControlOverride = {
+  update(delta: number, input: { x: number; z: number }, yaw: number): { dx: number; dz: number }
+  animation: AnimationName
+  animationTimeScale?: number
+  facingYaw: number
+  eyeHeight?: number
+}
+let controlOverride: ControlOverride | null = null
+
+export function setControlOverride(next: ControlOverride | null) {
+  controlOverride = next
+}
+
+export function getControlOverride() {
+  return controlOverride
+}
+
+// Direction imposée au corps (échelle, levier, caisse...), ou undefined :
+// le corps suit alors le regard
+export function getBodyFacingYaw(): number | undefined {
+  return getScriptedMoveOptions()?.facingYaw ?? controlOverride?.facingYaw
+}
+
+// MODE DE DÉPLACEMENT libre du joueur, décidé par PlayerController : à
+// pied, à la nage (eau trop profonde pour avoir pied), ou en rampant (sous
+// un plafond trop bas pour rester accroupi). Sert à l'animation.
+export type Locomotion = 'walk' | 'swim' | 'crawl'
+let locomotion: Locomotion = 'walk'
+
+export function setLocomotion(value: Locomotion) {
+  locomotion = value
+}
+
+export function getLocomotion() {
+  return locomotion
 }
 
 // Accroupi forcé : le joueur est sous un plafond bas (conduit) et ne peut

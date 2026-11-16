@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { getLookState } from '../input/lookInput'
-import { playerPosition, getEyeHeight, getLocalAnimationName, getScriptedMoveOptions } from '../player/playerState'
+import { playerPosition, getEyeHeight, getLocalAnimationName, getBodyFacingYaw } from '../player/playerState'
 import { getConnectionStatus, sendState } from './connection'
 
 // 15 fois par seconde : assez fluide pour que RemotePlayer interpole
@@ -25,8 +25,8 @@ export function useNetworkSync() {
         x: playerPosition.x,
         y: playerPosition.y,
         z: playerPosition.z,
-        // Direction du corps : celle imposée pendant une échelle ou un rebord
-        yaw: getScriptedMoveOptions()?.facingYaw ?? getLookState().yaw,
+        // Direction du corps : celle imposée (échelle, rebord, levier, caisse...)
+        yaw: getBodyFacingYaw() ?? getLookState().yaw,
         eyeHeight: getEyeHeight(),
         animation: getLocalAnimationName(),
       })

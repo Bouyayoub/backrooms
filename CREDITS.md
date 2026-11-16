@@ -79,3 +79,15 @@ FBX d'origine, renommés, sont dans `Desktop/Backrooms assets/animations/`) :
 |---|---|---|---|
 | `climbladder` (`climb_ladder.fbx`) | Climbing Ladder | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
 | `climbledge` (`climb_ledge.fbx`) | Braced Hang To Crouch | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `swim` (`swim.fbx`) | Swimming | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `treadwater` (`treadwater.fbx`) | Treading Water | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `land` (`land.fbx`) | Landing | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `hardland` (`hardland.fbx`) | Hard Landing | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `pulllever` (`pulllever.fbx`) | Pulling Lever | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `pushbutton` (`pushbutton.fbx`) | Button Pushing | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `push` (`push.fbx`) | Pushing | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `pushstop` (`pushstop.fbx`) | Push Stop | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `sitidle` (`sitidle.fbx`) | Sitting Idle | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `sitdodge` (`sitdodge.fbx`) | Dodge While Sitting | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `lowcrawl` (`crawl.fbx`) | Crawling | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `crawlback` (`crawlback.fbx`) | Crawl Backwards | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |

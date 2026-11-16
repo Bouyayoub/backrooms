@@ -83,6 +83,14 @@ try {
   const shot = await send('Page.captureScreenshot', { format: 'png' })
   fs.writeFileSync(path.resolve(output), Buffer.from(shot.result.data, 'base64'))
   console.log('Capture :', path.resolve(output))
+  // Relevé de trajectoire d'os (paramètre &trace=...), s'il y en a un
+  const data = await send('Runtime.evaluate', { expression: 'JSON.stringify(window.__previewData ?? null)', returnByValue: true })
+  const json = data.result?.result?.value
+  if (json && json !== 'null') {
+    const file = path.resolve(output.replace(/\.png$/, '') + '.json')
+    fs.writeFileSync(file, json)
+    console.log('Relevé :', file)
+  }
   ws.close()
 } finally {
   chrome.kill()

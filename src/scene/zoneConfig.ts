@@ -26,6 +26,8 @@ export type ZoneId =
   | 'minus1-a1'
   | 'minus1-b1'
   | 'minus1-final'
+  // Développement seulement : salle de test des animations (?start=anims)
+  | 'anim-test'
 
 // Une zone est un rectangle au sol (vu de dessus) : les salles n'ont plus
 // toutes la même largeur (le hub est deux fois plus large que le couloir du
@@ -238,6 +240,10 @@ const MINUS1_B1_BOUNDS: ZoneBounds = {
   maxZ: MINUS1_HUB_BOUNDS.maxZ,
 }
 const MINUS1_FINAL_SIZE = 20
+// Salle de test des animations : très loin de tout (x 600), atteinte
+// uniquement par le départ de debug ?start=anims
+export const ANIM_TEST_BOUNDS: ZoneBounds = { minX: 600, maxX: 628, minZ: -10, maxZ: 10 }
+
 const MINUS1_FINAL_BOUNDS: ZoneBounds = {
   minX: (MINUS1_HUB_BOUNDS.minX + MINUS1_HUB_BOUNDS.maxX) / 2 - MINUS1_FINAL_SIZE / 2,
   maxX: (MINUS1_HUB_BOUNDS.minX + MINUS1_HUB_BOUNDS.maxX) / 2 + MINUS1_FINAL_SIZE / 2,
@@ -386,6 +392,12 @@ export const ZONES: ZoneDef[] = [
     id: 'minus1-final',
     bounds: MINUS1_FINAL_BOUNDS,
     unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.z >= MINUS1_HUB_BOUNDS.maxZ - ZONE_UNLOCK_MARGIN,
+  },
+  {
+    // Jamais débloquée en jeu : seulement par le départ ?start=anims
+    id: 'anim-test',
+    bounds: ANIM_TEST_BOUNDS,
+    unlocksWhen: () => false,
   },
 ]
 

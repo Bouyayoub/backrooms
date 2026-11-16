@@ -12,6 +12,9 @@ import {
   getCameraDistance,
   setLocalAnimationName,
   getScriptedMoveOptions,
+  getControlOverride,
+  getBodyFacingYaw,
+  getLocomotion,
 } from './playerState'
 import { getLookState } from '../input/lookInput'
 import {
@@ -22,6 +25,11 @@ import {
   initAnimation,
   applyAnimation,
 } from './characterModelShared'
+import {
+  SWIM_ANIMATION_SPEED,
+  CRAWL_ANIMATION_SPEED,
+  CRAWL_BACK_ANIMATION_SPEED,
+} from './locomotionConfig'
 
 // Au-delà de cet avancement de la transition vers le viseur, le modèle est masqué
 const HIDE_MODEL_BLEND = 0.8
@@ -35,17 +43,52 @@ const WALK_ANIMATION: AnimationName = 'run'
 // Objet réutilisé chaque frame pour éviter d'en recréer un à chaque appel
 const movement = { x: 0, z: 0 }
 
-function pickAnimation(): AnimationName {
-  // Déplacement scripté (échelle, rebord) : son animation
-  const scripted = getScriptedMoveOptions()?.animation
-  if (scripted) return scripted
-  if (!isPlayerGrounded()) return 'jump'
+// Animation à jouer, et sa vitesse de lecture si elle est imposée
+const picked: { name: AnimationName; timeScale: number | undefined } = { name: 'idle', timeScale: undefined }
+
+function pickAnimation() {
+  picked.timeScale = undefined
+  // Déplacement scripté (échelle, rebord, levier...) : son animation
+  const scripted = getScriptedMoveOptions()
+  if (scripted?.animation) {
+    picked.name = scripted.animation
+    picked.timeScale = scripted.animationTimeScale
+    return picked
+  }
+  // Objet qui a pris la main (caisse poussée, banc)
+  const override = getControlOverride()
+  if (override) {
+    picked.name = override.animation
+    picked.timeScale = override.animationTimeScale
+    return picked
+  }
 
   getMovementVector(movement)
   const moving = movement.x !== 0 || movement.z !== 0
-
-  if (isCrouching() || isForcedCrouch()) return moving ? 'crouchwalk' : 'crouch'
-  return moving ? WALK_ANIMATION : 'idle'
+  const locomotion = getLocomotion()
+  if (locomotion === 'swim') {
+    picked.name = moving ? 'swim' : 'treadwater'
+    if (moving) picked.timeScale = SWIM_ANIMATION_SPEED
+    return picked
+  }
+  if (locomotion === 'crawl') {
+    // En reculant : assis sur les mains, face à ce qu'on fuit. Immobile :
+    // la pose de reptation figée
+    const backward = movement.z > 0.3
+    picked.name = backward ? 'crawlback' : 'lowcrawl'
+    picked.timeScale = !moving ? 0 : backward ? CRAWL_BACK_ANIMATION_SPEED : CRAWL_ANIMATION_SPEED
+    return picked
+  }
+  if (!isPlayerGrounded()) {
+    picked.name = 'jump'
+    return picked
+  }
+  if (isCrouching() || isForcedCrouch()) {
+    picked.name = moving ? 'crouchwalk' : 'crouch'
+    return picked
+  }
+  picked.name = moving ? WALK_ANIMATION : 'idle'
+  return picked
 }
 
 export function CharacterModel() {
@@ -59,23 +102,20 @@ export function CharacterModel() {
   }, [actions])
 
   useFrame(() => {
-    const next = pickAnimation()
-    applyAnimation(actions, next, currentAnimation)
-    const options = getScriptedMoveOptions()
-    if (options?.animationTimeScale !== undefined && actions[next]) {
-      actions[next].timeScale = options.animationTimeScale
-    }
+    const { name, timeScale } = pickAnimation()
+    applyAnimation(actions, name, currentAnimation, timeScale)
     // Publié pour que NetworkSync puisse l'envoyer à l'autre joueur, sans
     // avoir à recalculer la même logique une seconde fois ailleurs.
-    setLocalAnimationName(next)
+    setLocalAnimationName(name)
 
     if (groupRef.current) {
       // Les pieds restent au sol : le groupe caméra (parent) est à hauteur
       // des yeux, donc on redescend le modèle de cette même hauteur.
       groupRef.current.position.y = -getEyeHeight()
-      // Corps tourné vers l'échelle ou le rebord pendant un déplacement
-      // scripté, quel que soit le regard (le groupe parent suit le regard)
-      const facing = options?.facingYaw
+      // Corps tourné vers l'échelle, le levier, la caisse... pendant un
+      // déplacement scripté ou un contrôle délégué, quel que soit le regard
+      // (le groupe parent suit le regard)
+      const facing = getBodyFacingYaw()
       groupRef.current.rotation.y = facing === undefined ? 0 : facing - getLookState().yaw
       // Caméra quasiment aux yeux du personnage (viseur ouvert) : on masque
       // le modèle plutôt que de voir l'intérieur de son casque.

@@ -36,6 +36,7 @@ import {
 import { RoundPillars, pillarBlockers } from './RoundPillars'
 import { PoolRoomA1, A1_FLOOR_HOLES } from './PoolRoomA1'
 import { GroundTestCourse, GROUND_TEST_FLOOR_HOLES } from '../debug/GroundTestCourse'
+import { AnimationTestRoom } from '../debug/AnimationTestRoom'
 import { HUB_PILLARS } from './hubConfig'
 import {
   getZoneBounds,
@@ -303,6 +304,9 @@ export function Scene() {
       <GroundTestCourse />
       <RoomShell id="minus1-final" bounds={MINUS1_FINAL_BOUNDS} openings={MINUS1_FINAL_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_FINAL_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
+
+      {/* TEMPORAIRE (dev) : salle de test des animations, ?start=anims */}
+      {import.meta.env.DEV && <AnimationTestRoom />}
 
       <JumpscareMonster />
       <DeathDirector />

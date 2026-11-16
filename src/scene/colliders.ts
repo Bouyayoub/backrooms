@@ -204,3 +204,13 @@ export function castCameraRay(
 
   return fraction
 }
+
+// Un rectangle (vu de dessus) chevauche-t-il un obstacle (autre que
+// `ignoreId`) ? Sert aux objets déplaçables (caisse poussée).
+export function boxHitsColliders(box: { minX: number; maxX: number; minZ: number; maxZ: number }, ignoreId: string) {
+  for (const [id, other] of colliders) {
+    if (id === ignoreId) continue
+    if (box.minX < other.maxX && box.maxX > other.minX && box.minZ < other.maxZ && box.maxZ > other.minZ) return true
+  }
+  return false
+}

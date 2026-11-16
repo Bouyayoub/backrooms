@@ -43,13 +43,10 @@ import {
   WINCH_INTERACT_DISTANCE,
   LEVER_WALL_X,
   LEVER_Z,
-  LEVER_Y,
-  LEVER_INTERACT_DISTANCE,
 } from './ventConfig'
+import { BreakerLever, type BreakerLeverDef } from './BreakerLever'
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
-
-const leverHandleMaterial = new THREE.MeshStandardMaterial({ color: '#8a1d16', roughness: 0.6 })
 
 // --- Conduit ----------------------------------------------------------------
 // Plafond bas (voir LowPassage) : on n'y entre qu'accroupi, et on ne peut
@@ -260,59 +257,36 @@ function Winch() {
 }
 
 // --- Levier (côté salle B) ----------------------------------------------------
+// Poignée de disjoncteur (voir BreakerLever) : conçue d'après l'animation
+// Mixamo « Pulling Lever », qui abaisse une poignée de 60° vers la droite
+// à hauteur de poitrine. Montée sur le coffret électrique ("Power Box 01",
+// Poly Haven, voir CREDITS.md : 0,5 m de haut, ~11 cm d'épaisseur), lui-même
+// fixé au mur, face à la salle B (-X). La porte s'ouvre quand la poignée
+// arrive en bas ; plus d'interaction ensuite.
 
-const LEVER_UP_ANGLE = 0
-const LEVER_DOWN_ANGLE = Math.PI
-const LEVER_SPEED = 8
-// Coffret électrique ("Power Box 01", Poly Haven, voir CREDITS.md) qui
-// porte le levier : 0,5 m de haut, ~11 cm d'épaisseur
 const LEVER_BOX_PATH = '/models/props/power_box.glb'
 const LEVER_BOX_HEIGHT = 0.5
 const LEVER_BOX_DEPTH = 0.11
+const LEVER_DEF: BreakerLeverDef = {
+  id: 'vent-lever',
+  x: LEVER_WALL_X,
+  z: LEVER_Z,
+  normal: { x: -1, z: 0 },
+  floorY: FLOOR_Y,
+  boxDepth: LEVER_BOX_DEPTH,
+}
+
+// Coffret dans le repère du levier (origine sur l'axe de la poignée, sur la
+// face du coffret, -Z vers le mur) ; l'axe un peu sous son milieu
+const leverBox = (
+  <group position={[0, -LEVER_BOX_HEIGHT / 2 + 0.03, -LEVER_BOX_DEPTH / 2]}>
+    <FittedModel path={LEVER_BOX_PATH} height={LEVER_BOX_HEIGHT} />
+  </group>
+)
 
 function Lever() {
   const open = useSyncExternalStore(subscribeVent, isVentDoorOpen)
-  const pivotRef = useRef<THREE.Group>(null)
-
-  // Interaction ponctuelle (pas de maintien) ; retirée une fois la porte
-  // ouverte, il n'y a plus rien à faire avec ce levier.
-  useEffect(() => {
-    if (open) return
-    return registerInteractable({
-      id: 'vent-lever',
-      x: LEVER_WALL_X - 0.1,
-      z: LEVER_Z,
-      maxDistance: LEVER_INTERACT_DISTANCE,
-      label: 'Abaisser le levier',
-      onInteract: openVentDoor,
-    })
-  }, [open])
-
-  useFrame((_, delta) => {
-    const pivot = pivotRef.current
-    if (!pivot) return
-    pivot.rotation.z = THREE.MathUtils.damp(
-      pivot.rotation.z,
-      open ? LEVER_DOWN_ANGLE : LEVER_UP_ANGLE,
-      LEVER_SPEED,
-      delta,
-    )
-  })
-
-  return (
-    <group position={[LEVER_WALL_X, LEVER_Y, LEVER_Z]}>
-      {/* Coffret fixé au mur, porte face à la salle B (vers -X) */}
-      <group position={[-LEVER_BOX_DEPTH / 2, -LEVER_BOX_HEIGHT / 2, 0]} rotation={[0, -Math.PI / 2, 0]}>
-        <FittedModel path={LEVER_BOX_PATH} height={LEVER_BOX_HEIGHT} />
-      </group>
-      {/* Poignée : pivote autour de l'axe Z, du haut (fermé) vers le bas */}
-      <group ref={pivotRef} position={[-LEVER_BOX_DEPTH - 0.03, 0, 0]}>
-        <mesh position={[0, 0.18, 0]} material={leverHandleMaterial}>
-          <boxGeometry args={[0.05, 0.36, 0.05]} />
-        </mesh>
-      </group>
-    </group>
-  )
+  return <BreakerLever def={LEVER_DEF} down={open} oneWay onChange={(down) => down && openVentDoor()} box={leverBox} />
 }
 
 // --- Porte ----------------------------------------------------------------------

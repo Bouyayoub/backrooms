@@ -34,5 +34,3 @@ export const WINCH_INTERACT_DISTANCE = 1.4
 // demi-épaisseur de la frontière), à 2 m de la sortie du couloir.
 export const LEVER_WALL_X = EXIT_ROOM.maxX - WALL_THICKNESS / 2
 export const LEVER_Z = VENT_DOOR_Z - 2
-export const LEVER_Y = FLOOR_Y + 1.3
-export const LEVER_INTERACT_DISTANCE = 1.5

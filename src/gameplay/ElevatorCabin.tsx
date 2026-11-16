@@ -1,11 +1,12 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { registerInteractable } from '../interaction/interactionState'
 import { playerPosition, requestTeleport } from '../player/playerState'
 import { getRemoteState, getRemoteStateAge } from '../network/remotePlayerState'
 import { getZoneBounds, type ZoneBounds } from '../scene/zoneConfig'
 import { playElevatorDing, playKeypadError, setElevatorRide } from '../audio/soundManager'
-import { IndustrialButton } from './IndustrialButton'
+import { ShelfButton, shelfButtonSpot, type ShelfButtonDef } from './ShelfButton'
+import { startButtonPress } from './buttonPress'
 import {
   getCabinFloor,
   isElevatorMoving,
@@ -52,16 +53,16 @@ function isTeammateAboard(floor: Floor) {
 
 // --- Bouton de la cabine ------------------------------------------------------------
 // Sur le mur latéral est (+X, simple plan), près de la porte, tourné vers
-// l'intérieur (-X)
+// l'intérieur (-X). À plat sur une tablette, à la hauteur du geste d'appui
+// (voir ShelfButton) : le trajet part quand le doigt enfonce le bouton.
 
-const BUTTON_Y = FLOOR_Y + 1.2
 const BUTTON_OFFSET_FROM_DOOR = 0.5
 const BUTTON_INTERACT_DISTANCE = 1.3
 
 function CabinButton({ floor }: { floor: Floor }) {
   const bounds = CABIN_BOUNDS[floor]
-  const x = bounds.maxX
   const z = ELEVATOR_DOOR_Z + floorOffset(floor).z - BUTTON_OFFSET_FROM_DOOR
+  const shelf = useMemo<ShelfButtonDef>(() => ({ x: bounds.maxX, z, normal: { x: -1, z: 0 }, floorY: FLOOR_Y }), [bounds.maxX, z])
   // Utilisable quand la cabine est arrêtée à ce niveau
   const ready = useSyncExternalStore(
     subscribeElevator,
@@ -71,26 +72,28 @@ function CabinButton({ floor }: { floor: Floor }) {
 
   useEffect(() => {
     if (!ready) return
+    const spot = shelfButtonSpot(shelf)
     return registerInteractable({
       id: `elevator-cabin-button-${floor}`,
-      x: x - 0.1,
-      z,
+      x: spot.x,
+      z: spot.z,
       maxDistance: BUTTON_INTERACT_DISTANCE,
-      // Refusé (buzzer) si l'autre joueur, connecté, n'est pas à bord
       label: 'Fermer les portes',
       onInteract: () => {
-        if (!isTeammateAboard(floor)) {
-          playKeypadError()
-          return
-        }
-        requestElevatorTravel(target)
+        startButtonPress(spot, () => {
+          // Refusé (buzzer) si l'autre joueur, connecté, n'est pas à bord
+          if (!isTeammateAboard(floor)) {
+            playKeypadError()
+            return
+          }
+          requestElevatorTravel(target)
+        })
       },
     })
-  }, [ready, floor, x, z, target])
+  }, [ready, floor, shelf, target])
 
-  // Rotation : le bouton (+Y du modèle) regarde vers -X (voir
-  // IndustrialButton) ; allumé pendant le trajet
-  return <IndustrialButton position={[x, BUTTON_Y, z]} rotation={[0, 0, Math.PI / 2]} isHeld={isElevatorMoving} />
+  // Allumé pendant le trajet
+  return <ShelfButton def={shelf} isLit={isElevatorMoving} />
 }
 
 // --- Déroulé d'un trajet, chaque frame ---------------------------------------------------

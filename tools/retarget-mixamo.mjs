@@ -80,10 +80,12 @@ const rootMotion = {}
 const newAnimations = []
 
 for (const spec of specs) {
-  const [name, rest] = spec.split('=')
+  const name = spec.slice(0, spec.indexOf('='))
+  const rest = spec.slice(spec.indexOf('=') + 1)
   const cut = rest.lastIndexOf(':')
   const file = rest.slice(0, cut)
-  const mode = rest.slice(cut + 1)
+  const [mode, ...flags] = rest.slice(cut + 1).split(',')
+  const opts = Object.fromEntries(flags.map((f) => [f.split('=')[0], f.includes('=') ? Number(f.split('=')[1]) : true]))
   const buf = fs.readFileSync(file)
   const source = new FBXLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '')
   const bones = new Map()
@@ -111,16 +113,21 @@ for (const spec of specs) {
   const yawOf = (v) => Math.atan2(-v.z, v.x)
   const restYaw = yawOf(hipLine())
   const clip = source.animations[0]
+  const from = opts.from ?? 0
+  const to = Math.min(opts.to ?? clip.duration, clip.duration)
   const mixer = new THREE.AnimationMixer(source)
   mixer.clipAction(clip).play()
-  mixer.setTime(0)
+  mixer.setTime(opts.face ?? from)
   source.updateMatrixWorld(true)
-  const facingFix = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), restYaw - yawOf(hipLine()))
-  console.log(name, 'redressé de', (((restYaw - yawOf(hipLine())) * 180) / Math.PI).toFixed(1), '°')
+  const facingFix = new THREE.Quaternion().setFromAxisAngle(
+    new THREE.Vector3(0, 1, 0),
+    opts.keepfacing ? 0 : restYaw - yawOf(hipLine()),
+  )
+  if (!opts.keepfacing) console.log(name, 'redressé de', (((restYaw - yawOf(hipLine())) * 180) / Math.PI).toFixed(1), '°')
   // Position d'un os par rapport au bassin, dans le repère redressé
   const relative = (boneName, hipsPos) =>
     bones.get(boneName).getWorldPosition(new THREE.Vector3()).sub(hipsPos).applyQuaternion(facingFix).multiplyScalar(k)
-  const count = Math.round(clip.duration * FPS) + 1
+  const count = Math.round((to - from) * FPS) + 1
   const times = []
   const rot = new Map(order.map((i) => [i, []]))
   const hipsPos = []
@@ -130,8 +137,8 @@ for (const spec of specs) {
   let sHips0 = null
 
   for (let f = 0; f < count; f++) {
-    const t = Math.min(clip.duration - 1e-4, f / FPS)
-    times.push(t)
+    const t = Math.min(clip.duration - 1e-4, from + f / FPS)
+    times.push(f / FPS)
     mixer.setTime(t)
     source.updateMatrixWorld(true)
     const sp = sHips.getWorldPosition(new THREE.Vector3())
@@ -175,7 +182,13 @@ for (const spec of specs) {
     // Bassin : en place (rootmotion : déplacement rendu par le jeu) ou
     // relatif à la première image (boucle sur place)
     let world = targetHips.clone()
-    if (mode !== 'rootmotion') {
+    if (mode === 'floor') {
+      // Hauteur absolue du bassin du clip (son sol = celui du modèle)
+      const d = moved.clone().multiplyScalar(k).applyMatrix4(R)
+      world.x += d.x
+      world.z += d.z
+      world.y = (sp.y + (opts.dy ?? 0)) * k
+    } else if (mode !== 'rootmotion') {
       const d = moved.clone().multiplyScalar(k).applyMatrix4(R)
       world = world.add(d)
     }
@@ -187,7 +200,22 @@ for (const spec of specs) {
   // bas touche en moyenne le sol du modèle (y = 0). Sans ça, un clip aux
   // jambes pliées (échelle) garderait le bassin à sa hauteur debout et le
   // personnage flotterait.
-  if (mode !== 'rootmotion') {
+  // Clip qui avance (nage, poussée) rejoué sur place : on retire l'avancée
+  // régulière entre la première et la dernière image (la boucle se
+  // referme sans saut)
+  if (opts.nodrift) {
+    const first = hipsWorld[0].clone()
+    const last = hipsWorld[hipsWorld.length - 1].clone()
+    console.log(name, 'avancée retirée', last.clone().sub(first).setY(0).length().toFixed(3), 'unités modèle')
+    hipsWorld.forEach((w, i) => {
+      const p = i / (hipsWorld.length - 1)
+      w.x -= (last.x - first.x) * p
+      w.z -= (last.z - first.z) * p
+    })
+  }
+  if (mode === 'floor') {
+    // rien : hauteurs du clip
+  } else if (mode !== 'rootmotion') {
     const meanLowest = hipsWorld.reduce((sum, w, i) => sum + w.y + lowestToe[i], 0) / hipsWorld.length
     hipsWorld.forEach((w) => (w.y -= meanLowest))
     console.log(name, 'bassin recalé de', (-meanLowest).toFixed(3))
@@ -204,7 +232,7 @@ for (const spec of specs) {
   }
   if (mode === 'rootmotion') rootMotion[name] = { duration: clip.duration, ...sample }
   newAnimations.push({ name, times, rot, hipsPos })
-  console.log(name, 'durée', clip.duration.toFixed(2), 's', count, 'images', mode)
+  console.log(name, 'durée', (to - from).toFixed(2), 's', count, 'images', mode, 'k', k.toFixed(5))
 }
 
 // ---------- GLB : écriture des nouvelles animations

@@ -1,5 +1,5 @@
 import { SPAWN_POINT } from '../scene/dimensions'
-import { MINUS1_RESPAWN, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
+import { MINUS1_RESPAWN, ANIM_TEST_BOUNDS, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 
 // TEMPORAIRE, dev uniquement : démarrer directement devant une énigme pour
 // enchaîner les tests, via un paramètre dans l'adresse :
@@ -12,6 +12,7 @@ import { MINUS1_RESPAWN, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 //   http://localhost:5173/?start=minus1  → hub du niveau -1, face à l'ascenseur
 //   http://localhost:5173/?start=a1      → salle A1 du -1, palier d'entrée (passerelle, échelles)
 //   http://localhost:5173/?start=ground  → salle B1 du -1, parcours de test du sol variable
+//   http://localhost:5173/?start=anims   → salle de test des animations (AnimationTestRoom)
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
 // réapparitions après une mort se font au même point de départ.
@@ -87,6 +88,13 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     z: minus1B1.maxZ - 2.25,
     yaw: Math.PI / 2, // vers -X, le parcours
     zones: ['minus1-hub', 'minus1-b1'],
+  },
+  // Salle de test des animations : au milieu, face au mur des stations
+  anims: {
+    x: ANIM_TEST_BOUNDS.minX + 14,
+    z: ANIM_TEST_BOUNDS.minZ + 10,
+    yaw: 0, // vers -Z
+    zones: ['anim-test'],
   },
 }
 
