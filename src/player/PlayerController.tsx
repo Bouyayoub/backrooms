@@ -24,6 +24,7 @@ import {
   cancelScriptedMove,
   setLocomotion,
   type Locomotion,
+  type FrontCamera,
 } from './playerState'
 import {
   SWIM_WATERLINE,
@@ -89,6 +90,10 @@ const CAMERA_BLEND_SPEED = 12 // vitesse de la transition troisième personne <-
 // avance, elle, instantanément : on ne doit jamais voir à travers un mur).
 const CAMERA_WALL_MARGIN = 0.2
 const CAMERA_RETURN_SPEED = 8
+// Caméra de face (glissade dans un tuyau) : passage rapide vers elle, retour
+// plus lent derrière le joueur une fois arrivé
+const FRONT_CAMERA_IN_SPEED = 6
+const FRONT_CAMERA_OUT_SPEED = 2.2
 
 // Le joueur est un cercle de rayon PLAYER_RADIUS : il tient sur une
 // plateforme tant qu'un bout de ce cercle est dessus (il ne tombe pas dès
@@ -170,6 +175,20 @@ const movement = { x: 0, z: 0 }
 const overrideInput = { x: 0, z: 0 }
 const cameraTarget = { x: 0, y: 0, z: 0 }
 const waterCurrent = { x: 0, z: 0 }
+const frontTarget = new THREE.Vector3()
+const frontPosition = new THREE.Vector3()
+// Changement de plan (le tronçon passe à une autre caméra de face) : fondu
+// depuis la position réelle de la caméra à cet instant
+const frontFrom = new THREE.Vector3()
+const lastCameraWorld = new THREE.Vector3()
+const FRONT_CAMERA_CUT_TIME = 0.45
+const frontLookMatrix = new THREE.Matrix4()
+const frontQuaternion = new THREE.Quaternion()
+const groupQuaternion = new THREE.Quaternion()
+const normalPosition = new THREE.Vector3()
+const normalQuaternion = new THREE.Quaternion()
+const normalEuler = new THREE.Euler()
+const WORLD_UP = new THREE.Vector3(0, 1, 0)
 
 export function PlayerController() {
   const groupRef = useRef<THREE.Group>(null)
@@ -186,6 +205,12 @@ export function PlayerController() {
   const cameraBlend = useRef(0)
   // Part (0 à 1) de la distance normale de la caméra effectivement utilisée
   const cameraReach = useRef(1)
+  // Part de la caméra de face (0 = caméra normale), et ses derniers réglages
+  // (gardés pour le retour en douceur une fois le tronçon fini)
+  const frontBlend = useRef(0)
+  const lastFrontCamera = useRef<FrontCamera | null>(null)
+  // Avancement du fondu entre deux plans (1 = fini)
+  const frontCut = useRef(1)
   // À pied, à la nage ou en rampant (voir locomotionConfig)
   const mode = useRef<Locomotion>('walk')
   // Point le plus haut atteint depuis que les pieds ont quitté le sol :
@@ -496,10 +521,14 @@ export function PlayerController() {
     // n'ont pas besoin qu'on bouge pour nous repousser). Un obstacle en
     // hauteur ne bloque que si la tête le dépasse : linteau franchi debout
     // mais pas en sautant, conduit franchi seulement accroupi.
+    // Sauf pendant un trajet imposé qui traverse les obstacles (glissade
+    // dans un tuyau : sinon on serait repoussé hors du tuyau)
     const headY = feetY.current + eyeHeight.current + HEAD_CLEARANCE
-    const resolved = resolveCollisions(group.position.x, group.position.z, PLAYER_RADIUS, headY)
-    group.position.x = resolved.x
-    group.position.z = resolved.z
+    if (!getScriptedMoveOptions()?.passThrough) {
+      const resolved = resolveCollisions(group.position.x, group.position.z, PLAYER_RADIUS, headY)
+      group.position.x = resolved.x
+      group.position.z = resolved.z
+    }
 
     // Complète la poussée ci-dessus pour le cas où le joueur est déjà pile
     // centré sous l'obstacle (saut sur place) : la tête se cogne au plafond
@@ -544,6 +573,51 @@ export function PlayerController() {
         : THREE.MathUtils.damp(cameraReach.current, reach, CAMERA_RETURN_SPEED, delta)
     camera.position.set(0, upOffset * cameraReach.current, backOffset * cameraReach.current)
     setCameraDistance(Math.hypot(upOffset, backOffset) * cameraReach.current)
+
+    // Caméra de face (glissade dans un tuyau, salle A3) : devant le
+    // personnage, tournée vers lui ; mélangée à la caméra normale
+    const front = getScriptedMoveOptions()?.frontCamera
+    if (front && front !== lastFrontCamera.current) {
+      // Nouveau plan : fondu depuis là où est la caméra, sauf au tout début
+      // (la caméra normale fait alors le lien, par frontBlend)
+      frontCut.current = frontBlend.current > 0 ? 0 : 1
+      frontFrom.copy(lastCameraWorld)
+      lastFrontCamera.current = front
+    }
+    frontBlend.current = THREE.MathUtils.damp(
+      frontBlend.current,
+      front ? 1 : 0,
+      front ? FRONT_CAMERA_IN_SPEED : FRONT_CAMERA_OUT_SPEED,
+      delta,
+    )
+    if (frontBlend.current < 0.002) frontBlend.current = 0
+    const shot = lastFrontCamera.current
+    if (frontBlend.current > 0 && shot) {
+      frontTarget.set(group.position.x, displayFeetY.current + shot.height, group.position.z)
+      shot.place(group.position.x, displayFeetY.current, group.position.z, frontPosition)
+      if (frontCut.current < 1) {
+        frontCut.current = Math.min(1, frontCut.current + delta / FRONT_CAMERA_CUT_TIME)
+        frontPosition.lerpVectors(frontFrom, frontPosition, THREE.MathUtils.smoothstep(frontCut.current, 0, 1))
+      }
+      // Orientation monde de la caméra (regard vers le personnage), puis
+      // ramenée dans le repère du groupe (tourné par le regard)
+      frontLookMatrix.lookAt(frontPosition, frontTarget, WORLD_UP)
+      frontQuaternion.setFromRotationMatrix(frontLookMatrix)
+      group.updateMatrixWorld()
+      group.getWorldQuaternion(groupQuaternion)
+      frontQuaternion.premultiply(groupQuaternion.invert())
+      group.worldToLocal(frontPosition)
+
+      normalPosition.copy(camera.position)
+      normalQuaternion.setFromEuler(normalEuler.set(pitch, 0, 0))
+      const b = frontBlend.current
+      camera.position.lerpVectors(normalPosition, frontPosition, b)
+      camera.quaternion.slerpQuaternions(normalQuaternion, frontQuaternion, b)
+      setCameraDistance(THREE.MathUtils.lerp(Math.hypot(upOffset, backOffset) * cameraReach.current, 1.5, b))
+    } else {
+      camera.rotation.set(pitch, 0, 0)
+    }
+    camera.getWorldPosition(lastCameraWorld)
   })
 
   return (

@@ -236,7 +236,7 @@ const MINUS1_A1_BOUNDS: ZoneBounds = {
   maxZ: MINUS1_HUB_BOUNDS.maxZ,
 }
 // Aile des bassins, dans le prolongement de A1 vers +X : A2 (salle des
-// vannes) puis A3 (toboggans, provisoire : vide pour l'instant)
+// vannes) puis A3 (salle des tuyaux)
 // A2 : 10 × 9 m, calée sur le coin minZ de A1 (son arche d'entrée)
 const MINUS1_A2_BOUNDS: ZoneBounds = {
   minX: MINUS1_A1_BOUNDS.maxX,
@@ -244,11 +244,12 @@ const MINUS1_A2_BOUNDS: ZoneBounds = {
   minZ: MINUS1_HUB_BOUNDS.minZ,
   maxZ: MINUS1_HUB_BOUNDS.minZ + 9,
 }
+// A3 : 10 × 9,6 m (salle des tuyaux), derrière le quai de A2
 const MINUS1_A3_BOUNDS: ZoneBounds = {
   minX: MINUS1_A2_BOUNDS.maxX,
-  maxX: MINUS1_A2_BOUNDS.maxX + MINUS1_SIDE_ROOM_WIDTH,
+  maxX: MINUS1_A2_BOUNDS.maxX + 10,
   minZ: MINUS1_HUB_BOUNDS.minZ,
-  maxZ: MINUS1_HUB_BOUNDS.maxZ,
+  maxZ: MINUS1_HUB_BOUNDS.minZ + 9.6,
 }
 const MINUS1_B1_BOUNDS: ZoneBounds = {
   minX: MINUS1_HUB_BOUNDS.minX - MINUS1_SIDE_ROOM_WIDTH,

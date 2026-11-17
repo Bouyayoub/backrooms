@@ -38,6 +38,8 @@ export const ASSET_PATHS = [
   // Salle A2 du niveau -1 : moteur de la pompe, tuyaux et vanne d'arrivée
   '/models/props/pump_motor.glb',
   '/models/props/pipes.glb',
+  // Voyant du circuit de la salle A3
+  '/models/props/caged_lamp.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',
@@ -97,6 +99,10 @@ export const ASSET_PATHS = [
   '/audio/pump_motor.mp3',
   '/audio/drain_suction.mp3',
   '/audio/valve_squeak.mp3',
+  // Salle A3 du niveau -1
+  '/audio/flap_latch.mp3',
+  '/audio/circuit_buzz.mp3',
+  '/audio/system_start.mp3',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est

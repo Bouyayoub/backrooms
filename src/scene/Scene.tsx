@@ -36,6 +36,7 @@ import {
 import { RoundPillars, pillarBlockers } from './RoundPillars'
 import { PoolRoomA1, A1_FLOOR_HOLES } from './PoolRoomA1'
 import { PoolRoomA2 } from './PoolRoomA2'
+import { PoolRoomA3 } from './PoolRoomA3'
 import { A2_ENTRY_ARCH, A2_EXIT_ARCH } from '../gameplay/a2Config'
 import { GroundTestCourse, GROUND_TEST_FLOOR_HOLES } from '../debug/GroundTestCourse'
 import { AnimationTestRoom } from '../debug/AnimationTestRoom'
@@ -83,8 +84,10 @@ const MINUS1_A1_BOUNDS = getZoneBounds('minus1-a1')
 const MINUS1_A2_BOUNDS = getZoneBounds('minus1-a2')
 const MINUS1_A3_BOUNDS = getZoneBounds('minus1-a3')
 const MINUS1_B1_BOUNDS = getZoneBounds('minus1-b1')
-// Toute la salle A2 est percée (cuve, balcon et quai en blocs)
+// Toute la salle A2 est percée (cuve, balcon et quai en blocs), A3 aussi
+// (mezzanine et contrebas)
 const MINUS1_A2_FLOOR_HOLES = [MINUS1_A2_BOUNDS]
+const MINUS1_A3_FLOOR_HOLES = [MINUS1_A3_BOUNDS]
 const MINUS1_FINAL_BOUNDS = getZoneBounds('minus1-final')
 // Pas de dalle lumineuse au-dessus d'un pilier
 const MINUS1_HUB_BLOCKERS = pillarBlockers(MINUS1_HUB_PILLARS)
@@ -311,8 +314,17 @@ export function Scene() {
       />
       <PoolRoomA2 />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_A2_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
-      {/* A3 : provisoire (vide), derrière le quai de A2 */}
-      <RoomShell id="minus1-a3" bounds={MINUS1_A3_BOUNDS} openings={MINUS1_A3_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
+      {/* A3 : la salle des tuyaux (mezzanine, deux tuyaux, circuit) */}
+      <RoomShell
+        id="minus1-a3"
+        bounds={MINUS1_A3_BOUNDS}
+        openings={MINUS1_A3_OPENINGS}
+        theme={POOL_THEME}
+        height={POOL_ROOM_HEIGHT}
+        floorHoles={MINUS1_A3_FLOOR_HOLES}
+        showFloor={false}
+      />
+      <PoolRoomA3 />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_A3_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
       <RoomShell
         id="minus1-b1"

@@ -50,6 +50,23 @@ export type ScriptedMoveOptions = {
   animationTimeScale?: number
   // Hauteur des yeux (caméra) imposée : assis, sur un toboggan...
   eyeHeight?: number
+  // Caché aux yeux de l'autre joueur (dans un tuyau de la salle A3)
+  hidden?: boolean
+  // Traverse les obstacles : le trajet est entièrement imposé (dans un
+  // tuyau, qui est lui-même un obstacle pour qui marche à côté)
+  passThrough?: boolean
+  // Caméra placée devant le personnage et tournée vers lui (glissade dans
+  // un tuyau, voir PlayerController)
+  frontCamera?: FrontCamera
+}
+
+// Caméra de face : `place` écrit dans `out` sa position (monde) pour un
+// personnage dont les pieds sont en (x, feetY, z) — par exemple un peu plus
+// loin dans le tuyau où il glisse ; elle vise le personnage à `height` m
+// au-dessus de ses pieds.
+export type FrontCamera = {
+  place: (x: number, feetY: number, z: number, out: Vector3) => void
+  height: number
 }
 export type ScriptedPoint = { x: number; z: number; feetY: number; t?: number; segment?: ScriptedMoveOptions }
 let scriptedMove: {
@@ -88,6 +105,11 @@ export function getScriptedMoveOptions(): ScriptedMoveOptions | null {
 // Arrêt net (téléportation : réapparition, ascenseur), sans onDone
 export function cancelScriptedMove() {
   scriptedMove = null
+}
+
+// Le personnage doit-il être caché à l'autre joueur ?
+export function isPlayerHiddenFromOthers() {
+  return getScriptedMoveOptions()?.hidden === true
 }
 
 export function isScriptedMoveActive() {

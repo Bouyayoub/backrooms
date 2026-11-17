@@ -11,6 +11,8 @@ export type RemoteState = {
   yaw: number
   eyeHeight: number
   animation: AnimationName
+  // Caché (dans un tuyau de la salle A3)
+  hidden?: boolean
 }
 
 let state: RemoteState | null = null

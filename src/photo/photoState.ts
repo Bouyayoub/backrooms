@@ -117,6 +117,9 @@ export function getLastShotTime() {
 // instant : viseur prêt tout de suite, sans sortir l'appareil (bande-annonce)
 export function openViewfinder(options: { instant?: boolean } = {}) {
   if (viewfinderOpen || galleryOpen) return
+  // Pas d'appareil pendant un trajet imposé (glissade dans un tuyau,
+  // échelle, levier...) ni quand un objet a pris la main (caisse, banc)
+  if (!options.instant && (isScriptedMoveActive() || getControlOverride() !== null)) return
   viewfinderOpen = true
   putAwayUntil = 0
   cameraPose = !options.instant && cameraPoseAllowed()
@@ -164,6 +167,8 @@ export function toggleGallery() {
 export function takePhoto() {
   // Pas encore d'appareil dans les mains
   if (!viewfinderReady) return
+  // Trajet imposé commencé entre-temps
+  if (isScriptedMoveActive()) return
 
   // Appareil plein : ni flash, ni son, ni photo (le monstre n'entend rien)
   if (getPhotos().length >= MAX_PHOTOS) {

@@ -234,3 +234,60 @@ export function playDrainSuction(volume: number) {
 export function playValveSqueak(volume = 1) {
   playOnce(valveSqueakAudio, 0.7 * volume)
 }
+
+// Joue seulement un extrait d'un son plus long (`start`, `duration` en
+// secondes), avec un court fondu à la fin
+function playSegment(getAudio: () => HTMLAudioElement, start: number, duration: number, volume: number) {
+  const audio = getAudio()
+  const target = Math.min(1, Math.max(0, volume))
+  audio.volume = target
+  audio.currentTime = start
+  audio.play().catch(() => {})
+  const token = Symbol()
+  ;(audio as HTMLAudioElement & { segmentToken?: symbol }).segmentToken = token
+  const fade = Math.min(0.4, duration / 3)
+  const begin = performance.now()
+  const tick = () => {
+    if ((audio as HTMLAudioElement & { segmentToken?: symbol }).segmentToken !== token) return
+    const elapsed = (performance.now() - begin) / 1000
+    if (elapsed >= duration) {
+      audio.pause()
+      return
+    }
+    audio.volume = target * Math.min(1, (duration - elapsed) / fade)
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+// Salle A3 du niveau -1 (tuyaux et circuit). Extraits repérés dans les
+// fichiers d'origine (plus longs, voir CREDITS.md)
+const flapLatchAudio = lazyAudio('/audio/flap_latch.mp3', () => {})
+const circuitBuzzAudio = lazyAudio('/audio/circuit_buzz.mp3', () => {})
+const systemStartAudio = lazyAudio('/audio/system_start.mp3', () => {})
+
+// Un joueur heurte le clapet à la sortie de son tuyau
+export function playFlapLatch(volume: number) {
+  playSegment(flapLatchAudio, 7.65, 0.6, 0.9 * volume)
+}
+
+// Clapet retombé seul : le circuit n'a pas été fermé
+export function playCircuitBuzz(volume: number) {
+  playSegment(circuitBuzzAudio, 0, 0.9, 0.5 * volume)
+}
+
+// Circuit fermé : la pompe principale redémarre
+export function playSystemStart(volume: number) {
+  playSegment(systemStartAudio, 9.6, 7, 0.8 * volume)
+}
+
+// Générateur de la salle A3 reparti : moteur en continu (même enregistrement
+// que la pompe de A2, sur un lecteur à part)
+const generatorHumAudio = lazyAudio('/audio/pump_motor.mp3', (audio) => {
+  audio.loop = true
+  audio.playbackRate = 0.85
+})
+
+export function setGeneratorHum(volume: number) {
+  loop(generatorHumAudio, volume > 0.01, 0.45 * volume)
+}

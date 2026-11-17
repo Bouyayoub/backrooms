@@ -63,7 +63,8 @@ export function RemotePlayer() {
     const visible =
       getConnectionStatus() === 'connected' && remote !== null && getRemoteStateAge() < STALE_AFTER_MS
 
-    group.visible = visible
+    // Dans un tuyau (salle A3) : invisible, mais toujours suivi
+    group.visible = visible && !remote?.hidden
     if (!visible || !remote) {
       wasVisible.current = false
       // Pas d'obstacle fantôme à l'endroit où l'autre joueur se trouvait

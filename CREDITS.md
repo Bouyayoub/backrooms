@@ -32,6 +32,9 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `pump_motor.mp3` | kijjaz - Swimming Pool Pump 01 | kijjaz | https://freesound.org/s/172598/ | CC0 |
 | `drain_suction.mp3` | Bathtub Draining | deathcarpets | https://freesound.org/s/502677/ | CC0 |
 | `valve_squeak.mp3` | Valve squeaking noise | NightDrawr | https://freesound.org/s/865132/ | CC0 |
+| `flap_latch.mp3` (extrait 7,65 s → 8,25 s) | Metal Gate Latch 02 | NapierFreesound | https://freesound.org/s/710871/ | CC0 |
+| `circuit_buzz.mp3` (extrait 0 → 0,9 s) | electric hum buzz deep short +bg noise | kyles | https://freesound.org/s/451860/ | CC0 |
+| `system_start.mp3` (extrait 9,6 s → 16,6 s) | Scary Machine Startup | TraceyRegina | https://freesound.org/s/647225/ | CC0 |
 
 ## Modèles 3D (`public/models/`)
 
@@ -49,8 +52,9 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/nightstand.glb` | Painted Wooden Nightstand | Kirill Sannikov (Poly Haven) | https://polyhaven.com/a/painted_wooden_nightstand | CC0 |
 | `props/wall_lamp.glb` | Industrial Wall Lamp | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/industrial_wall_lamp | CC0 |
 | `props/photo_camera.glb` | Camera 01 (sangle retirée, verre de l'objectif rendu opaque) | Rajil Jose Macatangay (Poly Haven) | https://polyhaven.com/a/Camera_01 | CC0 |
-| `props/pump_motor.glb` | Portable Generator (moteur de la pompe de la salle A2) | James Ray Cock (Poly Haven) | https://polyhaven.com/a/portable_generator | CC0 |
+| `props/pump_motor.glb` | Portable Generator (moteur de la pompe de la salle A2, générateur de la salle A3) | James Ray Cock (Poly Haven) | https://polyhaven.com/a/portable_generator | CC0 |
 | `props/pipes.glb` | Modular Industrial Pipes 01 (tuyaux et vanne à volant rouge) | Jorge Camacho (Poly Haven) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 |
+| `props/caged_lamp.glb` | Industrial Caged Sconce (voyant du circuit de la salle A3) | Ulan Cabanilla (Poly Haven) | https://polyhaven.com/a/industrial_caged_sconce | CC0 |
 | `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
 
 ## Textures (`public/textures/`)

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { getLookState } from '../input/lookInput'
-import { playerPosition, getEyeHeight, getLocalAnimationName, getBodyFacingYaw } from '../player/playerState'
+import { playerPosition, getEyeHeight, getLocalAnimationName, getBodyFacingYaw, isPlayerHiddenFromOthers } from '../player/playerState'
 import { getConnectionStatus, sendState } from './connection'
 
 // 15 fois par seconde : assez fluide pour que RemotePlayer interpole
@@ -29,6 +29,7 @@ export function useNetworkSync() {
         yaw: getBodyFacingYaw() ?? getLookState().yaw,
         eyeHeight: getEyeHeight(),
         animation: getLocalAnimationName(),
+        hidden: isPlayerHiddenFromOthers(),
       })
     }, SEND_INTERVAL_MS)
 
