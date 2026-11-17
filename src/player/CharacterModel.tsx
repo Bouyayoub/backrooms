@@ -30,6 +30,9 @@ import {
   CRAWL_ANIMATION_SPEED,
   CRAWL_BACK_ANIMATION_SPEED,
 } from './locomotionConfig'
+import { cancelCameraPutAway, isCameraPoseShown, isPuttingAwayCamera } from '../photo/photoState'
+import { HeldCameraMesh } from '../photo/HeldCamera'
+import { updateHeldCamera } from '../photo/heldCameraPose'
 
 // Au-delà de cet avancement de la transition vers le viseur, le modèle est masqué
 const HIDE_MODEL_BLEND = 0.8
@@ -83,6 +86,21 @@ function pickAnimation() {
     picked.name = 'jump'
     return picked
   }
+  // Viseur ouvert : le personnage sort son appareil photo et le garde devant
+  // lui (debout, immobile : voir cameraPoseAllowed dans photoState)
+  if (isCameraPoseShown()) {
+    picked.name = 'takephoto'
+    return picked
+  }
+  // Viseur refermé : il le range, sauf s'il repart aussitôt
+  if (isPuttingAwayCamera()) {
+    if (moving) {
+      cancelCameraPutAway()
+    } else {
+      picked.name = 'putawaycamera'
+      return picked
+    }
+  }
   if (isCrouching() || isForcedCrouch()) {
     picked.name = moving ? 'crouchwalk' : 'crouch'
     return picked
@@ -96,6 +114,7 @@ export function CharacterModel() {
   const { scene, animations } = useGLTF(MODEL_PATH)
   const { actions } = useAnimations(animations, groupRef)
   const currentAnimation = useRef<AnimationName | null>(null)
+  const heldCameraRef = useRef<THREE.Group>(null)
 
   useEffect(() => {
     initAnimation(actions, currentAnimation)
@@ -107,6 +126,8 @@ export function CharacterModel() {
     // Publié pour que NetworkSync puisse l'envoyer à l'autre joueur, sans
     // avoir à recalculer la même logique une seconde fois ailleurs.
     setLocalAnimationName(name)
+    // Appareil photo entre les mains (après la mise à jour des animations)
+    updateHeldCamera(heldCameraRef.current, scene, actions, currentAnimation.current)
 
     if (groupRef.current) {
       // Les pieds restent au sol : le groupe caméra (parent) est à hauteur
@@ -127,6 +148,7 @@ export function CharacterModel() {
   return (
     <group ref={groupRef}>
       <primitive object={scene} scale={MODEL_SCALE} rotation={[0, MODEL_ROTATION_Y, 0]} />
+      <HeldCameraMesh ref={heldCameraRef} />
     </group>
   )
 }

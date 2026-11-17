@@ -3,7 +3,7 @@ import {
   closeViewfinder,
   getFullWarningCount,
   getShotCount,
-  isViewfinderOpen,
+  isViewfinderReady,
   subscribePhoto,
 } from './photoState'
 import { getPhotos, subscribePhotos } from './photoStore'
@@ -11,7 +11,8 @@ import { FRAME_INSET, MAX_PHOTOS } from './photoConfig'
 import './Viewfinder.css'
 
 export function Viewfinder() {
-  const open = useSyncExternalStore(subscribePhoto, isViewfinderOpen)
+  // L'interface n'apparaît qu'une fois l'appareil sorti (animation du personnage)
+  const open = useSyncExternalStore(subscribePhoto, isViewfinderReady)
   const shotCount = useSyncExternalStore(subscribePhoto, getShotCount)
   const fullWarningCount = useSyncExternalStore(subscribePhoto, getFullWarningCount)
   const photoCount = useSyncExternalStore(subscribePhotos, () => getPhotos().length)
@@ -39,7 +40,7 @@ export function Viewfinder() {
           type="button"
           className="viewfinder-close"
           aria-label="Fermer le viseur"
-          onClick={closeViewfinder}
+          onClick={() => closeViewfinder()}
         >
           ×
         </button>

@@ -39,7 +39,7 @@ import {
 } from './locomotionConfig'
 import { waterSurfaceAt } from '../scene/water'
 import { buildLedgeClimb } from './climbLedgeMotion'
-import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
+import { isGalleryOpen, isViewfinderOpen, isViewfinderReady } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
 import { isKeypadOpen } from '../gameplay/elevatorState'
@@ -219,14 +219,15 @@ export function PlayerController() {
     group.rotation.y = yaw
     camera.rotation.x = pitch
 
-    // Viseur ouvert : la caméra glisse de derrière le personnage jusqu'à ses
-    // yeux (origine du groupe) en zoomant, et le joueur devient immobile.
+    // Viseur ouvert : le joueur devient immobile ; une fois l'appareil sorti
+    // (viseur prêt), la caméra glisse de derrière le personnage jusqu'à ses
+    // yeux (origine du groupe) en zoomant.
     // Jumpscare : passage instantané aux yeux, face au monstre.
     const viewfinder = isViewfinderOpen()
     const jumpscare = getDeathPhase() === 'jumpscare' && isPlayerLocked()
     cameraBlend.current = jumpscare
       ? 1
-      : THREE.MathUtils.damp(cameraBlend.current, viewfinder ? 1 : 0, CAMERA_BLEND_SPEED, delta)
+      : THREE.MathUtils.damp(cameraBlend.current, isViewfinderReady() ? 1 : 0, CAMERA_BLEND_SPEED, delta)
     const blend = cameraBlend.current
     const fov = THREE.MathUtils.lerp(THIRD_PERSON_FOV, VIEWFINDER_FOV, blend)
     if (Math.abs(camera.fov - fov) > 0.01) {

@@ -2,6 +2,15 @@ import { playCameraShutter } from '../audio/soundManager'
 import { isPlayerDead } from '../death/deathState'
 import { getPhotos } from './photoStore'
 import { MAX_PHOTOS } from './photoConfig'
+import { CAMERA_PUT_AWAY_DURATION, CAMERA_RAISE_DELAY } from './heldCameraPose'
+import {
+  getControlOverride,
+  getLocomotion,
+  isForcedCrouch,
+  isPlayerGrounded,
+  isScriptedMoveActive,
+} from '../player/playerState'
+import { isCrouching } from '../input/actionInput'
 
 type Listener = () => void
 
@@ -13,6 +22,15 @@ const COOLDOWN_MS = 1200
 // peuvent pas être ouverts en même temps, d'où leur présence dans le même
 // module (chacun doit connaître l'état de l'autre).
 let viewfinderOpen = false
+// Le viseur s'ouvre en deux temps : le personnage sort d'abord son appareil
+// (animation « takephoto »), et le viseur n'est prêt (interface affichée,
+// caméra aux yeux, photo possible) qu'une fois l'appareil dans ses mains
+let viewfinderReady = false
+let readyTimer: ReturnType<typeof setTimeout> | undefined
+// L'animation de l'appareil est-elle jouée pour cette ouverture du viseur ?
+let cameraPose = false
+// Fin (performance.now) de l'animation « ranger l'appareil »
+let putAwayUntil = 0
 let galleryOpen = false
 let shotCount = 0
 let fullWarningCount = 0
@@ -31,6 +49,47 @@ export function subscribePhoto(listener: Listener) {
 
 export function isViewfinderOpen() {
   return viewfinderOpen
+}
+
+// Appareil dans les mains : l'interface du viseur s'affiche, la caméra
+// passe aux yeux et la photo peut être prise
+export function isViewfinderReady() {
+  return viewfinderReady
+}
+
+// Le personnage sort / tient son appareil (animation « takephoto »)
+export function isCameraPoseShown() {
+  return viewfinderOpen && cameraPose
+}
+
+// Le personnage range son appareil (animation « putawaycamera »)
+export function isPuttingAwayCamera() {
+  return performance.now() < putAwayUntil
+}
+
+// Le joueur bouge pendant qu'il range l'appareil : l'animation s'arrête là
+export function cancelCameraPutAway() {
+  putAwayUntil = 0
+}
+
+// La pose de l'appareil est une animation debout, immobile : pas dans
+// l'eau, accroupi, en l'air, ni pendant une action scriptée (échelle, banc...)
+function cameraPoseAllowed() {
+  return (
+    getLocomotion() === 'walk' &&
+    isPlayerGrounded() &&
+    !isCrouching() &&
+    !isForcedCrouch() &&
+    !isScriptedMoveActive() &&
+    getControlOverride() === null
+  )
+}
+
+function resetViewfinder() {
+  clearTimeout(readyTimer)
+  viewfinderOpen = false
+  viewfinderReady = false
+  cameraPose = false
 }
 
 export function isGalleryOpen() {
@@ -55,21 +114,38 @@ export function getLastShotTime() {
   return lastShotTime
 }
 
-export function openViewfinder() {
+// instant : viseur prêt tout de suite, sans sortir l'appareil (bande-annonce)
+export function openViewfinder(options: { instant?: boolean } = {}) {
   if (viewfinderOpen || galleryOpen) return
   viewfinderOpen = true
+  putAwayUntil = 0
+  cameraPose = !options.instant && cameraPoseAllowed()
+  if (cameraPose) {
+    viewfinderReady = false
+    readyTimer = setTimeout(() => {
+      viewfinderReady = true
+      notify()
+    }, CAMERA_RAISE_DELAY * 1000)
+  } else {
+    viewfinderReady = true
+  }
   notify()
 }
 
-export function closeViewfinder() {
+// putAway : false = l'appareil disparaît sans animation (mort du joueur)
+export function closeViewfinder(options: { putAway?: boolean } = {}) {
   if (!viewfinderOpen) return
-  viewfinderOpen = false
+  // Appareil déjà dans les mains : le personnage le range
+  if (cameraPose && viewfinderReady && options.putAway !== false) {
+    putAwayUntil = performance.now() + CAMERA_PUT_AWAY_DURATION * 1000
+  }
+  resetViewfinder()
   notify()
 }
 
 export function openGallery() {
   if (galleryOpen || isPlayerDead()) return
-  viewfinderOpen = false
+  resetViewfinder()
   galleryOpen = true
   notify()
 }
@@ -86,7 +162,8 @@ export function toggleGallery() {
 }
 
 export function takePhoto() {
-  if (!viewfinderOpen) return
+  // Pas encore d'appareil dans les mains
+  if (!viewfinderReady) return
 
   // Appareil plein : ni flash, ni son, ni photo (le monstre n'entend rien)
   if (getPhotos().length >= MAX_PHOTOS) {
@@ -115,7 +192,8 @@ export function consumePendingCapture() {
   return pending
 }
 
-// Même touche/bouton pour ouvrir le viseur puis déclencher la photo.
+// Même touche/bouton pour ouvrir le viseur puis déclencher la photo (sans
+// effet tant que l'appareil n'est pas sorti).
 export function pressCamera() {
   if (galleryOpen || isPlayerDead()) return
   if (viewfinderOpen) takePhoto()

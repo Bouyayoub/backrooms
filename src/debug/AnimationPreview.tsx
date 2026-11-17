@@ -25,6 +25,8 @@ import {
   CRAWL_ANIMATION_SPEED,
   CRAWL_BACK_ANIMATION_SPEED,
 } from '../player/locomotionConfig'
+import { HeldCameraMesh } from '../photo/HeldCamera'
+import { isCameraHeld, placeHeldCamera } from '../photo/heldCameraPose'
 
 // OUTIL DE DÉVELOPPEMENT : planche d'aperçu d'une animation dans sa
 // situation de jeu, pour la vérifier sans jouer.
@@ -434,6 +436,8 @@ function PreviewSheet({ scenario }: { scenario: Scenario }) {
   // Une action par clip ; à chaque case, seule celle du tronçon en cours pèse
   const actions = useMemo(() => new Map(animations.map((clip) => [clip.name, mixer.clipAction(clip)])), [animations, mixer])
   const groupRef = useRef<THREE.Group>(null)
+  // Appareil photo tenu (clips takephoto / putawaycamera), comme en jeu
+  const heldCameraRef = useRef<THREE.Group>(null)
   const sample = useMemo<ScriptedPoint>(() => ({ x: 0, z: 0, feetY: 0 }), [])
 
   useEffect(() => {
@@ -476,6 +480,9 @@ function PreviewSheet({ scenario }: { scenario: Scenario }) {
             : ((raw % clip.duration) + clip.duration) % clip.duration
         }
         mixer.update(0)
+        if (heldCameraRef.current) {
+          placeHeldCamera(heldCameraRef.current, model, isCameraHeld(options.animation ?? null, action?.time ?? 0))
+        }
         scenario.update?.(t, scene)
         // Ligne 1 en haut de l'image (le repère WebGL part du bas)
         const y = size.height - (row + 1) * cellH
@@ -492,6 +499,7 @@ function PreviewSheet({ scenario }: { scenario: Scenario }) {
   return (
     <group ref={groupRef}>
       <primitive object={model} scale={MODEL_SCALE} rotation={[0, MODEL_ROTATION_Y, 0]} />
+      <HeldCameraMesh ref={heldCameraRef} />
     </group>
   )
 }

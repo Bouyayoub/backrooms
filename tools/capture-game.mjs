@@ -47,8 +47,9 @@ const KEYS = {
   Space: ' ',
   ShiftLeft: 'Shift',
   Enter: 'Enter',
+  Escape: 'Escape',
 }
-const VIRTUAL_KEYS = { Space: 32, ShiftLeft: 16, Enter: 13 }
+const VIRTUAL_KEYS = { Space: 32, ShiftLeft: 16, Enter: 13, Escape: 27 }
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-game-'))
 // Carte graphique de la machine (bien plus rapide) ; SOFTWARE=1 pour le
 // rendu logiciel (sans carte graphique)

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { CAMERA_CLIP_SPEED } from '../photo/heldCameraPose'
 
 export const MODEL_PATH = '/models/character/character.glb'
 
@@ -30,10 +31,15 @@ export type AnimationName =
   | 'sitdodge'
   | 'lowcrawl'
   | 'crawlback'
+  // Mixamo « Texting While Standing », ajoutée le 2026-11-17 : début du clip
+  // (sortir l'appareil photo, mains immobiles devant soi) et fin (le ranger).
+  // L'appareil 3D est posé entre les mains par src/photo/heldCamera.ts
+  | 'takephoto'
+  | 'putawaycamera'
 
 // Clips joués une seule fois, figés sur leur dernière image jusqu'au fondu
 // vers l'animation suivante
-const ONCE_ANIMATIONS: AnimationName[] = ['climbledge', 'land', 'hardland', 'pulllever', 'pushbutton', 'pushstop', 'sitdodge']
+const ONCE_ANIMATIONS: AnimationName[] = ['climbledge', 'land', 'hardland', 'pulllever', 'pushbutton', 'pushstop', 'sitdodge', 'takephoto', 'putawaycamera']
 
 // Fondu plus long vers ces animations : changement de posture plus ample
 // (s'asseoir, se mettre à plat ventre, entrer dans l'eau)
@@ -47,8 +53,14 @@ const SLOW_CROSSFADE: Partial<Record<AnimationName, number>> = {
 }
 
 const CROSSFADE_DURATION = 0.25
-// Le clip d'origine dure plus longtemps que le saut réel dans le jeu.
-const JUMP_TIME_SCALE = 2
+// Vitesse de lecture propre à certains clips (joueur local ET distant) : le
+// clip d'origine du saut dure plus longtemps que le saut réel dans le jeu,
+// sortir l'appareil photo doit être assez vif
+const CLIP_TIME_SCALE: Partial<Record<AnimationName, number>> = {
+  jump: 2,
+  takephoto: CAMERA_CLIP_SPEED,
+  putawaycamera: CAMERA_CLIP_SPEED,
+}
 
 // Le personnage mesurait ~1,1 unité (la moitié de la porte, 2.2) — ×1.8 vise
 // une taille humaine réaliste. Ajuste ce facteur à l'œil si besoin.
@@ -104,7 +116,7 @@ export function applyAnimation(
     )
     nextAction?.reset().fadeIn(fade).play()
     if (nextAction) {
-      nextAction.timeScale = target === 'jump' ? JUMP_TIME_SCALE : 1
+      nextAction.timeScale = CLIP_TIME_SCALE[target] ?? 1
       // Clip joué une fois, à l'envers (relever un levier) : il part de la fin
       if (timeScale !== undefined && timeScale < 0 && nextAction.loop === THREE.LoopOnce) {
         nextAction.time = nextAction.getClip().duration

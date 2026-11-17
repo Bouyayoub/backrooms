@@ -59,7 +59,7 @@ export function DeathDirector() {
         placeJumpscare()
         setMonsterBreathing(true)
         // Plus rien d'ouvert par-dessus la scène
-        closeViewfinder()
+        closeViewfinder({ putAway: false })
         closeGallery()
         closeBoard()
         closePhoneMenu()

@@ -15,6 +15,8 @@ import {
 } from '../player/characterModelShared'
 import { PLAYER_RADIUS } from '../player/PlayerController'
 import { setCollider, removeCollider } from '../scene/colliders'
+import { HeldCameraMesh } from '../photo/HeldCamera'
+import { updateHeldCamera } from '../photo/heldCameraPose'
 
 const COLLIDER_ID = 'remote-player'
 
@@ -47,6 +49,7 @@ export function RemotePlayer() {
   const { actions } = useAnimations(animations, groupRef)
   const currentAnimation = useRef<AnimationName | null>(null)
   const wasVisible = useRef(false)
+  const heldCameraRef = useRef<THREE.Group>(null)
 
   useEffect(() => {
     initAnimation(actions, currentAnimation)
@@ -89,6 +92,8 @@ export function RemotePlayer() {
     wasVisible.current = true
 
     applyAnimation(actions, remote.animation, currentAnimation)
+    // L'autre joueur voit aussi l'appareil photo dans nos mains
+    updateHeldCamera(heldCameraRef.current, model, actions, currentAnimation.current)
 
     // Obstacle solide pour le joueur local, mis à jour à sa position réelle
     // chaque frame (pas la position lissée du modèle : moins de décalage
@@ -109,6 +114,7 @@ export function RemotePlayer() {
   return (
     <group ref={groupRef} visible={false}>
       <primitive object={model} scale={MODEL_SCALE} rotation={[0, MODEL_ROTATION_Y, 0]} />
+      <HeldCameraMesh ref={heldCameraRef} />
     </group>
   )
 }

@@ -33,6 +33,8 @@ export const ASSET_PATHS = [
   // Plaques de pression (énigmes 1 et 7), socles de l'énigme 7
   '/models/props/pressure_plate.glb',
   '/models/props/nightstand.glb',
+  // Appareil photo tenu par le personnage (viseur ouvert)
+  '/models/props/photo_camera.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',
@@ -93,4 +95,4 @@ export const ASSET_PATHS = [
 // joueurs qui ont déjà l'ancienne version en mémoire locale la garderaient
 // sinon indéfiniment. Ajouter un NOUVEAU fichier ne demande rien de
 // particulier (il n'est pas encore en cache, il sera téléchargé).
-export const ASSET_CACHE_VERSION = 3
+export const ASSET_CACHE_VERSION = 4

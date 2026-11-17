@@ -44,6 +44,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/pressure_plate.glb` | pressure plate | Blocky_productions | https://skfb.ly/ptGCv | CC BY 4.0 |
 | `props/nightstand.glb` | Painted Wooden Nightstand | Kirill Sannikov (Poly Haven) | https://polyhaven.com/a/painted_wooden_nightstand | CC0 |
 | `props/wall_lamp.glb` | Industrial Wall Lamp | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/industrial_wall_lamp | CC0 |
+| `props/photo_camera.glb` | Camera 01 (sangle retirée, verre de l'objectif rendu opaque) | Rajil Jose Macatangay (Poly Haven) | https://polyhaven.com/a/Camera_01 | CC0 |
 | `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
 
 ## Textures (`public/textures/`)
@@ -91,3 +92,4 @@ FBX d'origine, renommés, sont dans `Desktop/Backrooms assets/animations/`) :
 | `sitdodge` (`sitdodge.fbx`) | Dodge While Sitting | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
 | `lowcrawl` (`crawl.fbx`) | Crawling | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
 | `crawlback` (`crawlback.fbx`) | Crawl Backwards | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |
+| `takephoto`, `putawaycamera` (`texting.fbx`, début et fin du clip) | Texting While Standing | https://www.mixamo.com | Licence Mixamo (Adobe), usage libre dans un projet |

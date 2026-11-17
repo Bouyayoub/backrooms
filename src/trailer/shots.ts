@@ -169,7 +169,7 @@ export const SHOTS: Shot[] = [
         run: () => {
           // Viseur ouvert et refermé dans la même image : le flash et le
           // son du jeu, sans afficher l'interface du viseur
-          openViewfinder()
+          openViewfinder({ instant: true })
           takePhoto()
           closeViewfinder()
         },
