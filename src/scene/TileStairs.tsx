@@ -39,13 +39,24 @@ function stepBoxes({ bounds, axis, highEnd, topY, bottomY, steps }: TileStairsDe
   })
 }
 
-export function TileStairs({ def, skin = POOL_THEME.floor }: { def: TileStairsDef; skin?: SurfaceSkin }) {
+// `lightAt` : point dont l'éclairage règle les reflets du carrelage ; à
+// donner quand l'escalier touche d'autres blocs carrelés, pour qu'ils aient
+// le même rendu (sinon l'escalier peut paraître noir à côté d'eux, vu de loin)
+export function TileStairs({
+  def,
+  skin = POOL_THEME.floor,
+  lightAt,
+}: {
+  def: TileStairsDef
+  skin?: SurfaceSkin
+  lightAt?: { x: number; z: number }
+}) {
   const { id, bounds, axis, highEnd, topY, bottomY } = def
   const geometry = useMemo(() => buildTiledBoxes(stepBoxes(def)), [def])
   useEffect(() => () => geometry.dispose(), [geometry])
   const center = { x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2 }
   // UV en mètres (voir tiledGeometry)
-  const material = useSkinMaterial(skin, 1, 1, center)
+  const material = useSkinMaterial(skin, 1, 1, lightAt ?? center)
 
   useEffect(() => {
     // La rampe : de topY au bout haut à bottomY au bout bas (une rampe donne

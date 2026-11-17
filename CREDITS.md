@@ -28,6 +28,10 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `lever.mp3` | Metal Lever 1.aif | timgormly | https://freesound.org/s/151271/ | CC0 |
 | `landing.mp3` | Human Impact on Ground | alegemaate | https://freesound.org/s/364690/ | CC0 |
 | `alarm.wav`, `keypad_error.mp3`, `elevator_ding.wav`, `elevator_doors.wav`, `elevator_ride.wav` | — | — | (source non notée) | CC0 |
+| `water_fill.mp3` | Tap Water 1 | OwlStorm | https://freesound.org/s/212177/ | CC0 |
+| `pump_motor.mp3` | kijjaz - Swimming Pool Pump 01 | kijjaz | https://freesound.org/s/172598/ | CC0 |
+| `drain_suction.mp3` | Bathtub Draining | deathcarpets | https://freesound.org/s/502677/ | CC0 |
+| `valve_squeak.mp3` | Valve squeaking noise | NightDrawr | https://freesound.org/s/865132/ | CC0 |
 
 ## Modèles 3D (`public/models/`)
 
@@ -45,6 +49,8 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/nightstand.glb` | Painted Wooden Nightstand | Kirill Sannikov (Poly Haven) | https://polyhaven.com/a/painted_wooden_nightstand | CC0 |
 | `props/wall_lamp.glb` | Industrial Wall Lamp | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/industrial_wall_lamp | CC0 |
 | `props/photo_camera.glb` | Camera 01 (sangle retirée, verre de l'objectif rendu opaque) | Rajil Jose Macatangay (Poly Haven) | https://polyhaven.com/a/Camera_01 | CC0 |
+| `props/pump_motor.glb` | Portable Generator (moteur de la pompe de la salle A2) | James Ray Cock (Poly Haven) | https://polyhaven.com/a/portable_generator | CC0 |
+| `props/pipes.glb` | Modular Industrial Pipes 01 (tuyaux et vanne à volant rouge) | Jorge Camacho (Poly Haven) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 |
 | `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
 
 ## Textures (`public/textures/`)
@@ -59,6 +65,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `grate/rusty_metal_*` | Metal041B | ambientCG | https://ambientcg.com/a/Metal041B | CC0 |
 | `pool/pool_tiles_*` | pool_tiles (pack « backrooms » : textures backrooms et poolrooms) | — | (source non notée) | CC0 |
 | `pool/water_normal.jpg` | Water_1_M_Normal (exemples three.js) | three.js authors | https://github.com/mrdoob/three.js/blob/r170/examples/textures/water/Water_1_M_Normal.jpg | MIT |
+| `glass/smear_color.jpg` | Smear004 (traces sur les vitres de la cabine) | ambientCG | https://ambientcg.com/a/Smear004 | CC0 |
 
 ## À compléter
 

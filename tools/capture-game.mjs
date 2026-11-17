@@ -36,8 +36,8 @@ const browser = [
 if (!browser) throw new Error('Chrome ou Edge introuvable')
 
 const PORT = 9334
-const WIDTH = 960
-const HEIGHT = 600
+const WIDTH = Number(process.env.WIDTH ?? 960)
+const HEIGHT = Number(process.env.HEIGHT ?? 600)
 const KEYS = {
   KeyW: 'w',
   KeyA: 'a',
@@ -110,7 +110,7 @@ try {
     })
 
   await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false })
-  await send('Page.navigate', { url: `${base}/?start=${scenario.start}` })
+  await send('Page.navigate', { url: `${base}/?start=${scenario.start}${scenario.query ?? ""}` })
 
   // Chargement complet (rendu logiciel : long), puis une touche pour entrer
   let phase = null

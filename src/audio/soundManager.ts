@@ -203,3 +203,34 @@ export function playLever() {
 export function playPuzzleSolved() {
   playOnce(puzzleSolvedAudio, 0.6)
 }
+
+// Salle A2 du niveau -1 (cuve, vannes et pompe). Boucles dont le volume
+// suit la distance du joueur à la salle (0 = coupées, voir A2Logic)
+const waterFillAudio = lazyAudio('/audio/water_fill.mp3', (audio) => {
+  audio.loop = true
+})
+const pumpMotorAudio = lazyAudio('/audio/pump_motor.mp3', (audio) => {
+  audio.loop = true
+})
+const drainSuctionAudio = lazyAudio('/audio/drain_suction.mp3', () => {})
+const valveSqueakAudio = lazyAudio('/audio/valve_squeak.mp3', () => {})
+
+// Eau qui coule dans la cuve (vanne d'arrivée ouverte)
+export function setWaterFill(volume: number) {
+  loop(waterFillAudio, volume > 0.01, 0.5 * volume)
+}
+
+// Moteur de la pompe de vidange
+export function setPumpMotor(volume: number) {
+  loop(pumpMotorAudio, volume > 0.01, 0.6 * volume)
+}
+
+// La bouche de filtration aspire : la cuve se vide d'un coup
+export function playDrainSuction(volume: number) {
+  playOnce(drainSuctionAudio, 0.8 * volume)
+}
+
+// Volant de la vanne du fond de la cuve
+export function playValveSqueak(volume = 1) {
+  playOnce(valveSqueakAudio, 0.7 * volume)
+}

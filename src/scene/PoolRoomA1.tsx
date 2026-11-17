@@ -27,11 +27,12 @@ function rect(u0: number, u1: number, v0: number, v1: number): ZoneBounds {
   return { minX: A1.minX + u0, maxX: A1.minX + u1, minZ: A1.minZ + v0, maxZ: A1.minZ + v1 }
 }
 
-// Le bassin occupe toute la salle. Côté hub, le mur est percé (l'arche) donc
-// épais : sa face est avancée d'une demi-épaisseur, le bassin aussi.
+// Le bassin occupe toute la salle. Côté hub et côté A2, le mur est percé
+// (les arches) donc épais : sa face est avancée d'une demi-épaisseur, la
+// paroi du bassin aussi (sinon elle est en retrait de 15 cm sous le mur)
 export const A1_BASIN: PoolBasinDef = {
   id: 'minus1-a1-basin',
-  bounds: { ...A1, minX: A1.minX + WALL_THICKNESS / 2 },
+  bounds: { ...A1, minX: A1.minX + WALL_THICKNESS / 2, maxX: A1.maxX - WALL_THICKNESS / 2 },
   enterable: true,
 }
 // Trou dans le sol de la salle (constante de module, voir RoomShell)

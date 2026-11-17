@@ -1,3 +1,4 @@
+import { perfFlag } from '../debug/perfFlags'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -93,9 +94,30 @@ export function useSkinMaterial(
     }
     const map = shift(tileTexture(maps[0], repeatX, repeatY))
     const color = skin.tint ?? '#ffffff'
-    if (!skin.pbr) return new THREE.MeshLambertMaterial({ map, color, ...extra })
+    if (!skin.pbr || perfFlag('lambert')) return new THREE.MeshLambertMaterial({ map, color, ...extra })
 
     const data = (texture: THREE.Texture) => shift(tileTexture(texture, repeatX, repeatY, THREE.NoColorSpace))
+    // Céramique (carrelage des poolrooms) : Phong plutôt que Standard. Rendu
+    // presque identique (relief, brillance, reflets) pour un calcul bien
+    // plus léger : ces surfaces couvrent tout l'écran, sous 10 lumières
+    // (mesuré : ~30 → ~40 images/s dans A1 en 1920×1080)
+    if (skin.pbr.nonMetal) {
+      return new THREE.MeshPhongMaterial({
+        map,
+        color,
+        normalMap: data(maps[1]),
+        specular: new THREE.Color('#2a2a2a'),
+        shininess: 40,
+        // Reflets de la pièce d'environnement, de force CONSTANTE (à 1, tout
+        // le carrelage paraît surexposé). Pas réglée selon l'éclairage
+        // autour comme le métal : chaque bloc la mesurait en un point
+        // différent, et deux blocs voisins prenaient deux teintes
+        envMap: getEnvironmentMap(gl),
+        envMapIntensity: ENV_INTENSITY,
+        reflectivity: 0.15,
+        ...extra,
+      })
+    }
     return new THREE.MeshStandardMaterial({
       map,
       color,
@@ -121,7 +143,7 @@ export function useSkinMaterial(
   const atX = at?.x
   const atZ = at?.z
   useFrame(() => {
-    if (!skin.pbr || atX === undefined || atZ === undefined) return
+    if (!skin.pbr || skin.pbr.nonMetal || atX === undefined || atZ === undefined) return
     ;(materialRef.current as THREE.MeshStandardMaterial).envMapIntensity = ENV_INTENSITY * nearbyLightLevel(atX, atZ)
   })
 

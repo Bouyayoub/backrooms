@@ -35,11 +35,15 @@ export const ASSET_PATHS = [
   '/models/props/nightstand.glb',
   // Appareil photo tenu par le personnage (viseur ouvert)
   '/models/props/photo_camera.glb',
+  // Salle A2 du niveau -1 : moteur de la pompe, tuyaux et vanne d'arrivée
+  '/models/props/pump_motor.glb',
+  '/models/props/pipes.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',
   '/textures/floor/carpet_color.jpg',
   '/textures/ceiling/ceiling_color.jpg',
+  '/textures/glass/smear_color.jpg',
   '/textures/door/door_color.jpg',
   '/textures/board/cork.jpg',
   '/textures/elevator/brushed_metal_color.jpg',
@@ -88,6 +92,11 @@ export const ASSET_PATHS = [
   '/audio/grate.mp3',
   '/audio/lever.mp3',
   '/audio/puzzle_solved.mp3',
+  // Salle A2 du niveau -1
+  '/audio/water_fill.mp3',
+  '/audio/pump_motor.mp3',
+  '/audio/drain_suction.mp3',
+  '/audio/valve_squeak.mp3',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est
@@ -95,4 +104,4 @@ export const ASSET_PATHS = [
 // joueurs qui ont déjà l'ancienne version en mémoire locale la garderaient
 // sinon indéfiniment. Ajouter un NOUVEAU fichier ne demande rien de
 // particulier (il n'est pas encore en cache, il sera téléchargé).
-export const ASSET_CACHE_VERSION = 4
+export const ASSET_CACHE_VERSION = 5

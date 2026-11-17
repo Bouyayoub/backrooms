@@ -1,3 +1,4 @@
+import { perfFlag } from '../debug/perfFlags'
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -27,7 +28,7 @@ import { getLightSources, type LightSource } from './lightPanelRegistry'
 
 // Nombre de vraies lumières. Principal réglage qualité/performance : plus
 // haut = éclairage plus étendu autour du joueur, mais plus coûteux.
-const MAX_ACTIVE_LIGHTS = 10
+const MAX_ACTIVE_LIGHTS = perfFlag('lights6') ? 6 : 10
 
 // Les lumières sont choisies autour d'un point placé devant la caméra, pas
 // sur elle : ce qui est derrière la caméra n'est pas vu, inutile d'y

@@ -1,3 +1,4 @@
+import { perfFlag } from './debug/perfFlags'
 import { Suspense, lazy, useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Scene } from './scene/Scene'
@@ -27,6 +28,7 @@ import { DeathOverlay } from './death/DeathOverlay'
 import { useDebugKeys } from './debug/debugKeys'
 import { LoadingScreen } from './loading/LoadingScreen'
 import { SceneWarmup } from './loading/SceneWarmup'
+import { RenderInfoProbe } from './debug/RenderInfoProbe'
 import { loadAllAssets } from './loading/assetLoader'
 import { setLoadingPhase, useLoadingState } from './loading/loadingState'
 import './debug/debugFlags'
@@ -61,11 +63,12 @@ function App() {
           elle se monte alors entièrement (toutes les salles), derrière
           l'écran de chargement, sans plus jamais rien télécharger ensuite. */}
       {phase !== 'downloading' && (
-        <Canvas className="scene-canvas" shadows>
+        <Canvas className="scene-canvas" shadows dpr={perfFlag('dpr1') ? 1 : [1, 1.25]}>
           <Suspense fallback={null}>
             <Scene />
             {TRAILER_MODE ? <TrailerRig /> : <PlayerController />}
             <SceneWarmup />
+            {import.meta.env.DEV && <RenderInfoProbe />}
           </Suspense>
           {import.meta.env.DEV && <PerfMonitor />}
           <CameraFlash />

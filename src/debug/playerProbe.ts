@@ -41,8 +41,9 @@ if (import.meta.env.DEV) {
           yaw: Number(getLookState().yaw.toFixed(3)),
         }
       },
-      setYaw(yaw: number) {
-        setLook(yaw, 0)
+      // Regard : yaw, et inclinaison (pitch, négatif = vers le bas)
+      setYaw(yaw: number, pitch = 0) {
+        setLook(yaw, pitch)
       },
       // Se poser en (x, z), sur le sol le plus haut à cet endroit
       teleport(x: number, z: number) {

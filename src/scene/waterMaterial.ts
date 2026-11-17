@@ -1,3 +1,4 @@
+import { perfFlag } from '../debug/perfFlags'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -7,8 +8,10 @@ import { getEnvironmentMap, nearbyLightLevel } from './skinMaterial'
 
 // SURFACE DE L'EAU
 //
-// Un MeshStandardMaterial ordinaire (éclairé par les lumières du pool,
-// reflets de la même pièce d'environnement que le métal) dont on retouche
+// Un MeshPhongMaterial ordinaire (éclairé par les lumières du pool,
+// reflets de la même pièce d'environnement que le métal ; Phong plutôt que
+// Standard : l'eau couvre souvent tout l'écran, et le calcul est bien plus
+// léger pour un rendu équivalent) dont on retouche
 // le shader généré par Three.js (onBeforeCompile) :
 // - relief : la même normal map lue deux fois, à deux échelles, défilant
 //   dans deux directions ; leur somme ne se répète jamais à l'identique ;
@@ -36,9 +39,9 @@ const SHALLOW_COLOR = new THREE.Color('#7fd6d6')
 const DEEP_COLOR = new THREE.Color('#1f7480')
 // Distance au bord (m) sur laquelle l'eau passe de claire à profonde
 const EDGE_FADE = 1.4
-// Force des reflets de l'environnement, suivant l'éclairage autour (comme
+// Part des reflets de l'environnement, suivant l'éclairage autour (comme
 // le métal, voir skinMaterial) : sans lumière, l'eau ne brille pas dans le noir
-const WATER_ENV_INTENSITY = 0.5
+const WATER_ENV_INTENSITY = 0.35
 
 // Temps commun à toutes les surfaces d'eau
 const timeUniform = { value: 0 }
@@ -112,14 +115,17 @@ export function useWaterMaterial(width: number, length: number, at: { x: number;
 
   const material = useMemo(() => {
     const normalMap = tileTexture(normalSource, width / NORMAL_TILE_SIZE, length / NORMAL_TILE_SIZE, THREE.NoColorSpace)
-    const water = new THREE.MeshStandardMaterial({
+    const water = new THREE.MeshPhongMaterial({
       color: '#ffffff',
-      roughness: 0.06,
-      metalness: 0,
+      specular: new THREE.Color('#ffffff'),
+      shininess: 90,
       normalMap,
       normalScale: new THREE.Vector2(NORMAL_STRENGTH, NORMAL_STRENGTH),
       envMap: getEnvironmentMap(gl),
-      envMapIntensity: 0,
+      // Reflets mélangés à la couleur de l'eau, dans la proportion
+      // `reflectivity` (réglée à chaque image)
+      combine: THREE.MixOperation,
+      reflectivity: 0,
       transparent: true,
       // Le fond et ses caustiques restent visibles à travers : l'eau ne
       // masque rien dans le tampon de profondeur
@@ -128,7 +134,9 @@ export function useWaterMaterial(width: number, length: number, at: { x: number;
     const size = new THREE.Vector2(width, length)
     water.onBeforeCompile = (shader) => patchWaterShader(shader, size)
     // Toutes les surfaces d'eau partagent le même shader (compilé une fois)
-    water.customProgramCacheKey = () => 'water-surface-v1'
+    water.customProgramCacheKey = () => 'water-surface-phong-v1'
+    // Mesure de performance (outil de développement)
+    if (perfFlag('nowater')) water.visible = false
     return water
   }, [gl, normalSource, width, length])
 
@@ -139,7 +147,7 @@ export function useWaterMaterial(width: number, length: number, at: { x: number;
   const { x, z } = at
   useFrame(({ clock }) => {
     timeUniform.value = clock.elapsedTime
-    materialRef.current.envMapIntensity = WATER_ENV_INTENSITY * nearbyLightLevel(x, z)
+    materialRef.current.reflectivity = WATER_ENV_INTENSITY * nearbyLightLevel(x, z)
   })
 
   useEffect(

@@ -58,8 +58,9 @@ const TREAD_THICKNESS = 0.025
 
 // --- Montée
 const CLIMB_SPEED = 0.75 // m/s sur l'échelle
-// Distance au bord du grimpeur (dans l'eau), face aux marches
-const CLIMB_DISTANCE = 0.34
+// Distance au bord du grimpeur (dans l'eau), face aux marches. Plus près,
+// genoux et pieds de l'animation traversaient la paroi
+const CLIMB_DISTANCE = 0.46
 // Pieds sur la dernière marche, sous le bord : fin de l'escalade
 const LAST_TREAD_DROP = 0.3
 // Marche pour s'approcher de l'échelle, temps pour se tourner vers elle,

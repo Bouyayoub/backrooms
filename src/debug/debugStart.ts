@@ -11,6 +11,7 @@ import { MINUS1_RESPAWN, ANIM_TEST_BOUNDS, getZoneBounds, type ZoneId } from '..
 //   http://localhost:5173/?start=elevator → fond du hub, face à l'ascenseur
 //   http://localhost:5173/?start=minus1  → hub du niveau -1, face à l'ascenseur
 //   http://localhost:5173/?start=a1      → salle A1 du -1, palier d'entrée (passerelle, échelles)
+//   http://localhost:5173/?start=a2      → salle A2 du -1 (vannes), balcon d'entrée
 //   http://localhost:5173/?start=ground  → salle B1 du -1, parcours de test du sol variable
 //   http://localhost:5173/?start=anims   → salle de test des animations (AnimationTestRoom)
 //
@@ -35,6 +36,7 @@ const codeBRoom = getZoneBounds('code-b-room')
 const hub = getZoneBounds('hub')
 const minus1B1 = getZoneBounds('minus1-b1')
 const minus1A1 = getZoneBounds('minus1-a1')
+const minus1A2 = getZoneBounds('minus1-a2')
 
 const DEBUG_STARTS: Record<string, StartPoint> = {
   neons: {
@@ -81,6 +83,14 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     z: minus1A1.maxZ - 2.25,
     yaw: -Math.PI / 2, // vers +X
     zones: ['minus1-hub', 'minus1-a1'],
+  },
+  // Salle A2 : sur le balcon, juste après l'arche d'entrée, face à la cuve.
+  // Touche « ç » : grille ouverte et eau au niveau du quai
+  a2: {
+    x: minus1A2.minX + 1.5,
+    z: minus1A2.minZ + 2.3,
+    yaw: -Math.PI / 2, // vers +X
+    zones: ['minus1-hub', 'minus1-a1', 'minus1-a2'],
   },
   // Parcours de test du sol à hauteur variable (GroundTestCourse)
   ground: {

@@ -37,7 +37,7 @@ import {
   LAND_TIME_SCALE,
   HARD_LAND_TIME_SCALE,
 } from './locomotionConfig'
-import { waterSurfaceAt } from '../scene/water'
+import { waterSurfaceAt, waterCurrentAt } from '../scene/water'
 import { buildLedgeClimb } from './climbLedgeMotion'
 import { isGalleryOpen, isViewfinderOpen, isViewfinderReady } from '../photo/photoState'
 import { isBoardOpen } from '../board/boardState'
@@ -169,6 +169,7 @@ function isBodyBlocked(x: number, z: number, stepTop: number, headTop: number) {
 const movement = { x: 0, z: 0 }
 const overrideInput = { x: 0, z: 0 }
 const cameraTarget = { x: 0, y: 0, z: 0 }
+const waterCurrent = { x: 0, z: 0 }
 
 export function PlayerController() {
   const groupRef = useRef<THREE.Group>(null)
@@ -260,7 +261,11 @@ export function PlayerController() {
             ? CRAWL_BACK_SPEED
             : CRAWL_SPEED
           : MOVE_SPEED
-    if (movement.x !== 0 || movement.z !== 0) {
+    // À la nage, un courant peut entraîner le joueur (bouche de filtration
+    // de la salle A2), même s'il ne bouge pas lui-même
+    const drifting =
+      mode.current === 'swim' && !isScriptedMoveActive() && waterCurrentAt(group.position.x, group.position.z, waterCurrent)
+    if (movement.x !== 0 || movement.z !== 0 || drifting) {
       // Le vecteur d'entrée est local (avant/côté par rapport au regard) :
       // on le fait pivoter par yaw pour obtenir un déplacement monde.
       const worldX = movement.x * Math.cos(yaw) + movement.z * Math.sin(yaw)
@@ -270,6 +275,10 @@ export function PlayerController() {
       const previousZ = group.position.z
       group.position.x += worldX * speed * delta
       group.position.z += worldZ * speed * delta
+      if (drifting) {
+        group.position.x += waterCurrent.x * delta
+        group.position.z += waterCurrent.z * delta
+      }
 
       // Vérifié avant le test ci-dessous : si le joueur vient d'atteindre la
       // frontière de la zone suivante, elle se débloque dans la foulée, sans
@@ -408,7 +417,10 @@ export function PlayerController() {
     if (surface !== null) {
       const floatFeet = surface - SWIM_WATERLINE
       const bottom = supportHeight(group.position.x, group.position.z, feetY.current + STEP_UP)
-      swimming = bottom < floatFeet - 0.05 && feetY.current <= floatFeet + 0.05
+      // Déjà en train de nager et encore dans l'eau : on suit la surface même
+      // si elle baisse plus vite qu'on ne flotte (cuve qui se vide, salle A2)
+      const stillInWater = mode.current === 'swim' && feetY.current < surface - 0.5
+      swimming = bottom < floatFeet - 0.05 && (feetY.current <= floatFeet + 0.05 || stillInWater)
       if (swimming) {
         verticalVelocity.current = THREE.MathUtils.damp(verticalVelocity.current, 0, 6, delta)
         feetY.current += verticalVelocity.current * delta

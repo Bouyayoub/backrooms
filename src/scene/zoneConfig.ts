@@ -24,6 +24,8 @@ export type ZoneId =
   | 'minus1-cabin'
   | 'minus1-hub'
   | 'minus1-a1'
+  | 'minus1-a2'
+  | 'minus1-a3'
   | 'minus1-b1'
   | 'minus1-final'
   // Développement seulement : salle de test des animations (?start=anims)
@@ -233,6 +235,21 @@ const MINUS1_A1_BOUNDS: ZoneBounds = {
   minZ: MINUS1_HUB_BOUNDS.minZ,
   maxZ: MINUS1_HUB_BOUNDS.maxZ,
 }
+// Aile des bassins, dans le prolongement de A1 vers +X : A2 (salle des
+// vannes) puis A3 (toboggans, provisoire : vide pour l'instant)
+// A2 : 10 × 9 m, calée sur le coin minZ de A1 (son arche d'entrée)
+const MINUS1_A2_BOUNDS: ZoneBounds = {
+  minX: MINUS1_A1_BOUNDS.maxX,
+  maxX: MINUS1_A1_BOUNDS.maxX + 10,
+  minZ: MINUS1_HUB_BOUNDS.minZ,
+  maxZ: MINUS1_HUB_BOUNDS.minZ + 9,
+}
+const MINUS1_A3_BOUNDS: ZoneBounds = {
+  minX: MINUS1_A2_BOUNDS.maxX,
+  maxX: MINUS1_A2_BOUNDS.maxX + MINUS1_SIDE_ROOM_WIDTH,
+  minZ: MINUS1_HUB_BOUNDS.minZ,
+  maxZ: MINUS1_HUB_BOUNDS.maxZ,
+}
 const MINUS1_B1_BOUNDS: ZoneBounds = {
   minX: MINUS1_HUB_BOUNDS.minX - MINUS1_SIDE_ROOM_WIDTH,
   maxX: MINUS1_HUB_BOUNDS.minX,
@@ -381,6 +398,18 @@ export const ZONES: ZoneDef[] = [
     id: 'minus1-a1',
     bounds: MINUS1_A1_BOUNDS,
     unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.x >= MINUS1_HUB_BOUNDS.maxX - ZONE_UNLOCK_MARGIN,
+  },
+  // A2 et A3 : arches libres, débloquées en approchant le mur qui les sépare
+  // de la salle précédente
+  {
+    id: 'minus1-a2',
+    bounds: MINUS1_A2_BOUNDS,
+    unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.x >= MINUS1_A1_BOUNDS.maxX - ZONE_UNLOCK_MARGIN,
+  },
+  {
+    id: 'minus1-a3',
+    bounds: MINUS1_A3_BOUNDS,
+    unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.x >= MINUS1_A2_BOUNDS.maxX - ZONE_UNLOCK_MARGIN,
   },
   {
     id: 'minus1-b1',
