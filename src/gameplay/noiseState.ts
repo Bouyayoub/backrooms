@@ -17,6 +17,10 @@ export type NoiseKind =
   // Atterrissage d'un saut, au sec puis dans l'eau
   | 'land'
   | 'splash-land'
+  // Brasse à la nage
+  | 'swim'
+  // Coup de bélier d'une vanne (salle B2) : très fort
+  | 'clang'
 
 // Force de chaque bruit : 1 = un pas dans l'eau
 export const NOISE_FORCE: Record<NoiseKind, number> = {
@@ -25,6 +29,8 @@ export const NOISE_FORCE: Record<NoiseKind, number> = {
   'wade-quiet': 0.06,
   land: 0.5,
   'splash-land': 1.8,
+  swim: 1.2,
+  clang: 2,
 }
 
 export type NoiseEvent = { x: number; z: number; kind: NoiseKind; force: number; remote: boolean }

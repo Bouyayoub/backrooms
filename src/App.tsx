@@ -26,6 +26,8 @@ import { useAmbientSound } from './audio/useAmbientSound'
 import { PerfMonitor } from './debug/PerfMonitor'
 import { DeathOverlay } from './death/DeathOverlay'
 import { useDebugKeys } from './debug/debugKeys'
+import { zoneAtPoint } from './scene/zoneConfig'
+import { playerPosition } from './player/playerState'
 import { LoadingScreen } from './loading/LoadingScreen'
 import { SceneWarmup } from './loading/SceneWarmup'
 import { RenderInfoProbe } from './debug/RenderInfoProbe'
@@ -42,6 +44,11 @@ const TrailerOverlay = lazy(() =>
   import('./trailer/TrailerOverlay').then((module) => ({ default: module.TrailerOverlay })),
 )
 
+// Zone du joueur local, pour les touches de debug (voir debugKeys)
+function playerZone() {
+  return zoneAtPoint(playerPosition.x, playerPosition.z)
+}
+
 function App() {
   useKeyboardMovement()
   useKeyboardActions()
@@ -49,7 +56,7 @@ function App() {
   useKeyboardInteract()
   useAmbientSound()
   useNetworkSync()
-  useDebugKeys()
+  useDebugKeys(playerZone)
 
   const { phase } = useLoadingState()
 

@@ -100,7 +100,7 @@ onPeerJoined(() => {
   if (localHeld) broadcastEvent('sync-button', { id: localHeld, held: true })
 })
 
-// --- Debug (touche Digit2 = "é" en AZERTY, voir SyncButtonsPuzzle.tsx) ----
+// --- Debug (touche de debug A, voir SyncButtonsPuzzle.tsx) ----
 export function getGhostButton() {
   return ghostHeld
 }

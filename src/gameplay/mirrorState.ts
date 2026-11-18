@@ -219,7 +219,7 @@ onSharedEvent('mirror-round', (payload) => {
   setRound(generateRound(Number(payload.id), Number(payload.seed)))
 })
 
-// --- Debug (touche Digit7 = "è" en AZERTY, voir MirrorPuzzle.tsx) ----------
+// --- Debug (touche de debug A, voir MirrorPuzzle.tsx) ----------
 // Le fantôme joue le rôle du coéquipier : il occupe l'autre salle de
 // mémoire, et rejoint le socle sur lequel on se tient.
 let ghostActive = false

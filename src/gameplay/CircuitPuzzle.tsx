@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { registerInteractable } from '../interaction/interactionState'
-import { registerDebugKey } from '../debug/debugKeys'
+import { registerRoomDebug } from '../debug/debugKeys'
 import { setCollider, removeCollider } from '../scene/colliders'
 import { playerPosition } from '../player/playerState'
 import { CodeScreen } from './CodeScreen'
@@ -263,7 +263,7 @@ export function CircuitPuzzle() {
 // Debug énigme 5 : résout le casse-tête de la salle de code où l'on se
 // trouve (circuit dans la code-b-room, Lights Out sinon). Solutions et code
 // affichés dans la console au lancement.
-registerDebugKey('Digit5', 'Énigme 5 : résoudre le casse-tête de la salle de code où l’on est', () => {
+registerRoomDebug(['neon-end-room', 'code-b-room'], 'A', 'Salle de code (énigme 5) : résoudre le casse-tête de la salle', () => {
   const inCodeB =
     playerPosition.x >= ROOM.minX && playerPosition.x <= ROOM.maxX && playerPosition.z >= ROOM.minZ && playerPosition.z <= ROOM.maxZ
   if (inCodeB) {

@@ -13,7 +13,7 @@ import { TileStairs, type TileStairsDef } from './TileStairs'
 import { ModelBoundary } from './ModelBoundary'
 import { fitModel } from './fitModel'
 import { registerInteractable } from '../interaction/interactionState'
-import { registerDebugKey } from '../debug/debugKeys'
+import { registerRoomDebug } from '../debug/debugKeys'
 import {
   playerPosition,
   getEyeHeight,
@@ -31,8 +31,7 @@ import {
   A3_EDGE_Z,
   A3_GENERATOR,
   A3_GENERATOR_SIZE,
-  A3_GHOST_KEY,
-  A3_LAMP,
+    A3_LAMP,
   A3_MEZZANINE,
   A3_PIPE_BEND_START,
   A3_PIPE_LENGTH,
@@ -722,7 +721,7 @@ useGLTF.preload(LAMP_PATH)
 
 // Debug salle A3 : un fantôme glisse dans l'autre tuyau en même temps que
 // soi (le circuit se ferme en solo)
-registerDebugKey(A3_GHOST_KEY, 'Salle A3 : fantôme dans l’autre tuyau (on/off)', () => {
+registerRoomDebug(['minus1-a3'], 'A', 'Salle A3 : fantôme dans l’autre tuyau (on/off)', () => {
   const on = toggleA3Ghost()
   console.log(`[debug] A3 : fantôme ${on ? 'activé' : 'désactivé'}`)
 })

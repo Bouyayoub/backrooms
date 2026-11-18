@@ -177,6 +177,9 @@ function isBodyBlocked(x: number, z: number, stepTop: number, headTop: number) {
   return false
 }
 
+// Nage : distance entre deux brasses bruyantes (voir noiseState)
+const SWIM_STROKE_DISTANCE = 1.1
+
 // Un pas : son et bruit, selon qu'on marche au sec ou dans l'eau (debout
 // ou accroupi : discret)
 function footstep(x: number, z: number, wading: boolean, quiet: boolean) {
@@ -397,6 +400,15 @@ export function PlayerController() {
         while (stepDistance.current >= stepLength) {
           stepDistance.current -= stepLength
           footstep(group.position.x, group.position.z, wading, quietWading)
+        }
+      } else if (mode.current === 'swim') {
+        // Nage : une brasse bruyante tous les SWIM_STROKE_DISTANCE
+        wasMoving.current = false
+        stepDistance.current += Math.hypot(movement.x, movement.z) * speed * delta
+        if (stepDistance.current >= SWIM_STROKE_DISTANCE) {
+          stepDistance.current = 0
+          playWaterStep(0.45)
+          emitNoise(group.position.x, group.position.z, 'swim')
         }
       } else {
         // En l'air : on repart à zéro pour qu'un atterrissage suivi d'un

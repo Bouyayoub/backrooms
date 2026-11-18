@@ -39,6 +39,11 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `water_drip.mp3` | Water_Dripping_Loop.wav | IPaddeh | https://freesound.org/s/422873/ | CC0 |
 | `vent_crawl.mp3` | Crawling_inside_air_vent.wav | Samx89 | https://freesound.org/s/660319/ | CC0 |
 | `vent_rattle.mp3` | vent rattly rattling rattle noisy metal.flac | kyles | https://freesound.org/s/635767/ | CC0 |
+| `valve_clang.mp3` | Heater Metal Sounds (coup de bélier des vannes, salle B2) | qubodup | https://freesound.org/s/448946/ | CC0 |
+| `sluice_gate.mp3` | G31-01-Metal Rattling Door.wav (portes-écluses, salle B2) | craigsmith | https://freesound.org/s/438439/ | CC0 |
+| `grille_hit.mp3` | hit - metallic - metal gate.wav (grille arrachée par l'Entité 66) | Anthousai | https://freesound.org/s/406557/ | CC0 |
+| `grille_splash.mp3` | Splooshes 1 (grille qui tombe dans l'eau) | dannyraye | https://freesound.org/s/693541/ | CC0 |
+| `entity_scream.mp3` | monster shriek.ogg (cri de l'Entité 66) | Darsycho | https://freesound.org/s/442564/ | CC0 |
 
 ## Modèles 3D (`public/models/`)
 
@@ -59,6 +64,8 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/pump_motor.glb` | Portable Generator (moteur de la pompe de la salle A2, générateur de la salle A3) | James Ray Cock (Poly Haven) | https://polyhaven.com/a/portable_generator | CC0 |
 | `props/pipes.glb` | Modular Industrial Pipes 01 (tuyaux et vanne à volant rouge) | Jorge Camacho (Poly Haven) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 |
 | `props/caged_lamp.glb` | Industrial Caged Sconce (voyant du circuit de la salle A3) | Ulan Cabanilla (Poly Haven) | https://polyhaven.com/a/industrial_caged_sconce | CC0 |
+| `props/float_container.glb` | Industrial Plastic Container (flotteur de la salle B2) | Galo Benivegna (Poly Haven) | https://polyhaven.com/a/industrial_pastic_container | CC0 |
+| `monster/smiler.glb` | Smiler (Backrooms) — l'Entité 66 qui sort du conduit (salle B2) | modèle de lucaarcadu, publié par Edward Johnson 3 / sirenhead1929 (Sketchfab) | https://sketchfab.com/3d-models/smiler-backrooms-ea10d7f4750341f0ada6a12a6530014a | CC BY 4.0 |
 | `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
 
 ## Textures (`public/textures/`)

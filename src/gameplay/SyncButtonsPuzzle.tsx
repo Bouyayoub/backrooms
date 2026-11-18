@@ -11,7 +11,7 @@ import { SinkingDoor } from './SinkingDoor'
 import { IndustrialButton } from './IndustrialButton'
 import { registerInteractable } from '../interaction/interactionState'
 import { playerPosition } from '../player/playerState'
-import { registerDebugKey } from '../debug/debugKeys'
+import { registerRoomDebug } from '../debug/debugKeys'
 import {
   getGhostButton,
   getSyncProgress,
@@ -244,8 +244,8 @@ export function SyncButtonsPuzzle() {
 }
 
 // Debug énigme 2 : un joueur fantôme maintient le bouton le plus éloigné de
-// soi. En solo : appuyer sur "é", aller au pupitre restant, maintenir E 3 s.
-registerDebugKey('Digit2', 'Énigme 2 : fantôme sur le bouton opposé (on/off)', () => {
+// soi. En solo : appuyer sur la touche de debug A, aller au pupitre restant, maintenir E 3 s.
+registerRoomDebug(['sync-buttons-room'], 'A', 'Boutons synchronisés (énigme 2) : fantôme sur le bouton opposé (on/off)', () => {
   const current = getGhostButton()
   if (current) {
     setGhostButton(null)

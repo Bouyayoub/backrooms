@@ -16,17 +16,11 @@ import {
   getDeathPhase,
   getJumpscare,
   getPhaseElapsed,
+  jumpscareTimes,
   placeJumpscare,
   startBlackout,
 } from './deathState'
-import {
-  ATTACK_AT,
-  BLACKOUT_AT,
-  LOCK_AT,
-  LOOK_TARGET_HEIGHT,
-  REVEAL_AT,
-  SHAKE_AMPLITUDE,
-} from './jumpscareConfig'
+import { LOCK_AT, LOOK_TARGET_HEIGHT, SHAKE_AMPLITUDE } from './jumpscareConfig'
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
 
@@ -57,7 +51,7 @@ export function DeathDirector() {
       // et on n'entend plus que sa respiration jusqu'à la révélation
       if (!getJumpscare()) {
         placeJumpscare()
-        setMonsterBreathing(true)
+        if (getJumpscare()?.breathing !== false) setMonsterBreathing(true)
         // Plus rien d'ouvert par-dessus la scène
         closeViewfinder({ putAway: false })
         closeGallery()
@@ -66,6 +60,7 @@ export function DeathDirector() {
       }
       const jumpscare = getJumpscare()
       if (!jumpscare) return
+      const { revealAt, attackAt, blackoutAt } = jumpscareTimes(jumpscare)
 
       // Regard forcé vers le visage du monstre (même convention que le
       // joueur : l'avant est (-sin(yaw), -cos(yaw))), secoué pendant
@@ -74,18 +69,20 @@ export function DeathDirector() {
       const dz = jumpscare.monsterZ - playerPosition.z
       const distance = Math.hypot(dx, dz)
       const yaw = Math.atan2(-dx, -dz)
-      const pitch = Math.atan2(FLOOR_Y + LOOK_TARGET_HEIGHT - playerPosition.y, distance)
-      const shake = t >= ATTACK_AT ? SHAKE_AMPLITUDE : 0
+      const lookY = jumpscare.lookY ?? FLOOR_Y + LOOK_TARGET_HEIGHT
+      const pitch = Math.atan2(lookY - playerPosition.y, distance)
+      const shake = t >= attackAt ? SHAKE_AMPLITUDE : 0
       setLook(yaw + (Math.random() - 0.5) * 2 * shake, pitch + (Math.random() - 0.5) * 2 * shake)
 
-      if (!done.current.revealed && t >= REVEAL_AT) {
+      if (!done.current.revealed && t >= revealAt) {
         done.current.revealed = true
         jumpscare.onReveal?.()
         setMonsterBreathing(false)
-        playMonsterScream()
+        if (jumpscare.scream) jumpscare.scream()
+        else playMonsterScream()
       }
 
-      if (t >= BLACKOUT_AT) {
+      if (t >= blackoutAt) {
         playDeathImpact()
         startBlackout()
       }

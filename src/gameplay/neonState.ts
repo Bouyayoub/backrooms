@@ -108,7 +108,7 @@ export function setNeonReveal(index: number | null) {
   revealIndex = index
 }
 
-// --- Debug (touche Digit8 = "_" en AZERTY, voir NeonCorridor.tsx) ---------
+// --- Debug (touches de debug, voir NeonCorridor.tsx) ---------
 export function getGhostNeonButton() {
   return ghostHeld
 }

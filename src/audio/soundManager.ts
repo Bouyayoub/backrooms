@@ -408,3 +408,50 @@ const entityBreathAudio = lazyPannedAudio('/audio/monster_breathing.wav', (audio
 export function setEntityBreath(volume: number, pan: number) {
   pannedLoop(entityBreathAudio, volume, pan)
 }
+
+// --- Salle B2 du niveau -1 (vannes, écluses, Entité 66 mortelle) ------------
+// Extraits repérés au décodage dans les fichiers d'origine (voir CREDITS.md)
+const entityScreamAudio = lazyAudio('/audio/entity_scream.mp3', () => {})
+const grilleHitAudio = lazyAudio('/audio/grille_hit.mp3', () => {})
+const grilleSplashAudio = lazyAudio('/audio/grille_splash.mp3', () => {})
+
+// L'Entité 66 sort du conduit et se jette sur un joueur
+export function playEntityScream(volume: number) {
+  playSegment(entityScreamAudio, 0, 2.6, volume)
+}
+
+// La grille du conduit arrachée tombe dans l'eau
+export function playGrilleFall(volume: number) {
+  playSegment(grilleHitAudio, 0, 1.1, 0.9 * volume)
+  playSegment(grilleSplashAudio, 1.2, 0.9, 0.8 * volume)
+}
+
+// Coup de bélier : une vanne ouverte fait cogner les tuyaux (très fort,
+// c'est ce qui attire l'Entité). Deux lecteurs, pour deux vannes de suite.
+const valveClangAudios = [0, 1].map(() => lazyAudio('/audio/valve_clang.mp3', () => {}))
+let valveClangIndex = 0
+export function playValveClang(volume: number) {
+  playSegment(valveClangAudios[valveClangIndex], 0, 1.1, volume)
+  valveClangIndex = (valveClangIndex + 1) % valveClangAudios.length
+}
+
+// Porte-écluse qui pivote (levier tenu ou relâché)
+const sluiceGateAudio = lazyAudio('/audio/sluice_gate.mp3', () => {})
+export function playSluiceGate(volume: number) {
+  playSegment(sluiceGateAudio, 7.2, 1.3, 0.7 * volume)
+}
+
+// Le courant pousse l'eau dans une portion du canal (jet d'arrivée) :
+// même enregistrement que le remplissage de A2, sur un lecteur à part
+const canalFlowAudio = lazyAudio('/audio/water_fill.mp3', (audio) => {
+  audio.loop = true
+})
+export function setCanalFlow(volume: number) {
+  loop(canalFlowAudio, volume > 0.01, 0.6 * volume)
+}
+
+// Le flotteur aspiré par la grille d'un cul-de-sac
+const floatSuctionAudio = lazyAudio('/audio/drain_suction.mp3', () => {})
+export function playFloatSuction(volume: number) {
+  playSegment(floatSuctionAudio, 0, 1.6, 0.6 * volume)
+}

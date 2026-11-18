@@ -45,7 +45,7 @@ export function subscribeDoor(listener: Listener) {
   return () => listeners.delete(listener)
 }
 
-// --- Debug (touche Digit1 = "&" en AZERTY, voir PressurePlate.tsx) -------
+// --- Debug (touche de debug A, voir PressurePlate.tsx) -------
 // Plaque tenue par un joueur fantôme, pour tester le sas en solo.
 let ghostPlate: DoorPlateId | null = null
 

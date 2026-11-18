@@ -10,7 +10,7 @@ import { fitModel } from '../scene/fitModel'
 import { tileTexture } from '../scene/textureUtils'
 import { DUCT_THEME } from '../scene/roomThemes'
 import { registerInteractable } from '../interaction/interactionState'
-import { registerDebugKey } from '../debug/debugKeys'
+import { registerRoomDebug } from '../debug/debugKeys'
 import { playGrate } from '../audio/soundManager'
 import { SinkingDoor } from './SinkingDoor'
 import { WallLintel } from './WallLintel'
@@ -339,7 +339,7 @@ export function VentPuzzle() {
 
 // Debug énigme 3 : un joueur fantôme tient la manivelle (grille levée). En
 // solo : appuyer sur '"', traverser le conduit accroupi, abaisser le levier.
-registerDebugKey('Digit3', 'Énigme 3 : fantôme sur la manivelle (on/off)', () => {
+registerRoomDebug(['vent-room', 'vent-duct', 'vent-door-corridor'], 'A', 'Conduit (énigme 3) : fantôme sur la manivelle (on/off)', () => {
   const next = !isGhostWinchHeld()
   setGhostWinchHeld(next)
   console.log(`[debug] fantôme ${next ? 'posé sur' : 'retiré de'} la manivelle`)

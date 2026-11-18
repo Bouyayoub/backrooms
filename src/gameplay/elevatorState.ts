@@ -158,7 +158,7 @@ onSharedEvent('elevator-state', (payload) => {
   notify()
 })
 
-// --- Debug (touche Digit0 = "à" en AZERTY, voir ElevatorDoor.tsx) ----------
+// --- Debug (touche de debug B, voir ElevatorDoor.tsx) ----------
 export function debugUnlockElevator() {
   submitElevatorCode(getElevatorCode())
 }

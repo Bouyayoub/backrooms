@@ -4,6 +4,7 @@ import { isDoorOpen } from '../gameplay/doorState'
 import { isSyncPassageOpen } from '../gameplay/syncButtonsState'
 import { isMirrorSolved } from '../gameplay/mirrorState'
 import { isElevatorUnlocked } from '../gameplay/elevatorState'
+import { isB2ExitOpen } from '../gameplay/b2Exit'
 
 export type ZoneId =
   | 'spawn'
@@ -28,6 +29,7 @@ export type ZoneId =
   | 'minus1-a3'
   | 'minus1-b1'
   | 'minus1-b2'
+  | 'minus1-b3'
   | 'minus1-final'
   // Développement seulement : salle de test des animations (?start=anims)
   | 'anim-test'
@@ -258,13 +260,21 @@ const MINUS1_B1_BOUNDS: ZoneBounds = {
   minZ: MINUS1_HUB_BOUNDS.minZ,
   maxZ: MINUS1_HUB_BOUNDS.maxZ,
 }
-// B2 (PROVISOIRE, vide) : la suite de l'aile technique, derrière l'arche
-// du mur Ouest de B1 (côté ascenseur). Taille à revoir en construisant B2.
+// B2 (salle des pressions) : 14 × 12 m, derrière l'arche du mur Ouest de B1
+// (côté ascenseur), calée sur le mur minZ commun
 const MINUS1_B2_BOUNDS: ZoneBounds = {
-  minX: MINUS1_B1_BOUNDS.minX - 12,
+  minX: MINUS1_B1_BOUNDS.minX - 14,
   maxX: MINUS1_B1_BOUNDS.minX,
   minZ: MINUS1_HUB_BOUNDS.minZ,
-  maxZ: MINUS1_HUB_BOUNDS.minZ + 10,
+  maxZ: MINUS1_HUB_BOUNDS.minZ + 12,
+}
+// B3 (PROVISOIRE, vide) : derrière la grille de sortie du mur Ouest de B2
+// (arche à 9,4 m du mur minZ). Taille à revoir en construisant B3.
+const MINUS1_B3_BOUNDS: ZoneBounds = {
+  minX: MINUS1_B2_BOUNDS.minX - 12,
+  maxX: MINUS1_B2_BOUNDS.minX,
+  minZ: MINUS1_B2_BOUNDS.minZ + 4,
+  maxZ: MINUS1_B2_BOUNDS.minZ + 16,
 }
 const MINUS1_FINAL_SIZE = 20
 // Salle de test des animations : très loin de tout (x 600), atteinte
@@ -433,6 +443,13 @@ export const ZONES: ZoneDef[] = [
     unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.x <= MINUS1_B1_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
   },
   {
+    // La grille de sortie de B2 (un collider) bloque le passage tant que le
+    // fusible n'est pas branché
+    id: 'minus1-b3',
+    bounds: MINUS1_B3_BOUNDS,
+    unlocksWhen: (pos) => isOnMinus1(pos.x) && isB2ExitOpen() && pos.x <= MINUS1_B2_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
+  },
+  {
     // Salle finale : ouverte dès le départ
     id: 'minus1-final',
     bounds: MINUS1_FINAL_BOUNDS,
@@ -451,6 +468,12 @@ function isInside(pos: { x: number; z: number }, bounds: ZoneBounds) {
 }
 
 export const INITIAL_UNLOCKED_ZONES: ZoneId[] = ['spawn']
+
+// Zone qui contient le point (la première trouvée si le point est sur une
+// frontière), ou null hors de toute zone
+export function zoneAtPoint(x: number, z: number): ZoneId | null {
+  return ZONES.find((zone) => isInside({ x, z }, zone.bounds))?.id ?? null
+}
 
 export function getZoneBounds(id: ZoneId): ZoneBounds {
   const zone = ZONES.find((z) => z.id === id)

@@ -160,5 +160,6 @@ export const A3_LAMP = { ...a3At(5, 0), y: A3_PIT_Y + 2.4 }
 export const A3_GENERATOR = a3At(1, 1.05)
 export const A3_GENERATOR_SIZE = { x: 1.36, z: 0.94 }
 
-// Debug : un joueur fantôme glisse dans l'autre tuyau en même temps
-export const A3_GHOST_KEY = 'Digit6'
+// Debug : un joueur fantôme glisse dans l'autre tuyau en même temps (touche
+// de debug A, voir PoolRoomA3)
+

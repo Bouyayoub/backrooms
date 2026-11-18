@@ -14,6 +14,7 @@ import { MINUS1_RESPAWN, ANIM_TEST_BOUNDS, getZoneBounds, type ZoneId } from '..
 //   http://localhost:5173/?start=a2      → salle A2 du -1 (vannes), balcon d'entrée
 //   http://localhost:5173/?start=a3      → salle A3 du -1 (tuyaux), mezzanine
 //   http://localhost:5173/?start=b1      → salle B1 du -1 (inondée), en haut des marches de l'entrée
+//   http://localhost:5173/?start=b2      → salle B2 du -1 (vannes, écluses), en haut des marches de l'entrée
 //   http://localhost:5173/?start=anims   → salle de test des animations (AnimationTestRoom)
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
@@ -36,6 +37,7 @@ const neonEndRoom = getZoneBounds('neon-end-room')
 const codeBRoom = getZoneBounds('code-b-room')
 const hub = getZoneBounds('hub')
 const minus1B1 = getZoneBounds('minus1-b1')
+const minus1B2 = getZoneBounds('minus1-b2')
 const minus1A1 = getZoneBounds('minus1-a1')
 const minus1A2 = getZoneBounds('minus1-a2')
 const minus1A3 = getZoneBounds('minus1-a3')
@@ -71,7 +73,7 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     yaw: 0, // vers -Z, la porte de l'ascenseur
     zones: ['hub'],
   },
-  // Ascenseur verrouillé et cabine au niveau 0 : touche "à" pour le
+  // Ascenseur verrouillé et cabine au niveau 0 : touche de debug B pour le
   // déverrouiller, puis l'appeler depuis le panneau du niveau -1
   minus1: {
     x: MINUS1_RESPAWN.x,
@@ -109,6 +111,13 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     z: minus1B1.maxZ - 2.25,
     yaw: Math.PI / 2, // vers -X
     zones: ['minus1-hub', 'minus1-b1'],
+  },
+  // En haut des marches de l'entrée (depuis B1), face à la salle
+  b2: {
+    x: minus1B2.maxX - 0.4,
+    z: minus1B2.minZ + 2.6,
+    yaw: Math.PI / 2, // vers -X
+    zones: ['minus1-hub', 'minus1-b1', 'minus1-b2'],
   },
   // Salle de test des animations : au milieu, face au mur des stations
   anims: {

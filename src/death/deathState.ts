@@ -1,4 +1,4 @@
-import { LOCK_AT, RESPAWN_PROMPT_DELAY } from './jumpscareConfig'
+import { ATTACK_AT, BLACKOUT_AT, LOCK_AT, REVEAL_AT, RESPAWN_PROMPT_DELAY } from './jumpscareConfig'
 
 // Mort du joueur local : système générique (néons de l'énigme 8 aujourd'hui,
 // monstre au bruit plus tard). Déroulé :
@@ -22,6 +22,28 @@ export type JumpscarePlacement = {
   onReveal?: () => void
   // Appelé à la réapparition, pour remettre en ordre ce que onReveal a fait
   onEnd?: () => void
+  // Mise en scène propre à la cause (ex : l'Entité 66 de la salle B2), sinon
+  // celle des néons :
+  // - instant de la révélation (le cri), l'attaque et le noir suivent avec
+  //   les mêmes écarts (voir jumpscareTimes)
+  revealAt?: number
+  // - sol sous le monstre et hauteur visée par le regard forcé (par défaut :
+  //   le sol du niveau 0, et le visage du monstre des néons)
+  floorY?: number
+  lookY?: number
+  // - la cause dessine sa propre créature : le monstre des néons reste caché
+  hideMonster?: boolean
+  // - cri à la révélation (par défaut celui du monstre des néons), et
+  //   respiration pendant le noir avant la révélation (par défaut oui)
+  scream?: () => void
+  breathing?: boolean
+}
+
+// Chronologie d'une mise en scène (secondes depuis la mort)
+export function jumpscareTimes(placement: JumpscarePlacement | null) {
+  const revealAt = placement?.revealAt ?? REVEAL_AT
+  const attackAt = revealAt + (ATTACK_AT - REVEAL_AT)
+  return { revealAt, attackAt, blackoutAt: attackAt + (BLACKOUT_AT - ATTACK_AT) }
 }
 
 export type JumpscareSetup = {

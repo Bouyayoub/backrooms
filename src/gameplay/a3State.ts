@@ -87,7 +87,7 @@ onPeerJoined(() => {
   if (solved) broadcastEvent('a3-solved', {})
 })
 
-// --- Debug (touche A3_GHOST_KEY, voir PoolRoomA3)
+// --- Debug (touche de debug A, voir PoolRoomA3)
 export function toggleA3Ghost() {
   ghostPartner = !ghostPartner
   return ghostPartner

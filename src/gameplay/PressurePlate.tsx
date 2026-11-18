@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { playerPosition, isPlayerGrounded } from '../player/playerState'
 import { getRemoteState } from '../network/remotePlayerState'
-import { registerDebugKey } from '../debug/debugKeys'
+import { registerRoomDebug } from '../debug/debugKeys'
 import { getGhostPlate, isPlateHeld, setGhostPlate, setPlateHeld } from './doorState'
 import { DOOR_PLATES, PLATE_TRIGGER_RADIUS, type DoorPlateId } from './doorPuzzleConfig'
 import { PressurePlateModel } from './PressurePlateModel'
@@ -38,9 +38,9 @@ export function PressurePlates() {
 }
 
 // Debug énigme 1 : simule l'autre joueur debout sur la plaque la plus
-// éloignée de soi. En solo : se mettre sur une plaque, appuyer sur "&",
+// éloignée de soi. En solo : se mettre sur une plaque, appuyer sur la touche de debug A,
 // traverser la porte ; réappuyer pour retirer le fantôme.
-registerDebugKey('Digit1', 'Énigme 1 : fantôme sur la plaque opposée (on/off)', () => {
+registerRoomDebug(['second-room', 'hub'], 'A', 'Sas (énigme 1) : fantôme sur la plaque opposée (on/off)', () => {
   const current = getGhostPlate()
   if (current) {
     setGhostPlate(null)

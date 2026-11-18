@@ -5,7 +5,7 @@ import { useGLTF } from '@react-three/drei'
 import { ModelBoundary } from '../scene/ModelBoundary'
 import { setCollider, removeCollider } from '../scene/colliders'
 import { registerInteractable } from '../interaction/interactionState'
-import { registerDebugKey } from '../debug/debugKeys'
+import { registerRoomDebug } from '../debug/debugKeys'
 import { playElevatorDoors } from '../audio/soundManager'
 import { playerPosition } from '../player/playerState'
 import { getZoneBounds, MINUS1_OFFSET, type ZoneBounds, type ZoneId } from '../scene/zoneConfig'
@@ -382,7 +382,7 @@ export function ElevatorDoor({ floor }: FloorProps) {
 
 // Debug énigme 10 : entre directement le bon code (aussi affiché dans la
 // console au lancement)
-registerDebugKey('Digit0', 'Énigme 10 : entrer le bon code de l’ascenseur', () => {
+registerRoomDebug(['hub', 'elevator-cabin', 'minus1-hub', 'minus1-cabin'], 'B', 'Ascenseur (énigme 10) : entrer le bon code', () => {
   debugUnlockElevator()
   console.log(`[debug] ascenseur ouvert (code ${getElevatorCode()})`)
 })

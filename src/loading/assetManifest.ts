@@ -9,6 +9,7 @@ export const ASSET_PATHS = [
   '/models/props/teddy_bear.glb',
   '/models/props/telephone_booth.glb',
   '/models/monster/monster.glb',
+  '/models/monster/smiler.glb',
   '/models/props/fluorescent_tube.glb',
   '/models/props/industrial_button.glb',
   // Objets de l'énigme 7 (salles miroir)
@@ -40,6 +41,7 @@ export const ASSET_PATHS = [
   '/models/props/pipes.glb',
   // Voyant du circuit de la salle A3
   '/models/props/caged_lamp.glb',
+  '/models/props/float_container.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',
@@ -108,6 +110,11 @@ export const ASSET_PATHS = [
   '/audio/water_drip.mp3',
   '/audio/vent_crawl.mp3',
   '/audio/vent_rattle.mp3',
+  '/audio/valve_clang.mp3',
+  '/audio/sluice_gate.mp3',
+  '/audio/grille_hit.mp3',
+  '/audio/grille_splash.mp3',
+  '/audio/entity_scream.mp3',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est

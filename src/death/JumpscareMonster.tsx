@@ -5,8 +5,7 @@ import * as THREE from 'three'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { ModelBoundary } from '../scene/ModelBoundary'
 import { playerPosition } from '../player/playerState'
-import { getDeathPhase, getJumpscare, getPhaseElapsed } from './deathState'
-import { ATTACK_AT, REVEAL_AT } from './jumpscareConfig'
+import { getDeathPhase, getJumpscare, getPhaseElapsed, jumpscareTimes } from './deathState'
 
 const MONSTER_PATH = '/models/monster/monster.glb'
 
@@ -55,17 +54,19 @@ function MonsterModel() {
 
     const jumpscare = getJumpscare()
     const t = getPhaseElapsed()
-    // N'apparaît qu'à la révélation (avant : le noir est vide)
-    if (getDeathPhase() !== 'jumpscare' || !jumpscare || t < REVEAL_AT) {
+    const { revealAt, attackAt } = jumpscareTimes(jumpscare)
+    // N'apparaît qu'à la révélation, et pas quand la cause de la mort
+    // dessine sa propre créature
+    if (getDeathPhase() !== 'jumpscare' || !jumpscare || jumpscare.hideMonster || t < revealAt) {
       group.position.set(0, HIDDEN_Y, 0)
       playMonsterAnimation(actions, 'idle', current)
       return
     }
 
-    group.position.set(jumpscare.monsterX, FLOOR_Y, jumpscare.monsterZ)
+    group.position.set(jumpscare.monsterX, jumpscare.floorY ?? FLOOR_Y, jumpscare.monsterZ)
     // Le modèle Mixamo regarde vers +Z : on le tourne vers le joueur
     group.rotation.y = Math.atan2(playerPosition.x - jumpscare.monsterX, playerPosition.z - jumpscare.monsterZ)
-    playMonsterAnimation(actions, t >= ATTACK_AT ? 'attack' : 'scream', current)
+    playMonsterAnimation(actions, t >= attackAt ? 'attack' : 'scream', current)
   })
 
   return (

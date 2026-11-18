@@ -31,6 +31,7 @@ const RIPPLE_SIZE: Partial<Record<NoiseEvent['kind'], { radius: number; strength
   wade: { radius: 0.9, strength: 0.75, drops: 7 },
   'wade-quiet': { radius: 0.45, strength: 0.4, drops: 0 },
   'splash-land': { radius: 1.6, strength: 1, drops: 22 },
+  swim: { radius: 1.1, strength: 0.8, drops: 10 },
 }
 const IDLE_RIPPLE = { radius: 0.4, strength: 0.3 }
 

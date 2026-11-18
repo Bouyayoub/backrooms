@@ -20,7 +20,7 @@ import { ModelBoundary } from './ModelBoundary'
 import { fitModel } from './fitModel'
 import { tileTexture } from './textureUtils'
 import { registerInteractable } from '../interaction/interactionState'
-import { registerDebugKey } from '../debug/debugKeys'
+import { registerRoomDebug } from '../debug/debugKeys'
 import { IndustrialButton } from '../gameplay/IndustrialButton'
 import { playerPosition, getEyeHeight, isPlayerGrounded } from '../player/playerState'
 import { SWIM_WATERLINE } from '../player/locomotionConfig'
@@ -693,7 +693,7 @@ export function PoolRoomA2() {
 
 // Debug salle A2 : grille ouverte et eau calée dans la fenêtre du quai (un
 // second appui rend la main aux vannes)
-registerDebugKey('Digit9', 'Salle A2 : grille ouverte + eau au niveau du quai (on/off)', () => {
+registerRoomDebug(['minus1-a2'], 'A', 'Salle A2 : grille ouverte + eau au niveau du quai (on/off)', () => {
   const on = toggleA2Ghost(F - 1.25)
   console.log(`[debug] A2 : niveau ${on ? 'imposé' : 'libre'}`)
 })

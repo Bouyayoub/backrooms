@@ -9,7 +9,7 @@ import { IndustrialButton } from './IndustrialButton'
 import { registerInteractable } from '../interaction/interactionState'
 import { getLookState } from '../input/lookInput'
 import { playerPosition } from '../player/playerState'
-import { registerDebugKey } from '../debug/debugKeys'
+import { registerRoomDebug } from '../debug/debugKeys'
 import { isPlayerDead, isPlayerLocked, triggerDeath } from '../death/deathState'
 import { JUMPSCARE_MONSTER_DISTANCE, REVEAL_LIGHT_POWER } from '../death/jumpscareConfig'
 import { setHeartbeat } from '../audio/soundManager'
@@ -240,9 +240,11 @@ export function NeonCorridor() {
 }
 
 // Debug énigme 8 : un joueur fantôme maintient le bouton le plus éloigné de
-// soi. En solo : appuyer sur "_", traverser le couloir allumé ; réappuyer
-// pour le retirer et voir l'obscurité partir de ce bouton.
-registerDebugKey('Digit8', 'Énigme 8 : fantôme sur le bouton opposé (on/off)', () => {
+// soi. En solo : appuyer sur la touche de debug, traverser le couloir
+// allumé ; réappuyer pour le retirer et voir l'obscurité partir de ce
+// bouton. Touche A côté salle B, touche B dans la salle C (où la touche A
+// résout le Lights Out).
+function toggleNeonGhost() {
   const current = getGhostNeonButton()
   if (current) {
     setGhostNeonButton(null)
@@ -254,4 +256,6 @@ registerDebugKey('Digit8', 'Énigme 8 : fantôme sur le bouton opposé (on/off)'
   const farthest = NEON_BUTTONS.reduce((a, b) => (distance(b) > distance(a) ? b : a))
   setGhostNeonButton(farthest.id)
   console.log(`[debug] fantôme posé sur le bouton "${farthest.id}"`)
-})
+}
+registerRoomDebug(['vent-exit-room', 'neon-corridor'], 'A', 'Néons (énigme 8) : fantôme sur le bouton opposé (on/off)', toggleNeonGhost)
+registerRoomDebug(['neon-end-room'], 'B', 'Néons (énigme 8) : fantôme sur le bouton opposé (on/off)', toggleNeonGhost)

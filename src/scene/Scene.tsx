@@ -39,8 +39,11 @@ import { PoolRoomA2 } from './PoolRoomA2'
 import { PoolRoomA3 } from './PoolRoomA3'
 import { A2_ENTRY_ARCH, A2_EXIT_ARCH } from '../gameplay/a2Config'
 import { PoolRoomB1 } from './PoolRoomB1'
+import { PoolRoomB2 } from './PoolRoomB2'
+import { B2_BASIN, B2_DUCT, B2_ENTRY_ARCH, B2_EXIT_ARCH } from '../gameplay/b2Config'
 import { WaterRipples } from './WaterRipples'
-import { B1_FLOOR_HOLES, B1_EXIT_ARCH, B1_PILLARS, B1_WALL_FACES, DUCT_DEPTH } from '../gameplay/b1Config'
+import { B1_FLOOR_HOLES, B1_EXIT_ARCH, B1_PILLARS, B1_DUCT } from '../gameplay/b1Config'
+import { ductCeilingBlockers } from './VentDucts'
 import { AnimationTestRoom } from '../debug/AnimationTestRoom'
 import { HUB_PILLARS } from './hubConfig'
 import {
@@ -87,14 +90,10 @@ const MINUS1_A2_BOUNDS = getZoneBounds('minus1-a2')
 const MINUS1_A3_BOUNDS = getZoneBounds('minus1-a3')
 const MINUS1_B1_BOUNDS = getZoneBounds('minus1-b1')
 const MINUS1_B2_BOUNDS = getZoneBounds('minus1-b2')
+const MINUS1_B3_BOUNDS = getZoneBounds('minus1-b3')
+const MINUS1_B2_BLOCKERS = ductCeilingBlockers(MINUS1_B2_BOUNDS, B2_DUCT)
 // B1 : pas de dalle lumineuse au-dessus des piliers ni des conduits
-const MINUS1_B1_BLOCKERS = [
-  ...pillarBlockers(B1_PILLARS),
-  { minX: MINUS1_B1_BOUNDS.minX, maxX: MINUS1_B1_BOUNDS.maxX, minZ: MINUS1_B1_BOUNDS.minZ, maxZ: B1_WALL_FACES.south + DUCT_DEPTH + 0.1 },
-  { minX: MINUS1_B1_BOUNDS.minX, maxX: MINUS1_B1_BOUNDS.maxX, minZ: B1_WALL_FACES.north - DUCT_DEPTH - 0.1, maxZ: MINUS1_B1_BOUNDS.maxZ },
-  { minX: MINUS1_B1_BOUNDS.minX, maxX: B1_WALL_FACES.west + DUCT_DEPTH + 0.1, minZ: MINUS1_B1_BOUNDS.minZ, maxZ: MINUS1_B1_BOUNDS.maxZ },
-  { minX: B1_WALL_FACES.east - DUCT_DEPTH - 0.1, maxX: MINUS1_B1_BOUNDS.maxX, minZ: MINUS1_B1_BOUNDS.minZ, maxZ: MINUS1_B1_BOUNDS.maxZ },
-]
+const MINUS1_B1_BLOCKERS = [...pillarBlockers(B1_PILLARS), ...ductCeilingBlockers(MINUS1_B1_BOUNDS, B1_DUCT)]
 // Toute la salle A2 est percée (cuve, balcon et quai en blocs), A3 aussi
 // (mezzanine et contrebas)
 const MINUS1_A2_FLOOR_HOLES = [MINUS1_A2_BOUNDS]
@@ -158,7 +157,8 @@ const MINUS1_A1_OPENINGS: WallOpenings = { minX: [MINUS1_SIDE_ARCH], maxX: [A2_E
 const MINUS1_A2_OPENINGS: WallOpenings = { minX: [A2_ENTRY_ARCH], maxX: [A2_EXIT_ARCH] }
 const MINUS1_A3_OPENINGS: WallOpenings = { minX: [A2_EXIT_ARCH] }
 const MINUS1_B1_OPENINGS: WallOpenings = { maxX: [MINUS1_SIDE_ARCH], minX: [B1_EXIT_ARCH] }
-const MINUS1_B2_OPENINGS: WallOpenings = { maxX: [B1_EXIT_ARCH] }
+const MINUS1_B2_OPENINGS: WallOpenings = { maxX: [B2_ENTRY_ARCH], minX: [B2_EXIT_ARCH] }
+const MINUS1_B3_OPENINGS: WallOpenings = { maxX: [B2_EXIT_ARCH] }
 const MINUS1_FINAL_OPENINGS: WallOpenings = { minZ: [MINUS1_FINAL_ARCH] }
 const VENT_ROOM_OPENINGS: WallOpenings = { maxX: [HUB_WEST_EXIT], minX: [VENT_DOOR_OPENING, DUCT_OPENING] }
 const VENT_DUCT_OPENINGS: WallOpenings = { minX: [DUCT_ENDS], maxX: [DUCT_ENDS] }
@@ -349,9 +349,20 @@ export function Scene() {
       />
       <PoolRoomB1 />
       <CeilingGrid preset={DIM_WITH_OUTAGES} bounds={MINUS1_B1_BOUNDS} blockers={MINUS1_B1_BLOCKERS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
-      {/* B2 : PROVISOIRE (vide), la suite de l'aile technique */}
-      <RoomShell id="minus1-b2" bounds={MINUS1_B2_BOUNDS} openings={MINUS1_B2_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
-      <CeilingGrid preset={DIM_WITH_OUTAGES} bounds={MINUS1_B2_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
+      {/* B2 : la salle des pressions (vannes, écluses ; l'Entité 66 y tue) */}
+      <RoomShell
+        id="minus1-b2"
+        bounds={MINUS1_B2_BOUNDS}
+        openings={MINUS1_B2_OPENINGS}
+        theme={POOL_THEME}
+        height={POOL_ROOM_HEIGHT}
+        floorHoles={[B2_BASIN]}
+      />
+      <PoolRoomB2 />
+      <CeilingGrid preset={DIM_WITH_OUTAGES} bounds={MINUS1_B2_BOUNDS} blockers={MINUS1_B2_BLOCKERS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
+      {/* B3 : PROVISOIRE (vide), derrière la grille de sortie de B2 */}
+      <RoomShell id="minus1-b3" bounds={MINUS1_B3_BOUNDS} openings={MINUS1_B3_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
+      <CeilingGrid preset={DIM_WITH_OUTAGES} bounds={MINUS1_B3_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
       {/* Ronds dans l'eau et éclaboussures (toutes les eaux peu profondes) */}
       <WaterRipples />
       <RoomShell id="minus1-final" bounds={MINUS1_FINAL_BOUNDS} openings={MINUS1_FINAL_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />

@@ -8,7 +8,7 @@ import { FittedModel } from '../scene/FittedModel'
 import { playerPosition, isPlayerGrounded } from '../player/playerState'
 import { getRemoteState, getRemoteStateAge } from '../network/remotePlayerState'
 import { getLoadingSnapshot } from '../loading/loadingState'
-import { registerDebugKey } from '../debug/debugKeys'
+import { registerRoomDebug } from '../debug/debugKeys'
 import { setAlarm } from '../audio/soundManager'
 import { SinkingDoor } from './SinkingDoor'
 import { PressurePlateModel } from './PressurePlateModel'
@@ -478,7 +478,7 @@ export function MirrorPuzzle() {
 // Debug énigme 7 : un fantôme joue le coéquipier (il occupe l'autre salle de
 // mémoire et la plaque d'en face du socle où l'on se tient). La bonne
 // réponse est affichée dans la console à chaque distribution.
-registerDebugKey('Digit7', 'Énigme 7 : fantôme coéquipier (on/off)', () => {
+registerRoomDebug(['mirror-room', 'mirror-memory-a', 'mirror-memory-b'], 'A', 'Salles miroir (énigme 7) : fantôme coéquipier (on/off)', () => {
   const next = !isMirrorGhostActive()
   setMirrorGhostActive(next)
   console.log(`[debug] fantôme de l'énigme 7 ${next ? 'activé' : 'retiré'}`)
