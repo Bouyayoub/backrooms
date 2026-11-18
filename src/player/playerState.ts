@@ -204,6 +204,18 @@ export function getLocomotion() {
   return locomotion
 }
 
+// Les pieds dans une eau peu profonde (on marche, plus lentement) : voir
+// WADE_* dans locomotionConfig
+let wading = false
+
+export function setWading(value: boolean) {
+  wading = value
+}
+
+export function isWading() {
+  return wading
+}
+
 // Accroupi forcé : le joueur est sous un plafond bas (conduit) et ne peut
 // pas se relever, même touche relâchée. Sert à l'animation (CharacterModel).
 let forcedCrouch = false

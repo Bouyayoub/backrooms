@@ -103,6 +103,11 @@ export const ASSET_PATHS = [
   '/audio/flap_latch.mp3',
   '/audio/circuit_buzz.mp3',
   '/audio/system_start.mp3',
+  // Salle B1 du niveau -1
+  '/audio/water_steps.mp3',
+  '/audio/water_drip.mp3',
+  '/audio/vent_crawl.mp3',
+  '/audio/vent_rattle.mp3',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est

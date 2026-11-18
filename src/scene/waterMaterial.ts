@@ -33,10 +33,13 @@ const NORMAL_STRENGTH = 0.35
 const WAVE_AMPLITUDE = 0.012
 // Opacité de l'eau vue de dessus, près des bords / au centre ; vue de biais,
 // elle tend vers 1
-const OPACITY_EDGE = 0.4
-const OPACITY_CENTER = 0.62
-const SHALLOW_COLOR = new THREE.Color('#7fd6d6')
-const DEEP_COLOR = new THREE.Color('#1f7480')
+// Deux teintes : l'eau claire des piscines, et l'eau stagnante des salles
+// inondées de l'aile technique (B1), plus terne et moins profonde d'aspect
+export type WaterStyle = 'clear' | 'murky'
+const WATER_STYLES: Record<WaterStyle, { shallow: THREE.Color; deep: THREE.Color; opacityEdge: number; opacityCenter: number }> = {
+  clear: { shallow: new THREE.Color('#7fd6d6'), deep: new THREE.Color('#1f7480'), opacityEdge: 0.4, opacityCenter: 0.62 },
+  murky: { shallow: new THREE.Color('#6f8a72'), deep: new THREE.Color('#4a6656'), opacityEdge: 0.55, opacityCenter: 0.7 },
+}
 // Distance au bord (m) sur laquelle l'eau passe de claire à profonde
 const EDGE_FADE = 1.4
 // Part des reflets de l'environnement, suivant l'éclairage autour (comme
@@ -46,11 +49,13 @@ const WATER_ENV_INTENSITY = 0.35
 // Temps commun à toutes les surfaces d'eau
 const timeUniform = { value: 0 }
 
-function patchWaterShader(shader: THREE.WebGLProgramParametersWithUniforms, size: THREE.Vector2) {
+function patchWaterShader(shader: THREE.WebGLProgramParametersWithUniforms, size: THREE.Vector2, style: WaterStyle) {
+  const { shallow, deep, opacityEdge, opacityCenter } = WATER_STYLES[style]
   shader.uniforms.uTime = timeUniform
   shader.uniforms.uSize = { value: size }
-  shader.uniforms.uShallow = { value: SHALLOW_COLOR }
-  shader.uniforms.uDeep = { value: DEEP_COLOR }
+  shader.uniforms.uShallow = { value: shallow }
+  shader.uniforms.uDeep = { value: deep }
+  shader.uniforms.uOpacity = { value: new THREE.Vector2(opacityEdge, opacityCenter) }
 
   shader.vertexShader = shader.vertexShader
     .replace(
@@ -80,6 +85,7 @@ function patchWaterShader(shader: THREE.WebGLProgramParametersWithUniforms, size
       uniform vec2 uSize;
       uniform vec3 uShallow;
       uniform vec3 uDeep;
+      uniform vec2 uOpacity;
       varying vec2 vWaterUv;`,
     )
     // Teinte : claire au bord, sombre au centre (distance au bord en mètres)
@@ -102,14 +108,14 @@ function patchWaterShader(shader: THREE.WebGLProgramParametersWithUniforms, size
       '#include <opaque_fragment>',
       `float facing = saturate( dot( normal, normalize( vViewPosition ) ) );
       float fresnel = pow( 1.0 - facing, 3.0 );
-      diffuseColor.a = mix( mix( ${OPACITY_EDGE.toFixed(2)}, ${OPACITY_CENTER.toFixed(2)}, waterDepth ), 1.0, fresnel );
+      diffuseColor.a = mix( mix( uOpacity.x, uOpacity.y, waterDepth ), 1.0, fresnel );
       #include <opaque_fragment>`,
     )
 }
 
 // Matériau d'une surface d'eau de width × length mètres, centrée en `at`
 // (pour régler ses reflets selon l'éclairage autour)
-export function useWaterMaterial(width: number, length: number, at: { x: number; z: number }) {
+export function useWaterMaterial(width: number, length: number, at: { x: number; z: number }, style: WaterStyle = 'clear') {
   const gl = useThree((state) => state.gl)
   const normalSource = useTexture(WATER_NORMAL_PATH)
 
@@ -132,13 +138,13 @@ export function useWaterMaterial(width: number, length: number, at: { x: number;
       depthWrite: false,
     })
     const size = new THREE.Vector2(width, length)
-    water.onBeforeCompile = (shader) => patchWaterShader(shader, size)
+    water.onBeforeCompile = (shader) => patchWaterShader(shader, size, style)
     // Toutes les surfaces d'eau partagent le même shader (compilé une fois)
-    water.customProgramCacheKey = () => 'water-surface-phong-v1'
+    water.customProgramCacheKey = () => 'water-surface-phong-v2'
     // Mesure de performance (outil de développement)
     if (perfFlag('nowater')) water.visible = false
     return water
-  }, [gl, normalSource, width, length])
+  }, [gl, normalSource, width, length, style])
 
   const materialRef = useRef(material)
   useEffect(() => {

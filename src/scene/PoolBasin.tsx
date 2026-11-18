@@ -4,8 +4,9 @@ import { setGroundSurface, removeGroundSurface } from './ground'
 import { POOL_THEME } from './roomThemes'
 import { useSkinMaterial } from './skinMaterial'
 import { useWaterMaterial } from './waterMaterial'
+import { setWaterVolume, removeWaterVolume } from './water'
 import { useCausticsMaterial } from './causticsMaterial'
-import { BASIN_BOTTOM_Y, BASIN_DEPTH, WATER_Y, type PoolBasinDef } from './poolConfig'
+import { BASIN_BOTTOM_Y, WATER_Y, type PoolBasinDef } from './poolConfig'
 import { FLOOR_Y } from './dimensions'
 import type { ZoneBounds } from './zoneConfig'
 
@@ -38,38 +39,49 @@ function wallPlacement(side: Side, b: ZoneBounds, y: number) {
 // Nombre de subdivisions de la surface de l'eau (une tous les ~30 cm) :
 // assez de sommets pour que les petites vagues ondulent
 const WATER_SEGMENT_SIZE = 0.3
-// Hauteur des caustiques sur les parois : du fond jusqu'à l'eau
-const UNDERWATER_HEIGHT = WATER_Y - BASIN_BOTTOM_Y
-
-function BasinWall({ side, bounds, center }: { side: Side; bounds: ZoneBounds; center: { x: number; z: number } }) {
-  const { position, rotationY, length } = wallPlacement(side, bounds, FLOOR_Y - BASIN_DEPTH / 2)
-  const material = useSkinMaterial(POOL_THEME.wall, length, BASIN_DEPTH, center)
+function BasinWall({ side, bounds, center, depth }: { side: Side; bounds: ZoneBounds; center: { x: number; z: number }; depth: number }) {
+  const { position, rotationY, length } = wallPlacement(side, bounds, FLOOR_Y - depth / 2)
+  const material = useSkinMaterial(POOL_THEME.wall, length, depth, center)
   return (
     <mesh position={position} rotation={[0, rotationY, 0]} material={material} receiveShadow>
-      <planeGeometry args={[length, BASIN_DEPTH]} />
+      <planeGeometry args={[length, depth]} />
     </mesh>
   )
 }
 
-export function PoolBasin({ id, bounds, water = true, enterable = false }: PoolBasinDef) {
+export function PoolBasin({
+  id,
+  bounds,
+  water = true,
+  enterable = false,
+  bottomY = BASIN_BOTTOM_Y,
+  waterY = WATER_Y,
+  waterStyle = 'clear',
+  registerWater = false,
+}: PoolBasinDef) {
+  const depth = FLOOR_Y - bottomY
+  // Hauteur des caustiques sur les parois : du fond jusqu'à l'eau
+  const underwaterHeight = waterY - bottomY
   const width = bounds.maxX - bounds.minX
   const length = bounds.maxZ - bounds.minZ
   const center = useMemo(() => ({ x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2 }), [bounds])
 
   const bottomMaterial = useSkinMaterial(POOL_THEME.floor, width, length, center)
-  const waterMaterial = useWaterMaterial(width, length, center)
+  const waterMaterial = useWaterMaterial(width, length, center, waterStyle)
   const causticsMaterial = useCausticsMaterial(center)
 
   useEffect(() => {
     const colliderId = `${id}-basin`
     if (!enterable) setCollider(colliderId, { ...bounds, blocksCamera: false })
     // Le fond porte le joueur (le sol de la salle est percé au-dessus)
-    setGroundSurface(colliderId, { bounds, y: BASIN_BOTTOM_Y })
+    setGroundSurface(colliderId, { bounds, y: bottomY })
+    if (water && registerWater) setWaterVolume(colliderId, bounds, waterY)
     return () => {
       removeCollider(colliderId)
       removeGroundSurface(colliderId)
+      removeWaterVolume(colliderId)
     }
-  }, [id, bounds, enterable])
+  }, [id, bounds, enterable, bottomY, water, waterY, registerWater])
 
   const waterSegmentsX = Math.ceil(width / WATER_SEGMENT_SIZE)
   const waterSegmentsZ = Math.ceil(length / WATER_SEGMENT_SIZE)
@@ -77,31 +89,31 @@ export function PoolBasin({ id, bounds, water = true, enterable = false }: PoolB
   return (
     <>
       {/* Fond */}
-      <mesh position={[center.x, BASIN_BOTTOM_Y, center.z]} rotation={[-Math.PI / 2, 0, 0]} material={bottomMaterial} receiveShadow>
+      <mesh position={[center.x, bottomY, center.z]} rotation={[-Math.PI / 2, 0, 0]} material={bottomMaterial} receiveShadow>
         <planeGeometry args={[width, length]} />
       </mesh>
       {SIDES.map((side) => (
-        <BasinWall key={side} side={side} bounds={bounds} center={center} />
+        <BasinWall key={side} side={side} bounds={bounds} center={center} depth={depth} />
       ))}
 
       {/* Caustiques sur le fond et la partie immergée des parois, dessinées
           avant l'eau (renderOrder) qui passe ensuite par-dessus */}
       {water && (
         <>
-      <mesh position={[center.x, BASIN_BOTTOM_Y, center.z]} rotation={[-Math.PI / 2, 0, 0]} material={causticsMaterial} renderOrder={1}>
+      <mesh position={[center.x, bottomY, center.z]} rotation={[-Math.PI / 2, 0, 0]} material={causticsMaterial} renderOrder={1}>
         <planeGeometry args={[width, length]} />
       </mesh>
       {SIDES.map((side) => {
-        const { position, rotationY, length: wallLength } = wallPlacement(side, bounds, BASIN_BOTTOM_Y + UNDERWATER_HEIGHT / 2)
+        const { position, rotationY, length: wallLength } = wallPlacement(side, bounds, bottomY + underwaterHeight / 2)
         return (
           <mesh key={`caustics-${side}`} position={position} rotation={[0, rotationY, 0]} material={causticsMaterial} renderOrder={1}>
-            <planeGeometry args={[wallLength, UNDERWATER_HEIGHT]} />
+            <planeGeometry args={[wallLength, underwaterHeight]} />
           </mesh>
         )
       })}
 
       {/* Surface de l'eau */}
-      <mesh position={[center.x, WATER_Y, center.z]} rotation={[-Math.PI / 2, 0, 0]} material={waterMaterial} renderOrder={2}>
+      <mesh position={[center.x, waterY, center.z]} rotation={[-Math.PI / 2, 0, 0]} material={waterMaterial} renderOrder={2}>
         <planeGeometry args={[width, length, waterSegmentsX, waterSegmentsZ]} />
       </mesh>
         </>

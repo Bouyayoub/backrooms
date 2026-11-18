@@ -43,9 +43,11 @@ type RoundPillarsProps = {
   // Hauteur sous plafond de la salle
   height: number
   skin?: SurfaceSkin
+  // Pied des piliers (par défaut le sol ; plus bas dans une salle inondée)
+  baseY?: number
 }
 
-export function RoundPillars({ id, pillars, height, skin = POOL_THEME.wall }: RoundPillarsProps) {
+export function RoundPillars({ id, pillars, height, skin = POOL_THEME.wall, baseY = FLOOR_Y }: RoundPillarsProps) {
   const geometry = useMemo(
     () => new THREE.CylinderGeometry(POOL_PILLAR_RADIUS, POOL_PILLAR_RADIUS, height, RADIAL_SEGMENTS, 1, true),
     [height],
@@ -69,7 +71,7 @@ export function RoundPillars({ id, pillars, height, skin = POOL_THEME.wall }: Ro
   return (
     <>
       {pillars.map(({ x, z }, i) => (
-        <mesh key={i} geometry={geometry} material={material} position={[x, FLOOR_Y + height / 2, z]} receiveShadow />
+        <mesh key={i} geometry={geometry} material={material} position={[x, baseY + height / 2, z]} receiveShadow />
       ))}
     </>
   )

@@ -39,6 +39,13 @@ export type PoolBasinDef = {
   // true : on peut y descendre (pas d'obstacle autour, le fond porte le
   // joueur) ; sinon toute l'emprise est un obstacle
   enterable?: boolean
+  // Fond et surface de l'eau (par défaut : BASIN_BOTTOM_Y et WATER_Y)
+  bottomY?: number
+  waterY?: number
+  // Teinte de l'eau : 'clear' (piscine) ou 'murky' (eau stagnante)
+  waterStyle?: 'clear' | 'murky'
+  // Déclare le volume d'eau (water.ts) : on peut y patauger ou y nager
+  registerWater?: boolean
 }
 
 // Hub du niveau -1 (16 × 16, porte de l'ascenseur au milieu du mur minZ) :
@@ -50,7 +57,7 @@ const BASIN_WALL_MARGIN = 1.2
 const BASIN_WIDTH = 3.6
 const BASIN_LENGTH = 8.4
 // Distance au mur du fond (maxZ) ; il reste ~3,1 m côté ascenseur
-const BASIN_FAR_MARGIN = 4.5
+export const BASIN_FAR_MARGIN = 4.5
 const HUB_WIDTH = MINUS1_HUB.maxX - MINUS1_HUB.minX
 
 export const MINUS1_HUB_BASINS: PoolBasinDef[] = [
@@ -73,7 +80,7 @@ export const MINUS1_HUB_FLOOR_HOLES: ZoneBounds[] = MINUS1_HUB_BASINS.map((basin
 const ARCH_WIDTH = 2.5
 export const POOL_ARCH: WallArch = { springHeight: 2.3 }
 
-function archAt(center: number): WallOpening {
+export function archAt(center: number): WallOpening {
   return { from: center - ARCH_WIDTH / 2, to: center + ARCH_WIDTH / 2, arch: POOL_ARCH }
 }
 

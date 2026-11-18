@@ -27,6 +27,7 @@ export type ZoneId =
   | 'minus1-a2'
   | 'minus1-a3'
   | 'minus1-b1'
+  | 'minus1-b2'
   | 'minus1-final'
   // Développement seulement : salle de test des animations (?start=anims)
   | 'anim-test'
@@ -257,6 +258,14 @@ const MINUS1_B1_BOUNDS: ZoneBounds = {
   minZ: MINUS1_HUB_BOUNDS.minZ,
   maxZ: MINUS1_HUB_BOUNDS.maxZ,
 }
+// B2 (PROVISOIRE, vide) : la suite de l'aile technique, derrière l'arche
+// du mur Ouest de B1 (côté ascenseur). Taille à revoir en construisant B2.
+const MINUS1_B2_BOUNDS: ZoneBounds = {
+  minX: MINUS1_B1_BOUNDS.minX - 12,
+  maxX: MINUS1_B1_BOUNDS.minX,
+  minZ: MINUS1_HUB_BOUNDS.minZ,
+  maxZ: MINUS1_HUB_BOUNDS.minZ + 10,
+}
 const MINUS1_FINAL_SIZE = 20
 // Salle de test des animations : très loin de tout (x 600), atteinte
 // uniquement par le départ de debug ?start=anims
@@ -416,6 +425,12 @@ export const ZONES: ZoneDef[] = [
     id: 'minus1-b1',
     bounds: MINUS1_B1_BOUNDS,
     unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.x <= MINUS1_HUB_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
+  },
+  {
+    // Arche libre du mur Ouest de B1
+    id: 'minus1-b2',
+    bounds: MINUS1_B2_BOUNDS,
+    unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.x <= MINUS1_B1_BOUNDS.minX + ZONE_UNLOCK_MARGIN,
   },
   {
     // Salle finale : ouverte dès le départ

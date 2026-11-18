@@ -32,3 +32,13 @@ export const LAND_HEIGHT = 1.6
 export const HARD_LAND_HEIGHT = 3.0
 export const LAND_TIME_SCALE = 1.3
 export const HARD_LAND_TIME_SCALE = 1.15
+
+// PATAUGER : dans une eau plus profonde que WADE_MIN_DEPTH mais où l'on a
+// pied (salle B1), on marche moins vite, et chaque pas éclabousse et fait du
+// bruit (voir gameplay/noiseState). Accroupi, on avance lentement, sans
+// bruit. Les animations ralentissent d'autant (CharacterModel).
+export const WADE_MIN_DEPTH = 0.08
+export const WADE_SPEED_FACTOR = 0.7
+export const WADE_CROUCH_SPEED_FACTOR = 0.38
+// Pas plus rapprochés qu'au sec : on lève moins les pieds
+export const WADE_STEP_DISTANCE = 1.3

@@ -5,7 +5,8 @@ import * as THREE from 'three'
 import { getMovementVector } from '../input/movementInput'
 import { getLookState } from '../input/lookInput'
 import { consumeJumpRequest, isCrouching } from '../input/actionInput'
-import { playFootstep, playLanding } from '../audio/soundManager'
+import { playFootstep, playLanding, playWaterStep } from '../audio/soundManager'
+import { emitNoise } from '../gameplay/noiseState'
 import { resolveCollisions, clampHeadHeight, castCameraRay } from '../scene/colliders'
 import {
   playerPosition,
@@ -13,6 +14,7 @@ import {
   setEyeHeight,
   setCameraBlend,
   setForcedCrouch,
+  isForcedCrouch,
   setCameraDistance,
   consumeTeleport,
   isScriptedMoveActive,
@@ -23,6 +25,7 @@ import {
   setControlOverride,
   cancelScriptedMove,
   setLocomotion,
+  setWading,
   type Locomotion,
   type FrontCamera,
 } from './playerState'
@@ -37,6 +40,10 @@ import {
   HARD_LAND_HEIGHT,
   LAND_TIME_SCALE,
   HARD_LAND_TIME_SCALE,
+  WADE_MIN_DEPTH,
+  WADE_SPEED_FACTOR,
+  WADE_CROUCH_SPEED_FACTOR,
+  WADE_STEP_DISTANCE,
 } from './locomotionConfig'
 import { waterSurfaceAt, waterCurrentAt } from '../scene/water'
 import { buildLedgeClimb } from './climbLedgeMotion'
@@ -170,6 +177,21 @@ function isBodyBlocked(x: number, z: number, stepTop: number, headTop: number) {
   return false
 }
 
+// Un pas : son et bruit, selon qu'on marche au sec ou dans l'eau (debout
+// ou accroupi : discret)
+function footstep(x: number, z: number, wading: boolean, quiet: boolean) {
+  if (!wading) {
+    playFootstep()
+    emitNoise(x, z, 'step')
+  } else if (quiet) {
+    playWaterStep(0.12)
+    emitNoise(x, z, 'wade-quiet')
+  } else {
+    playWaterStep(0.55)
+    emitNoise(x, z, 'wade')
+  }
+}
+
 // Objets/refs réutilisés chaque frame pour éviter d'en recréer à chaque appel
 const movement = { x: 0, z: 0 }
 const overrideInput = { x: 0, z: 0 }
@@ -277,6 +299,15 @@ export function PlayerController() {
     } else {
       getMovementVector(movement)
     }
+    // Les pieds dans une eau peu profonde (position de l'image précédente)
+    const shallowSurface = waterSurfaceAt(group.position.x, group.position.z)
+    const wading =
+      mode.current === 'walk' &&
+      grounded.current &&
+      shallowSurface !== null &&
+      shallowSurface - feetY.current > WADE_MIN_DEPTH
+    const quietWading = wading && (isCrouching() || isForcedCrouch())
+    setWading(wading)
     // Vitesse selon le mode (celui de l'image précédente)
     const speed =
       mode.current === 'swim'
@@ -285,7 +316,9 @@ export function PlayerController() {
           ? movement.z > 0.3
             ? CRAWL_BACK_SPEED
             : CRAWL_SPEED
-          : MOVE_SPEED
+          : wading
+            ? MOVE_SPEED * (quietWading ? WADE_CROUCH_SPEED_FACTOR : WADE_SPEED_FACTOR)
+            : MOVE_SPEED
     // À la nage, un courant peut entraîner le joueur (bouche de filtration
     // de la salle A2), même s'il ne bouge pas lui-même
     const drifting =
@@ -354,15 +387,16 @@ export function PlayerController() {
         // toutes les STEP_DISTANCE unités parcourues — la cadence suit
         // ensuite naturellement la vitesse réelle.
         if (!wasMoving.current) {
-          playFootstep()
+          footstep(group.position.x, group.position.z, wading, quietWading)
           stepDistance.current = 0
         }
         wasMoving.current = true
 
+        const stepLength = wading ? WADE_STEP_DISTANCE : STEP_DISTANCE
         stepDistance.current += Math.hypot(movement.x, movement.z) * speed * delta
-        while (stepDistance.current >= STEP_DISTANCE) {
-          stepDistance.current -= STEP_DISTANCE
-          playFootstep()
+        while (stepDistance.current >= stepLength) {
+          stepDistance.current -= stepLength
+          footstep(group.position.x, group.position.z, wading, quietWading)
         }
       } else {
         // En l'air : on repart à zéro pour qu'un atterrissage suivi d'un
@@ -498,7 +532,15 @@ export function PlayerController() {
           feetY.current = support
           verticalVelocity.current = 0
           grounded.current = true
-          playLanding()
+          // Dans l'eau : une grosse éclaboussure, très bruyante
+          const landingWater = waterSurfaceAt(group.position.x, group.position.z)
+          if (landingWater !== null && landingWater - feetY.current > WADE_MIN_DEPTH) {
+            playWaterStep(0.9)
+            emitNoise(group.position.x, group.position.z, 'splash-land')
+          } else {
+            playLanding()
+            emitNoise(group.position.x, group.position.z, 'land')
+          }
           // Chute haute : réception (immobile le temps du clip)
           const fall = airPeak.current - feetY.current
           if (fall >= LAND_HEIGHT) {

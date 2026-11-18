@@ -24,3 +24,10 @@ export const FULLY_LIT_SINGLE_FLICKER: CeilingLightingPreset = {
   name: 'fully-lit-single-flicker',
   getState: (i, total) => (i === Math.floor(total / 2) ? 'on-flicker' : 'on-steady'),
 }
+
+// Salle technique (B1) : une dalle sur trois est morte, une seule clignote.
+// Plus sombre que l'aile des bassins, sans scintillement permanent.
+export const DIM_WITH_OUTAGES: CeilingLightingPreset = {
+  name: 'dim-with-outages',
+  getState: (i, total) => (i % 3 === 1 ? 'off' : i === Math.floor(total / 3) * 3 ? 'on-flicker' : 'on-steady'),
+}

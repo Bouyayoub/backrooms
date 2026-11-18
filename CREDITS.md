@@ -35,6 +35,10 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `flap_latch.mp3` (extrait 7,65 s → 8,25 s) | Metal Gate Latch 02 | NapierFreesound | https://freesound.org/s/710871/ | CC0 |
 | `circuit_buzz.mp3` (extrait 0 → 0,9 s) | electric hum buzz deep short +bg noise | kyles | https://freesound.org/s/451860/ | CC0 |
 | `system_start.mp3` (extrait 9,6 s → 16,6 s) | Scary Machine Startup | TraceyRegina | https://freesound.org/s/647225/ | CC0 |
+| `water_steps.mp3` (extraits de 0,68 s à 3,8 s) | Splashing Footsteps Shallow Water | ChristopherJngs | https://freesound.org/s/861369/ | CC0 |
+| `water_drip.mp3` | Water_Dripping_Loop.wav | IPaddeh | https://freesound.org/s/422873/ | CC0 |
+| `vent_crawl.mp3` | Crawling_inside_air_vent.wav | Samx89 | https://freesound.org/s/660319/ | CC0 |
+| `vent_rattle.mp3` | vent rattly rattling rattle noisy metal.flac | kyles | https://freesound.org/s/635767/ | CC0 |
 
 ## Modèles 3D (`public/models/`)
 

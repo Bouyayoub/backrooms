@@ -291,3 +291,120 @@ const generatorHumAudio = lazyAudio('/audio/pump_motor.mp3', (audio) => {
 export function setGeneratorHum(volume: number) {
   loop(generatorHumAudio, volume > 0.01, 0.45 * volume)
 }
+
+// --- Salle B1 du niveau -1 (sol inondé, Entité 66 dans les conduits) --------
+
+// Pas dans l'eau : extraits d'un même enregistrement (pas éclaboussants,
+// repérés au décodage : chaque pas dure ~0,5 s). Un lecteur pour soi, un
+// pour l'autre joueur, pour que leurs pas ne se coupent pas.
+const WATER_STEP_SEGMENTS: [number, number][] = [
+  [0.68, 0.5],
+  [1.3, 0.45],
+  [1.78, 0.5],
+  [2.33, 0.5],
+  [2.83, 0.5],
+  [3.35, 0.45],
+]
+const waterStepAudios = [0, 1].map(() => lazyAudio('/audio/water_steps.mp3', () => {}))
+let waterStepIndex = 0
+
+// `who` : 0 = soi, 1 = l'autre joueur
+export function playWaterStep(volume: number, who: 0 | 1 = 0) {
+  const [start, duration] = WATER_STEP_SEGMENTS[waterStepIndex]
+  waterStepIndex = (waterStepIndex + 1 + Math.floor(Math.random() * 2)) % WATER_STEP_SEGMENTS.length
+  playSegment(waterStepAudios[who], start, duration, volume)
+}
+
+// Gouttes qui tombent dans l'eau : ambiance de la salle, volume selon la
+// distance (0 = coupée)
+const waterDripAudio = lazyAudio('/audio/water_drip.mp3', (audio) => {
+  audio.loop = true
+})
+
+export function setWaterDrip(volume: number) {
+  loop(waterDripAudio, volume > 0.01, volume)
+}
+
+// SONS PLACÉS À GAUCHE OU À DROITE : le lecteur passe par la Web Audio API
+// (gain + panoramique stéréo). Le contexte audio n'est créé qu'au premier
+// son, une fois que le joueur a cliqué pour entrer (sinon il serait bloqué).
+let audioContext: AudioContext | null = null
+function getAudioContext() {
+  if (!audioContext) {
+    try {
+      audioContext = new AudioContext()
+    } catch {
+      return null
+    }
+  }
+  if (audioContext.state === 'suspended') audioContext.resume().catch(() => {})
+  return audioContext
+}
+
+type PannedSound = { audio: HTMLAudioElement; gain: GainNode | null; panner: StereoPannerNode | null }
+
+function lazyPannedAudio(src: string, setup: (audio: HTMLAudioElement) => void) {
+  let sound: PannedSound | null = null
+  return () => {
+    if (!sound) {
+      const audio = new Audio(resolveAssetUrl(src))
+      setup(audio)
+      sound = { audio, gain: null, panner: null }
+      const context = getAudioContext()
+      if (context) {
+        try {
+          const source = context.createMediaElementSource(audio)
+          const gain = context.createGain()
+          const panner = context.createStereoPanner()
+          source.connect(gain).connect(panner).connect(context.destination)
+          sound.gain = gain
+          sound.panner = panner
+        } catch {
+          // Sans Web Audio : son centré, volume du lecteur
+        }
+      }
+    }
+    return sound
+  }
+}
+
+// Boucle placée : `pan` de -1 (gauche) à 1 (droite)
+function pannedLoop(getSound: () => PannedSound, volume: number, pan: number) {
+  const sound = getSound()
+  const playing = volume > 0.01
+  const level = Math.min(1, Math.max(0, volume))
+  if (sound.gain && sound.panner) {
+    sound.gain.gain.value = level
+    sound.panner.pan.value = Math.min(1, Math.max(-1, pan))
+  } else {
+    sound.audio.volume = level
+  }
+  if (playing && sound.audio.paused) sound.audio.play().catch(() => {})
+  else if (!playing && !sound.audio.paused) sound.audio.pause()
+}
+
+// L'Entité 66 rampe dans le conduit
+const ventCrawlAudio = lazyPannedAudio('/audio/vent_crawl.mp3', (audio) => {
+  audio.loop = true
+})
+export function setVentCrawl(volume: number, pan: number) {
+  pannedLoop(ventCrawlAudio, volume, pan)
+}
+
+// Elle secoue une grille
+const ventRattleAudio = lazyPannedAudio('/audio/vent_rattle.mp3', (audio) => {
+  audio.loop = true
+})
+export function setVentRattle(volume: number, pan: number) {
+  pannedLoop(ventRattleAudio, volume, pan)
+}
+
+// Elle se montre derrière la grille : sa respiration (même enregistrement
+// que celle du monstre, sur un lecteur à part)
+const entityBreathAudio = lazyPannedAudio('/audio/monster_breathing.wav', (audio) => {
+  audio.loop = true
+  audio.playbackRate = 0.8
+})
+export function setEntityBreath(volume: number, pan: number) {
+  pannedLoop(entityBreathAudio, volume, pan)
+}

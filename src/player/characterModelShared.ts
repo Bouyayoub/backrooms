@@ -125,5 +125,7 @@ export function applyAnimation(
     prevAction?.fadeOut(fade)
     currentRef.current = target
   }
-  if (nextAction && timeScale !== undefined) nextAction.timeScale = timeScale
+  // Sans vitesse imposée : la vitesse normale du clip (sinon une vitesse
+  // imposée juste avant, en pataugeant par exemple, resterait en place)
+  if (nextAction) nextAction.timeScale = timeScale ?? CLIP_TIME_SCALE[target] ?? 1
 }

@@ -13,7 +13,7 @@ import { MINUS1_RESPAWN, ANIM_TEST_BOUNDS, getZoneBounds, type ZoneId } from '..
 //   http://localhost:5173/?start=a1      → salle A1 du -1, palier d'entrée (passerelle, échelles)
 //   http://localhost:5173/?start=a2      → salle A2 du -1 (vannes), balcon d'entrée
 //   http://localhost:5173/?start=a3      → salle A3 du -1 (tuyaux), mezzanine
-//   http://localhost:5173/?start=ground  → salle B1 du -1, parcours de test du sol variable
+//   http://localhost:5173/?start=b1      → salle B1 du -1 (inondée), en haut des marches de l'entrée
 //   http://localhost:5173/?start=anims   → salle de test des animations (AnimationTestRoom)
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
@@ -102,11 +102,12 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     yaw: -Math.PI / 2, // vers +X
     zones: ['minus1-hub', 'minus1-a1', 'minus1-a2', 'minus1-a3'],
   },
-  // Parcours de test du sol à hauteur variable (GroundTestCourse)
-  ground: {
-    x: minus1B1.maxX - 1.5,
+  // Salle B1 : sous l'arche du hub, en haut des marches, face à l'eau.
+  // Touche « ' » (Digit4) : l'Entité 66 vient se montrer à la grille regardée
+  b1: {
+    x: minus1B1.maxX + 0.3,
     z: minus1B1.maxZ - 2.25,
-    yaw: Math.PI / 2, // vers -X, le parcours
+    yaw: Math.PI / 2, // vers -X
     zones: ['minus1-hub', 'minus1-b1'],
   },
   // Salle de test des animations : au milieu, face au mur des stations

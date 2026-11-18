@@ -15,6 +15,7 @@ import {
   getControlOverride,
   getBodyFacingYaw,
   getLocomotion,
+  isWading,
 } from './playerState'
 import { getLookState } from '../input/lookInput'
 import {
@@ -29,6 +30,8 @@ import {
   SWIM_ANIMATION_SPEED,
   CRAWL_ANIMATION_SPEED,
   CRAWL_BACK_ANIMATION_SPEED,
+  WADE_SPEED_FACTOR,
+  WADE_CROUCH_SPEED_FACTOR,
 } from './locomotionConfig'
 import { cancelCameraPutAway, isCameraPoseShown, isPuttingAwayCamera } from '../photo/photoState'
 import { HeldCameraMesh } from '../photo/HeldCamera'
@@ -101,11 +104,15 @@ function pickAnimation() {
       return picked
     }
   }
+  // Dans l'eau peu profonde, on avance moins vite : l'animation aussi
+  const wading = isWading()
   if (isCrouching() || isForcedCrouch()) {
     picked.name = moving ? 'crouchwalk' : 'crouch'
+    if (moving && wading) picked.timeScale = WADE_CROUCH_SPEED_FACTOR
     return picked
   }
   picked.name = moving ? WALK_ANIMATION : 'idle'
+  if (moving && wading) picked.timeScale = WADE_SPEED_FACTOR
   return picked
 }
 
