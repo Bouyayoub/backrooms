@@ -42,6 +42,9 @@ export const ASSET_PATHS = [
   // Voyant du circuit de la salle A3
   '/models/props/caged_lamp.glb',
   '/models/props/float_container.glb',
+  '/models/props/mirror.glb',
+  '/models/props/security_light.glb',
+  '/models/props/laser_emitter.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',
@@ -115,6 +118,7 @@ export const ASSET_PATHS = [
   '/audio/grille_hit.mp3',
   '/audio/grille_splash.mp3',
   '/audio/entity_scream.mp3',
+  '/audio/mirror_rotate.mp3',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est

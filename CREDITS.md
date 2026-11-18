@@ -44,6 +44,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `grille_hit.mp3` | hit - metallic - metal gate.wav (grille arrachée par l'Entité 66) | Anthousai | https://freesound.org/s/406557/ | CC0 |
 | `grille_splash.mp3` | Splooshes 1 (grille qui tombe dans l'eau) | dannyraye | https://freesound.org/s/693541/ | CC0 |
 | `entity_scream.mp3` | monster shriek.ogg (cri de l'Entité 66) | Darsycho | https://freesound.org/s/442564/ | CC0 |
+| `mirror_rotate.mp3` | Rotate Mirror 1.wav (miroirs de la salle B3) | killianm97 | https://freesound.org/s/554248/ | CC0 |
 
 ## Modèles 3D (`public/models/`)
 
@@ -66,6 +67,9 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/caged_lamp.glb` | Industrial Caged Sconce (voyant du circuit de la salle A3) | Ulan Cabanilla (Poly Haven) | https://polyhaven.com/a/industrial_caged_sconce | CC0 |
 | `props/float_container.glb` | Industrial Plastic Container (flotteur de la salle B2) | Galo Benivegna (Poly Haven) | https://polyhaven.com/a/industrial_pastic_container | CC0 |
 | `monster/smiler.glb` | Smiler (Backrooms) — l'Entité 66 qui sort du conduit (salle B2) | modèle de lucaarcadu, publié par Edward Johnson 3 / sirenhead1929 (Sketchfab) | https://sketchfab.com/3d-models/smiler-backrooms-ea10d7f4750341f0ada6a12a6530014a | CC BY 4.0 |
+| `props/mirror.glb` | Mirror B (miroirs de la salle B3) | DudleyLong / Dumokan Art (Sketchfab) | https://sketchfab.com/3d-models/mirror-b-cc2cc732368a44e8b3ad17d0ae0d86d0 | CC BY 4.0 |
+| `props/security_light.glb` | Security Light (capteur de la salle B3) | Maximilian Schuster (Poly Haven) | https://polyhaven.com/a/security_light | CC0 |
+| `props/laser_emitter.glb` | Security Camera 02 (boîtier du laser de la salle B3) | Garrison Gager, Yann Kervran (Poly Haven) | https://polyhaven.com/a/security_camera_02 | CC0 |
 | `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
 
 ## Textures (`public/textures/`)

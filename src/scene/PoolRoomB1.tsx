@@ -260,9 +260,9 @@ function WallLamps() {
   )
 }
 
-// Gouttes qui tombent : ambiance de l'aile technique (salles B1 et B2),
+// Gouttes qui tombent : ambiance de l'aile technique (salles B1 à B3),
 // plus forte dans les salles. Un seul lecteur pour les deux salles.
-const DRIP_ROOMS = [B1, getZoneBounds('minus1-b2')]
+const DRIP_ROOMS = [B1, getZoneBounds('minus1-b2'), getZoneBounds('minus1-b3')]
 
 function B1Ambience() {
   useEffect(() => () => setWaterDrip(0), [])

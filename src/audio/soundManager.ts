@@ -455,3 +455,13 @@ const floatSuctionAudio = lazyAudio('/audio/drain_suction.mp3', () => {})
 export function playFloatSuction(volume: number) {
   playSegment(floatSuctionAudio, 0, 1.6, 0.6 * volume)
 }
+
+// --- Salle B3 du niveau -1 (puits de lumière, miroirs) ---------------------
+// Miroir qui pivote d'un cran (grincement). Deux lecteurs : deux miroirs
+// peuvent tourner coup sur coup.
+const mirrorRotateAudios = [0, 1].map(() => lazyAudio('/audio/mirror_rotate.mp3', () => {}))
+let mirrorRotateIndex = 0
+export function playMirrorRotate(volume: number) {
+  playOnce(mirrorRotateAudios[mirrorRotateIndex], 0.8 * volume)
+  mirrorRotateIndex = (mirrorRotateIndex + 1) % mirrorRotateAudios.length
+}
