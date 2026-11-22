@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import { useEffect, useMemo } from 'react'
 import { setGroundSurface, removeGroundSurface } from './ground'
 import { buildTiledBoxes, type TiledBox } from './tiledGeometry'
@@ -42,21 +43,35 @@ function stepBoxes({ bounds, axis, highEnd, topY, bottomY, steps }: TileStairsDe
 // `lightAt` : point dont l'éclairage règle les reflets du carrelage ; à
 // donner quand l'escalier touche d'autres blocs carrelés, pour qu'ils aient
 // le même rendu (sinon l'escalier peut paraître noir à côté d'eux, vu de loin)
+// `glow` : faible lueur propre (escalier sans plafonnier, ex. le tunnel de
+// la salle F), sinon il serait tout noir
 export function TileStairs({
   def,
   skin = POOL_THEME.floor,
   lightAt,
+  glow,
 }: {
   def: TileStairsDef
   skin?: SurfaceSkin
   lightAt?: { x: number; z: number }
+  glow?: string
 }) {
   const { id, bounds, axis, highEnd, topY, bottomY } = def
   const geometry = useMemo(() => buildTiledBoxes(stepBoxes(def)), [def])
   useEffect(() => () => geometry.dispose(), [geometry])
   const center = { x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2 }
   // UV en mètres (voir tiledGeometry)
-  const material = useSkinMaterial(skin, 1, 1, lightAt ?? center)
+  const baseMaterial = useSkinMaterial(skin, 1, 1, lightAt ?? center)
+  const material = useMemo(() => {
+    if (!glow) return baseMaterial
+    const glowing = baseMaterial.clone() as THREE.MeshLambertMaterial
+    glowing.emissive = new THREE.Color(glow)
+    glowing.emissiveMap = glowing.map
+    return glowing
+  }, [baseMaterial, glow])
+  useEffect(() => () => {
+    if (material !== baseMaterial) material.dispose()
+  }, [material, baseMaterial])
 
   useEffect(() => {
     // La rampe : de topY au bout haut à bottomY au bout bas (une rampe donne

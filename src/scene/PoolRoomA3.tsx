@@ -26,6 +26,7 @@ import {
   type ScriptedPoint,
 } from '../player/playerState'
 import { playCircuitBuzz, playFlapLatch, playSystemStart, setGeneratorHum } from '../audio/soundManager'
+import { WallCable, type CableRun } from './WallCable'
 import {
   A3,
   A3_EDGE_Z,
@@ -436,38 +437,35 @@ function Flap({ pipe }: { pipe: A3Pipe }) {
   )
 }
 
-// Circuit peint sur le mur : une branche par clapet, qui monte puis
-// rejoint le voyant central. Branche allumée tant que son clapet est
-// enfoncé ; voyant vert une fois le circuit fermé (la pompe est repartie).
+// Circuit au mur : une branche de câble par clapet (pack Poly Haven, voir
+// WallCable), qui monte puis rejoint le voyant central. Branche allumée tant
+// que son clapet est enfoncé ; voyant vert une fois le circuit fermé (la
+// pompe est repartie).
 const BRANCH_Y = A3_LAMP.y
-const BRANCH_THICKNESS = 0.06
-const BRANCH_ON = new THREE.Color('#ffb547')
+const BRANCH_ON = '#ffb547'
+// Le câble s'arrête à cette distance du centre du voyant
+const LAMP_CLEARANCE = 0.3
 const LAMP_OFF = new THREE.Color('#ff2414')
 const LAMP_ON = new THREE.Color('#2dff5a')
 
 function Branch({ pipe }: { pipe: A3Pipe }) {
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2a2a2a', emissive: BRANCH_ON, emissiveIntensity: 0 }), [])
-  useEffect(() => () => material.dispose(), [material])
-  const materialRef = useRef(material)
-  useEffect(() => {
-    materialRef.current = material
-  }, [material])
-  useFrame(() => {
-    materialRef.current.emissiveIntensity = isA3FlapPressed(pipe.index) ? 2 : 0
-  })
-  const z = A3.minZ + 0.012
-  const bottom = FLAP_Y + FLAP_HEIGHT + 0.08
-  const horizontal = Math.abs(A3_LAMP.x - pipe.x)
-  return (
-    <>
-      <mesh position={[pipe.x, (bottom + BRANCH_Y) / 2, z]} material={material}>
-        <boxGeometry args={[BRANCH_THICKNESS, BRANCH_Y - bottom, 0.02]} />
-      </mesh>
-      <mesh position={[(pipe.x + A3_LAMP.x) / 2, BRANCH_Y, z]} material={material}>
-        <boxGeometry args={[horizontal, BRANCH_THICKNESS, 0.02]} />
-      </mesh>
-    </>
-  )
+  const runs = useMemo((): CableRun[] => {
+    const z = A3.minZ + 0.005
+    const bottom = FLAP_Y + FLAP_HEIGHT + 0.08
+    const side = Math.sign(A3_LAMP.x - pipe.x) || 1
+    return [
+      {
+        normal: { x: 0, y: 0, z: 1 },
+        points: [
+          { x: pipe.x, y: bottom, z },
+          { x: pipe.x, y: BRANCH_Y, z },
+          { x: A3_LAMP.x - side * LAMP_CLEARANCE, y: BRANCH_Y, z },
+        ],
+      },
+    ]
+  }, [pipe])
+  const glow = useMemo(() => () => (isA3FlapPressed(pipe.index) ? 2 : 0), [pipe])
+  return <WallCable runs={runs} glow={glow} glowColor={BRANCH_ON} />
 }
 
 // Voyant : applique murale grillagée (« Industrial Caged Sconce », Poly
@@ -612,39 +610,36 @@ function Generator() {
 
 // Câble du générateur : posé au sol jusqu'au mur, il y monte puis rejoint la
 // branche du premier tuyau ; sombre à l'arrêt, vert une fois le générateur
-// reparti
-const CABLE_THICKNESS = 0.07
+// reparti (pack Poly Haven, voir WallCable)
 function GeneratorCable() {
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ color: '#1c1c1c', emissive: LAMP_ON.clone(), emissiveIntensity: 0 }), [])
-  useEffect(() => () => material.dispose(), [material])
-  const materialRef = useRef(material)
-  useEffect(() => {
-    materialRef.current = material
-  }, [material])
-  useFrame(() => {
-    materialRef.current.emissiveIntensity = isA3Solved() ? 1.8 : 0
-  })
-  const wallZ = A3.minZ + 0.012
-  const x = A3_GENERATOR.x
-  const joinX = A3_PIPES[0].x
-  const floorY = L + 0.04
-  const generatorBack = A3_GENERATOR.z - A3_GENERATOR_SIZE.z / 2
-  return (
-    <>
-      {/* Au sol, du générateur au mur */}
-      <mesh position={[x, floorY, (wallZ + generatorBack) / 2]} material={material}>
-        <boxGeometry args={[CABLE_THICKNESS, CABLE_THICKNESS, generatorBack - wallZ]} />
-      </mesh>
-      {/* Le long du mur, jusqu'à la hauteur du circuit */}
-      <mesh position={[x, (floorY + BRANCH_Y) / 2, wallZ]} material={material}>
-        <boxGeometry args={[CABLE_THICKNESS, BRANCH_Y - floorY, 0.02]} />
-      </mesh>
-      {/* Puis jusqu'à la branche du premier tuyau */}
-      <mesh position={[(x + joinX) / 2, BRANCH_Y, wallZ]} material={material}>
-        <boxGeometry args={[joinX - x, CABLE_THICKNESS, 0.02]} />
-      </mesh>
-    </>
-  )
+  const runs = useMemo((): CableRun[] => {
+    const wallZ = A3.minZ + 0.005
+    const x = A3_GENERATOR.x
+    const joinX = A3_PIPES[0].x
+    const generatorBack = A3_GENERATOR.z - A3_GENERATOR_SIZE.z / 2
+    return [
+      {
+        normal: { x: 0, y: 1, z: 0 },
+        points: [
+          { x, y: L + 0.005, z: generatorBack },
+          { x, y: L + 0.005, z: wallZ + 0.2 },
+        ],
+      },
+      {
+        normal: { x: 0, y: 0, z: 1 },
+        points: [
+          { x, y: L + 0.2, z: wallZ },
+          { x, y: BRANCH_Y, z: wallZ },
+          { x: joinX - 0.2, y: BRANCH_Y, z: wallZ },
+        ],
+      },
+    ]
+  }, [])
+  return <WallCable runs={runs} glow={generatorGlow} glowColor={LAMP_ON_HEX} />
+}
+const LAMP_ON_HEX = '#2dff5a'
+function generatorGlow() {
+  return isA3Solved() ? 1.8 : 0
 }
 
 // --- Logique (clapet touché, sons, debug) ----------------------------------------------

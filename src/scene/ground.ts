@@ -55,6 +55,17 @@ export function removeFloorHole(id: string) {
 export function setCeiling(id: string, bounds: ZoneBounds, y: number) {
   ceilings.set(id, { bounds, y })
 }
+
+// Plafonds bas sous le sol d'une salle (tunnel de la salle F, sous un
+// quai) : ils ne comptent que pour qui est dessous (pieds plus bas que le
+// plafond), pas pour qui marche sur le quai au-dessus
+const lowCeilings = new Map<string, { bounds: ZoneBounds; y: number }>()
+export function setLowCeiling(id: string, bounds: ZoneBounds, y: number) {
+  lowCeilings.set(id, { bounds, y })
+}
+export function removeLowCeiling(id: string) {
+  lowCeilings.delete(id)
+}
 export function removeCeiling(id: string) {
   ceilings.delete(id)
 }
@@ -132,7 +143,20 @@ export function isGroundBlocking(x: number, z: number, fromY: number, toY: numbe
 
 // Plafond au-dessus du point (x, z) : celui de la salle (RoomShell), sinon
 // celui des backrooms
-export function ceilingHeightAt(x: number, z: number) {
-  for (const ceiling of ceilings.values()) if (contains(ceiling.bounds, x, z)) return ceiling.y
-  return FLOOR_Y + ROOM_HEIGHT
+// `feetY` (pieds du joueur) : prend aussi en compte les plafonds bas sous
+// lesquels il se trouve
+export function ceilingHeightAt(x: number, z: number, feetY?: number) {
+  let y = FLOOR_Y + ROOM_HEIGHT
+  for (const ceiling of ceilings.values()) {
+    if (contains(ceiling.bounds, x, z)) {
+      y = ceiling.y
+      break
+    }
+  }
+  if (feetY !== undefined) {
+    for (const ceiling of lowCeilings.values()) {
+      if (feetY < ceiling.y && contains(ceiling.bounds, x, z)) y = Math.min(y, ceiling.y)
+    }
+  }
+  return y
 }

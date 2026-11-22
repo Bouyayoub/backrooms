@@ -98,3 +98,8 @@ export const DUCT_THEME: RoomTheme = {
   floor: DUCT_METAL,
   ceiling: DUCT_METAL,
 }
+
+// Béton brut (Concrete034, ambientCG, voir CREDITS.md) : tunnel et escalier
+// de la sortie des poolrooms vers le niveau -2. Rendu mat : endroits
+// sombres, sans plafonnier
+export const CONCRETE_SKIN: SurfaceSkin = { texture: '/textures/concrete/concrete_color.jpg', tileSize: 2.5, tint: '#8d8a83' }

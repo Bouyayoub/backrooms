@@ -161,7 +161,7 @@ function tryStartLedgeClimb(x: number, z: number, yaw: number, feet: number) {
   const headTop = top + STANDING_EYE_HEIGHT + HEAD_CLEARANCE
   if (Math.abs(supportHeight(endX, endZ, top + 0.05) - top) > 0.05) return false
   if (isBodyBlocked(endX, endZ, top + STEP_UP, headTop)) return false
-  if (ceilingHeightAt(endX, endZ) < top + CROUCH_EYE_HEIGHT + HEAD_CLEARANCE) return false
+  if (ceilingHeightAt(endX, endZ, top) < top + CROUCH_EYE_HEIGHT + HEAD_CLEARANCE) return false
   if (!isInsideUnlockedZones(endX, endZ)) return false
   const free = resolveCollisions(endX, endZ, PLAYER_RADIUS, headTop)
   if (Math.hypot(free.x - endX, free.z - endZ) > 0.01) return false
@@ -595,7 +595,7 @@ export function PlayerController() {
     // centré sous l'obstacle (saut sur place) : la tête se cogne au plafond
     // bas (ou à celui de la salle) plutôt que de continuer à monter au travers.
     const proposedHeadY = feetY.current + eyeHeight.current + HEAD_CLEARANCE
-    const roomCeilingY = ceilingHeightAt(group.position.x, group.position.z)
+    const roomCeilingY = ceilingHeightAt(group.position.x, group.position.z, feetY.current)
     const clampedHeadY = Math.min(
       roomCeilingY,
       clampHeadHeight(group.position.x, group.position.z, PLAYER_RADIUS, proposedHeadY),

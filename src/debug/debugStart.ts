@@ -16,6 +16,7 @@ import { MINUS1_RESPAWN, ANIM_TEST_BOUNDS, getZoneBounds, type ZoneId } from '..
 //   http://localhost:5173/?start=b1      → salle B1 du -1 (inondée), en haut des marches de l'entrée
 //   http://localhost:5173/?start=b2      → salle B2 du -1 (vannes, écluses), en haut des marches de l'entrée
 //   http://localhost:5173/?start=b3      → salle B3 du -1 (miroirs), sous l'arche d'entrée
+//   http://localhost:5173/?start=final   → salle finale F du -1, quai d'entrée
 //   http://localhost:5173/?start=anims   → salle de test des animations (AnimationTestRoom)
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
@@ -43,6 +44,7 @@ const minus1B3 = getZoneBounds('minus1-b3')
 const minus1A1 = getZoneBounds('minus1-a1')
 const minus1A2 = getZoneBounds('minus1-a2')
 const minus1A3 = getZoneBounds('minus1-a3')
+const minus1Final = getZoneBounds('minus1-final')
 
 const DEBUG_STARTS: Record<string, StartPoint> = {
   neons: {
@@ -127,6 +129,15 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     z: minus1B2.minZ + 9.4,
     yaw: Math.PI / 2, // vers -X
     zones: ['minus1-hub', 'minus1-b1', 'minus1-b2', 'minus1-b3'],
+  },
+  // Salle finale F : sur le quai d'entrée, juste après l'arche, face au
+  // bassin et au tunnel. Touches : A = branches A et B réussies, B = salle
+  // validée (bassin vidé, hélice coupée)
+  final: {
+    x: (minus1Final.minX + minus1Final.maxX) / 2,
+    z: minus1Final.minZ + 1.5,
+    yaw: Math.PI, // vers +Z
+    zones: ['minus1-hub', 'minus1-final'],
   },
   // Salle de test des animations : au milieu, face au mur des stations
   anims: {

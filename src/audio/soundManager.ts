@@ -502,3 +502,31 @@ export function playUnderwaterStruggle() {
 export function playScreenCrack() {
   playSegment(screenCrackAudio, 0, 0.65, 1)
 }
+
+// --- Salle F du niveau -1 (la Grande Bonde) ----------------------------------
+// Mêmes enregistrements que la salle A2, sur des lecteurs à part
+
+// Pompe principale qui vide le bassin
+const fPumpMotorAudio = lazyAudio('/audio/pump_motor.mp3', (audio) => {
+  audio.loop = true
+  audio.playbackRate = 0.8
+})
+export function setFPumpMotor(volume: number) {
+  loop(fPumpMotorAudio, volume > 0.01, 0.75 * volume)
+}
+
+// Hélice du tunnel qui brasse l'eau
+const fPropellerAudio = lazyAudio('/audio/water_fill.mp3', (audio) => {
+  audio.loop = true
+  audio.playbackRate = 0.6
+})
+export function setFPropellerChurn(volume: number) {
+  loop(fPropellerAudio, volume > 0.01, 0.6 * volume)
+}
+
+// Un joueur happé par l'hélice : grosse éclaboussure (début de
+// l'enregistrement de la prise de l'Ombre, sans son grognement)
+const waterGrabAudio = lazyAudio('/audio/shadow_grab_splash.mp3', () => {})
+export function playWaterGrab(volume: number) {
+  playSegment(waterGrabAudio, 0, 4, volume)
+}

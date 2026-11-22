@@ -63,6 +63,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/sliding_door.glb` | Rollershutter Door | MP (Poly Haven) | https://polyhaven.com/a/rollershutter_door | CC0 |
 | `props/pedestal.glb` | Utility Box 01 | James Ray Cock (Poly Haven) | https://polyhaven.com/a/utility_box_01 | CC0 |
 | `props/power_box.glb` | Power Box 01 | Rico Cilliers, Yann Kervran (Poly Haven) | https://polyhaven.com/a/power_box_01 | CC0 |
+| `props/electric_cables.glb` | Modular Electric Cables (4 pièces gardées : câbles muraux et boîtiers) | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/modular_electric_cables | CC0 |
 | `props/valve.glb` (volant détaché du pied dans Blender) | Valve Wheel 3D scan | grafi | https://skfb.ly/6RAvq | CC BY 4.0 |
 | `props/pressure_plate.glb` | pressure plate | Blocky_productions | https://skfb.ly/ptGCv | CC BY 4.0 |
 | `props/nightstand.glb` | Painted Wooden Nightstand | Kirill Sannikov (Poly Haven) | https://polyhaven.com/a/painted_wooden_nightstand | CC0 |
@@ -91,6 +92,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `pool/pool_tiles_*` | pool_tiles (pack « backrooms » : textures backrooms et poolrooms) | — | (source non notée) | CC0 |
 | `pool/water_normal.jpg` | Water_1_M_Normal (exemples three.js) | three.js authors | https://github.com/mrdoob/three.js/blob/r170/examples/textures/water/Water_1_M_Normal.jpg | MIT |
 | `glass/smear_color.jpg` | Smear004 (traces sur les vitres de la cabine) | ambientCG | https://ambientcg.com/a/Smear004 | CC0 |
+| `concrete/concrete_color.jpg` | Concrete034 (tunnel et escalier de la salle finale F) | ambientCG | https://ambientcg.com/a/Concrete034 | CC0 |
 
 ## À compléter
 

@@ -41,6 +41,8 @@ import { A2_ENTRY_ARCH, A2_EXIT_ARCH } from '../gameplay/a2Config'
 import { PoolRoomB1 } from './PoolRoomB1'
 import { PoolRoomB2 } from './PoolRoomB2'
 import { PoolRoomB3 } from './PoolRoomB3'
+import { PoolRoomF } from './PoolRoomF'
+import { F_DUCT } from '../gameplay/fConfig'
 import { B3_DUCT, B3_LAYOUTS, B3_PILLARS } from '../gameplay/b3Config'
 import { B2_BASIN, B2_DUCT, B2_ENTRY_ARCH, B2_EXIT_ARCH } from '../gameplay/b2Config'
 import { WaterRipples } from './WaterRipples'
@@ -170,6 +172,9 @@ const MINUS1_B1_OPENINGS: WallOpenings = { maxX: [MINUS1_SIDE_ARCH], minX: [B1_E
 const MINUS1_B2_OPENINGS: WallOpenings = { maxX: [B2_ENTRY_ARCH], minX: [B2_EXIT_ARCH] }
 const MINUS1_B3_OPENINGS: WallOpenings = { maxX: [B2_EXIT_ARCH] }
 const MINUS1_FINAL_OPENINGS: WallOpenings = { minZ: [MINUS1_FINAL_ARCH] }
+// Toute la salle est percée : quais, îlot et fond sont des blocs (PoolRoomF)
+const MINUS1_FINAL_FLOOR_HOLES = [MINUS1_FINAL_BOUNDS]
+const MINUS1_FINAL_BLOCKERS = ductCeilingBlockers(MINUS1_FINAL_BOUNDS, F_DUCT)
 const VENT_ROOM_OPENINGS: WallOpenings = { maxX: [HUB_WEST_EXIT], minX: [VENT_DOOR_OPENING, DUCT_OPENING] }
 const VENT_DUCT_OPENINGS: WallOpenings = { minX: [DUCT_ENDS], maxX: [DUCT_ENDS] }
 const VENT_CORRIDOR_OPENINGS: WallOpenings = { minX: [VENT_CORRIDOR_ENDS], maxX: [VENT_CORRIDOR_ENDS] }
@@ -377,8 +382,18 @@ export function Scene() {
       {/* Ronds dans l'eau et éclaboussures (toutes les eaux peu profondes) */}
       <WaterRipples />
       <WaterShadows />
-      <RoomShell id="minus1-final" bounds={MINUS1_FINAL_BOUNDS} openings={MINUS1_FINAL_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
-      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_FINAL_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
+      {/* F : la Grande Bonde, salle finale (bassin, îlot, tunnel de sortie) */}
+      <RoomShell
+        id="minus1-final"
+        bounds={MINUS1_FINAL_BOUNDS}
+        openings={MINUS1_FINAL_OPENINGS}
+        theme={POOL_THEME}
+        height={POOL_ROOM_HEIGHT}
+        floorHoles={MINUS1_FINAL_FLOOR_HOLES}
+        showFloor={false}
+      />
+      <PoolRoomF />
+      <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_FINAL_BOUNDS} blockers={MINUS1_FINAL_BLOCKERS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
 
       {/* TEMPORAIRE (dev) : salle de test des animations, ?start=anims */}
       {import.meta.env.DEV && <AnimationTestRoom />}

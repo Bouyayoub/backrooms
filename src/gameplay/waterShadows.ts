@@ -5,9 +5,12 @@ import { A1_BASIN } from '../scene/PoolRoomA1'
 import { createWaterShadow, type WaterShadow } from './shadowState'
 import { A2_BOTTOM_Y, A2_SUCTION_MOUTH, A2_TANK } from './a2Config'
 import { getA2Level } from './a2State'
+import { F_BASIN, F_BONDE, F_BOTTOM_Y, F_SHADOW_DEPTH } from './fConfig'
+import { getFLevel } from './fState'
 
-// LES OMBRES AQUATIQUES de l'aile A du niveau -1 (voir shadowState) : une
-// dans le bassin de A1, une dans la cuve de A2. Toutes deux mortelles.
+// LES OMBRES AQUATIQUES du niveau -1 (voir shadowState) : une dans le
+// bassin de A1, une dans la cuve de A2, une dans le grand bassin de la
+// salle finale F. Toutes mortelles.
 
 const A1 = getZoneBounds('minus1-a1')
 
@@ -40,7 +43,19 @@ export const a2Shadow = createWaterShadow({
   tuning: { KILL_TIME: 8, WAKE_GRACE: 3, SILENT_WAKE: 2, STALK_RADIUS: 3.5 },
 })
 
-export const WATER_SHADOWS: WaterShadow[] = [a1Shadow, a2Shadow]
+// F : le grand bassin de la salle finale, repaire = la Bonde. On la
+// traverse de l'îlot au tunnel (~4 m, une fois le bassin vidé au seuil) :
+// 9 s laissent le temps de descendre l'échelle et de nager d'une traite
+export const fShadow = createWaterShadow({
+  id: 'f',
+  bounds: F_BASIN,
+  surfaceY: getFLevel,
+  isActive: () => getFLevel() - F_BOTTOM_Y > F_SHADOW_DEPTH,
+  lair: { x: F_BONDE.x, z: F_BONDE.z },
+  tuning: { KILL_TIME: 9, WAKE_GRACE: 3, SILENT_WAKE: 2, STALK_RADIUS: 3.5 },
+})
+
+export const WATER_SHADOWS: WaterShadow[] = [a1Shadow, a2Shadow, fShadow]
 
 // Debug (touches habituelles, actives dans la salle)
 function toggleShadows() {

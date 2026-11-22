@@ -23,6 +23,8 @@ export type NoiseKind =
   | 'clang'
   // Miroir qui pivote en grinçant (salle B3)
   | 'grind'
+  // Moteur de la pompe principale qui tourne (salle F), répété
+  | 'pump'
 
 // Force de chaque bruit : 1 = un pas dans l'eau
 export const NOISE_FORCE: Record<NoiseKind, number> = {
@@ -34,6 +36,7 @@ export const NOISE_FORCE: Record<NoiseKind, number> = {
   swim: 1.2,
   clang: 2,
   grind: 1,
+  pump: 1.2,
 }
 
 export type NoiseEvent = { x: number; z: number; kind: NoiseKind; force: number; remote: boolean }

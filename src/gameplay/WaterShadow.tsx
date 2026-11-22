@@ -4,10 +4,8 @@ import * as THREE from 'three'
 import { shadowLocalRole, type WaterShadow } from './shadowState'
 import { WATER_SHADOWS } from './waterShadows'
 import { setShadowRumble, playShadowWake, playShadowGrab } from '../audio/soundManager'
-import { getEyeHeight, playerPosition, requestScriptedMove } from '../player/playerState'
-import { getLookState } from '../input/lookInput'
-import { triggerDeath, isPlayerDead, getDeathPhase, getJumpscare } from '../death/deathState'
-import { groundHeightAt } from '../scene/ground'
+import { isPlayerDead, getDeathPhase, getJumpscare } from '../death/deathState'
+import { startDrownDeath, startDrag } from '../death/waterDeath'
 import { spawnWaterRipple } from '../scene/WaterRipples'
 import { waterSurfaceAt } from '../scene/water'
 
@@ -47,10 +45,6 @@ const SURFACE_OFFSET = 0.012
 // LUNGE_TIME (voir shadowState) ; le joueur tué bascule à la première
 // personne juste avant d'être tiré
 const LOCK_BEFORE_GRAB = 0.1
-// Écran noir 1,6 s après le début de la noyade (voir DrownOverlay)
-const DROWN_REVEAL_AT = 1.6
-// Pendant qu'on coule : hauteur des yeux imposée (couché, traîné au fond)
-const DRAG_EYE_HEIGHT = 0.35
 
 // --- Forme : une masse inconnue, calculée pixel par pixel une fois pour
 // tout le jeu (bruit de valeur sur plusieurs octaves) :
@@ -269,7 +263,8 @@ function WaterShadowView({ shadow }: { shadow: WaterShadow }) {
       // Chez le joueur tué : sa mort, bloquée juste avant la prise
       if (local && !s.deathStarted && !isPlayerDead()) {
         s.deathStarted = true
-        startDrownDeath(shadow, Math.max(0, shadow.tuning.LUNGE_TIME - shadow.phaseTime - LOCK_BEFORE_GRAB))
+        const at = { x: shadow.victimAt.x, z: shadow.victimAt.z }
+        startDrownDeath(Math.max(0, shadow.tuning.LUNGE_TIME - shadow.phaseTime - LOCK_BEFORE_GRAB), at, () => shadow)
       }
       // La prise : grognement, éclaboussure, et le joueur tiré au fond
       if (!s.grabDone && shadow.phaseTime >= shadow.tuning.LUNGE_TIME) {
@@ -278,7 +273,8 @@ function WaterShadowView({ shadow }: { shadow: WaterShadow }) {
         playShadowGrab(local ? 1 : hear(camera, worldCamera, at.x, surface, at.z, 24).volume)
         spawnWaterRipple(at.x, surface, at.z, 1.8, 1, 28)
         spawnWaterRipple(at.x, surface, at.z, 1.1, 0.9, 0)
-        if (local && s.deathStarted) startDrag(shadow, surface)
+        // Un peu entraîné dans la direction d'où elle venait
+        if (local && s.deathStarted) startDrag(surface, { x: Math.sin(shadow.heading), z: Math.cos(shadow.heading) })
       }
     }
 
@@ -371,66 +367,6 @@ function hear(camera: THREE.Camera, from: THREE.Vector3, x: number, y: number, z
   cameraRight.set(1, 0, 0).applyQuaternion(camera.quaternion)
   const pan = distance > 0.01 ? toSource.normalize().dot(cameraRight) * 0.85 : 0
   return { volume, pan }
-}
-
-// --- Mort du joueur local par noyade
-function startDrownDeath(shadow: WaterShadow, lockAt: number) {
-  const startYaw = getLookState().yaw
-  const startPitch = getLookState().pitch
-  const at = { x: shadow.victimAt.x, z: shadow.victimAt.z }
-  triggerDeath({
-    lockAt,
-    place: () => {
-      // Regard : d'abord vers l'Ombre qui arrive (sous soi, devant), puis,
-      // tiré au fond, vers la surface qui s'éloigne, en se débattant
-      const dx = shadow.x - playerPosition.x
-      const dz = shadow.z - playerPosition.z
-      const yaw = Math.hypot(dx, dz) > 0.3 ? Math.atan2(-dx, -dz) : startYaw
-      const lockedAt = lockAt
-      return {
-        monsterX: at.x,
-        monsterZ: at.z,
-        hideMonster: true,
-        breathing: false,
-        scream: () => {},
-        revealAt: lockedAt + DROWN_REVEAL_AT,
-        effect: 'drown',
-        look: (t: number) => {
-          const u = t - lockedAt
-          const down = -1.05
-          const up = 1.15
-          const k = THREE.MathUtils.smoothstep(u, 0.15, 1.1)
-          const struggle = u > 0.15 ? 0.06 * Math.sin(u * 23) + 0.04 * Math.sin(u * 37) : 0
-          const pitch = u < 0.15 ? THREE.MathUtils.lerp(startPitch, down, u / 0.15) : THREE.MathUtils.lerp(down, up, k)
-          return { yaw: yaw + struggle + 0.25 * k, pitch: pitch + struggle * 0.7 }
-        },
-      }
-    },
-  })
-}
-
-// Le joueur tué est tiré au fond : une chute brutale (visible par l'autre),
-// puis caché à l'autre joueur et entraîné vers le fond, où il reste jusqu'à
-// la réapparition (qui annule le déplacement)
-function startDrag(shadow: WaterShadow, surface: number) {
-  const x = playerPosition.x
-  const z = playerPosition.z
-  const feetY = playerPosition.y - getEyeHeight()
-  const bottom = groundHeightAt(x, z, surface)
-  const deepY = Math.max(bottom + 0.05, surface - 2.6)
-  // Un peu entraîné dans la direction d'où elle venait
-  const pullX = x + Math.sin(shadow.heading) * 0.6
-  const pullZ = z + Math.cos(shadow.heading) * 0.6
-  requestScriptedMove(
-    [
-      { x, z, feetY, t: 0 },
-      { x, z, feetY: Math.max(deepY, feetY - 1), t: 0.3, segment: { hidden: true } },
-      { x: pullX, z: pullZ, feetY: deepY, t: 1.2, segment: { hidden: true } },
-      { x: pullX, z: pullZ, feetY: deepY, t: 600, segment: { hidden: true } },
-    ],
-    600,
-    { passThrough: true, eyeHeight: DRAG_EYE_HEIGHT, animation: 'treadwater' },
-  )
 }
 
 // Grondement : une seule boucle, réglée sur l'Ombre la mieux entendue

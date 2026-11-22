@@ -41,6 +41,7 @@ export const ASSET_PATHS = [
   '/models/props/pipes.glb',
   // Voyant du circuit de la salle A3
   '/models/props/caged_lamp.glb',
+  '/models/props/electric_cables.glb',
   '/models/props/float_container.glb',
   '/models/props/mirror.glb',
   '/models/props/security_light.glb',
@@ -71,6 +72,7 @@ export const ASSET_PATHS = [
   '/textures/pool/pool_tiles_roughness.jpg',
   '/textures/pool/water_normal.jpg',
   '/textures/duct/metal_color.jpg',
+  '/textures/concrete/concrete_color.jpg',
   '/textures/grate/rusty_metal_color.jpg',
   '/textures/grate/rusty_metal_normal.jpg',
   '/textures/grate/rusty_metal_roughness.jpg',
