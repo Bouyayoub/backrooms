@@ -15,12 +15,13 @@ import {
   finishDeath,
   getDeathPhase,
   getJumpscare,
+  getLockAt,
   getPhaseElapsed,
   jumpscareTimes,
   placeJumpscare,
   startBlackout,
 } from './deathState'
-import { LOCK_AT, LOOK_TARGET_HEIGHT, SHAKE_AMPLITUDE } from './jumpscareConfig'
+import { LOOK_TARGET_HEIGHT, SHAKE_AMPLITUDE } from './jumpscareConfig'
 
 const FLOOR_Y = -ROOM_HEIGHT / 2
 
@@ -45,7 +46,7 @@ export function DeathDirector() {
     if (phase === 'jumpscare') {
       // Marge : le joueur bouge encore (les battements de cœur du couloir
       // continuent, voir NeonCorridor)
-      if (t < LOCK_AT) return
+      if (t < getLockAt()) return
 
       // Tout se bloque : le monstre est placé d'après la position actuelle,
       // et on n'entend plus que sa respiration jusqu'à la révélation
@@ -65,14 +66,20 @@ export function DeathDirector() {
       // Regard forcé vers le visage du monstre (même convention que le
       // joueur : l'avant est (-sin(yaw), -cos(yaw))), secoué pendant
       // l'attaque.
-      const dx = jumpscare.monsterX - playerPosition.x
-      const dz = jumpscare.monsterZ - playerPosition.z
-      const distance = Math.hypot(dx, dz)
-      const yaw = Math.atan2(-dx, -dz)
-      const lookY = jumpscare.lookY ?? FLOOR_Y + LOOK_TARGET_HEIGHT
-      const pitch = Math.atan2(lookY - playerPosition.y, distance)
-      const shake = t >= attackAt ? SHAKE_AMPLITUDE : 0
-      setLook(yaw + (Math.random() - 0.5) * 2 * shake, pitch + (Math.random() - 0.5) * 2 * shake)
+      // Ou regard imposé par la cause de la mort (noyade)
+      const imposed = jumpscare.look?.(t)
+      if (imposed) {
+        setLook(imposed.yaw, imposed.pitch)
+      } else {
+        const dx = jumpscare.monsterX - playerPosition.x
+        const dz = jumpscare.monsterZ - playerPosition.z
+        const distance = Math.hypot(dx, dz)
+        const yaw = Math.atan2(-dx, -dz)
+        const lookY = jumpscare.lookY ?? FLOOR_Y + LOOK_TARGET_HEIGHT
+        const pitch = Math.atan2(lookY - playerPosition.y, distance)
+        const shake = t >= attackAt ? SHAKE_AMPLITUDE : 0
+        setLook(yaw + (Math.random() - 0.5) * 2 * shake, pitch + (Math.random() - 0.5) * 2 * shake)
+      }
 
       if (!done.current.revealed && t >= revealAt) {
         done.current.revealed = true

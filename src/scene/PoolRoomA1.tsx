@@ -34,6 +34,10 @@ export const A1_BASIN: PoolBasinDef = {
   id: 'minus1-a1-basin',
   bounds: { ...A1, minX: A1.minX + WALL_THICKNESS / 2, maxX: A1.maxX - WALL_THICKNESS / 2 },
   enterable: true,
+  // Eau déclarée (depuis l'Ombre aquatique) : on y patauge à hauteur de
+  // poitrine (plus lent, chaque pas fait du bruit et des ronds), et le
+  // bruit réveille l'Ombre
+  registerWater: true,
 }
 // Trou dans le sol de la salle (constante de module, voir RoomShell)
 export const A1_FLOOR_HOLES: ZoneBounds[] = [A1_BASIN.bounds]

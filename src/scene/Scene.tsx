@@ -44,6 +44,7 @@ import { PoolRoomB3 } from './PoolRoomB3'
 import { B3_DUCT, B3_LAYOUTS, B3_PILLARS } from '../gameplay/b3Config'
 import { B2_BASIN, B2_DUCT, B2_ENTRY_ARCH, B2_EXIT_ARCH } from '../gameplay/b2Config'
 import { WaterRipples } from './WaterRipples'
+import { WaterShadows } from '../gameplay/WaterShadow'
 import { B1_FLOOR_HOLES, B1_EXIT_ARCH, B1_PILLARS, B1_DUCT } from '../gameplay/b1Config'
 import { ductCeilingBlockers } from './VentDucts'
 import { AnimationTestRoom } from '../debug/AnimationTestRoom'
@@ -375,6 +376,7 @@ export function Scene() {
       <CeilingGrid preset={DIM_WITH_OUTAGES} bounds={MINUS1_B3_BOUNDS} blockers={MINUS1_B3_BLOCKERS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
       {/* Ronds dans l'eau et éclaboussures (toutes les eaux peu profondes) */}
       <WaterRipples />
+      <WaterShadows />
       <RoomShell id="minus1-final" bounds={MINUS1_FINAL_BOUNDS} openings={MINUS1_FINAL_OPENINGS} theme={POOL_THEME} height={POOL_ROOM_HEIGHT} />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_FINAL_BOUNDS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
 

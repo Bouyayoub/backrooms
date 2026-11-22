@@ -97,6 +97,14 @@ const dropMaterial = new THREE.PointsMaterial({
 
 type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: number; floor: number; alive: boolean }
 
+// Ronds demandés par d'autres systèmes (sillage de l'Ombre aquatique,
+// éclaboussure de sa prise), traités à l'image suivante
+type RippleRequest = { x: number; y: number; z: number; radius: number; strength: number; drops: number }
+const requests: RippleRequest[] = []
+export function spawnWaterRipple(x: number, y: number, z: number, radius: number, strength: number, drops = 0) {
+  if (requests.length < 16) requests.push({ x, y, z, radius, strength, drops })
+}
+
 const matrix = new THREE.Matrix4()
 const HIDDEN = new THREE.Matrix4().makeTranslation(0, -100, 0)
 
@@ -197,6 +205,10 @@ export function WaterRipples() {
     const s = state.current
     s.time += delta
     rippleMaterial.uniforms.uTime.value = s.time
+    while (requests.length > 0) {
+      const r = requests.shift()!
+      spawn(r.x, r.y, r.z, r.radius, r.strength, r.drops)
+    }
 
     // Dans l'eau : de petits ronds réguliers autour des jambes (en plus de
     // ceux des pas)

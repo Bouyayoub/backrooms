@@ -45,6 +45,12 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `grille_splash.mp3` | Splooshes 1 (grille qui tombe dans l'eau) | dannyraye | https://freesound.org/s/693541/ | CC0 |
 | `entity_scream.mp3` | monster shriek.ogg (cri de l'Entité 66) | Darsycho | https://freesound.org/s/442564/ | CC0 |
 | `mirror_rotate.mp3` | Rotate Mirror 1.wav (miroirs de la salle B3) | killianm97 | https://freesound.org/s/554248/ | CC0 |
+| `shadow_rumble.mp3` | Underwater_rumble_CsG.wav (grondement de l’Ombre aquatique) | csaszi | https://freesound.org/s/336470/ | CC0 |
+| `shadow_creature.mp3` | Underwater Creature (réveil de l’Ombre, extrait) | shealcudahy | https://freesound.org/s/370167/ | CC0 |
+| `shadow_growl.mp3` | Underwater Creature growl (prise de l’Ombre, extrait) | icyjim | https://freesound.org/s/437184/ | CC0 |
+| `shadow_grab_splash.mp3` | dive_mixdown.wav (joueur entraîné sous l’eau) | gyzhor | https://freesound.org/s/67882/ | CC0 |
+| `underwater_struggle.mp3` | SFX_UnderWater (noyade) | Perel | https://freesound.org/s/173439/ | CC0 |
+| `screen_crack.mp3` | Hard Glass Impact (écran qui se fend) | deleted_user_3656686 | https://freesound.org/s/418194/ | CC0 |
 
 ## Modèles 3D (`public/models/`)
 

@@ -25,6 +25,7 @@ import { useKeyboardInteract } from './input/useKeyboardInteract'
 import { useAmbientSound } from './audio/useAmbientSound'
 import { PerfMonitor } from './debug/PerfMonitor'
 import { DeathOverlay } from './death/DeathOverlay'
+import { DrownOverlay } from './death/DrownOverlay'
 import { useDebugKeys } from './debug/debugKeys'
 import { zoneAtPoint } from './scene/zoneConfig'
 import { playerPosition } from './player/playerState'
@@ -93,6 +94,7 @@ function App() {
       <PhoneMenu />
       <KeypadView />
       <InteractionPrompt />
+      <DrownOverlay />
       <DeathOverlay />
       <LoadingScreen />
       {TRAILER_MODE && (

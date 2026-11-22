@@ -465,3 +465,40 @@ export function playMirrorRotate(volume: number) {
   playOnce(mirrorRotateAudios[mirrorRotateIndex], 0.8 * volume)
   mirrorRotateIndex = (mirrorRotateIndex + 1) % mirrorRotateAudios.length
 }
+
+// --- Ombre aquatique (aile A du niveau -1) ----------------------------------
+// Sons CC0 Freesound (voir CREDITS.md), extraits repérés au décodage
+
+// Grondement sourd sous l'eau, tant qu'elle est sortie de son repaire
+const shadowRumbleAudio = lazyPannedAudio('/audio/shadow_rumble.mp3', (audio) => {
+  audio.loop = true
+})
+export function setShadowRumble(volume: number, pan: number) {
+  pannedLoop(shadowRumbleAudio, volume, pan)
+}
+
+const shadowCreatureAudio = lazyAudio('/audio/shadow_creature.mp3', () => {})
+const shadowGrowlAudio = lazyAudio('/audio/shadow_growl.mp3', () => {})
+const shadowGrabSplashAudio = lazyAudio('/audio/shadow_grab_splash.mp3', () => {})
+const underwaterStruggleAudio = lazyAudio('/audio/underwater_struggle.mp3', () => {})
+const screenCrackAudio = lazyAudio('/audio/screen_crack.mp3', () => {})
+
+// Elle se réveille et sort de son repaire
+export function playShadowWake(volume: number) {
+  playSegment(shadowCreatureAudio, 2.25, 4, volume)
+}
+
+// Elle se jette sur un nageur et l'entraîne au fond : grognement et grosse
+// éclaboussure (entendus aussi par l'autre joueur, selon la distance)
+export function playShadowGrab(volume: number) {
+  playSegment(shadowGrowlAudio, 6.75, 3, 0.8 * volume)
+  playSegment(shadowGrabSplashAudio, 0, 4, volume)
+}
+
+// Le joueur tué, sous l'eau : il se débat, puis l'écran se fend
+export function playUnderwaterStruggle() {
+  playSegment(underwaterStruggleAudio, 0, 3, 1)
+}
+export function playScreenCrack() {
+  playSegment(screenCrackAudio, 0, 0.65, 1)
+}

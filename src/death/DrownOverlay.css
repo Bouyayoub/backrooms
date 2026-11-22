@@ -1,0 +1,10 @@
+/* Effet de noyade : sous l'écran noir de la mort (z-index 50), au-dessus
+   du reste ; ne capte aucun clic */
+.drown-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}

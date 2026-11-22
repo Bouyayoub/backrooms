@@ -499,6 +499,13 @@ export function PlayerController() {
         grounded.current = false
       }
     }
+    // Plongeon : on tombe dans une eau profonde depuis plus haut que sa
+    // surface, pieds au-dessus de l'eau (saut du balcon de A2...) : grosse
+    // éclaboussure bruyante, comme un atterrissage dans l'eau
+    if (swimming && mode.current !== 'swim' && surface !== null && airPeak.current > surface) {
+      playWaterStep(0.9)
+      emitNoise(group.position.x, group.position.z, 'splash-land')
+    }
     // Sortie de l'eau (fond qui remonte, escalier) : on retombe sur le fond
     if (!swimming && mode.current === 'swim') {
       mode.current = 'walk'

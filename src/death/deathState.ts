@@ -37,6 +37,11 @@ export type JumpscarePlacement = {
   //   respiration pendant le noir avant la révélation (par défaut oui)
   scream?: () => void
   breathing?: boolean
+  // - regard imposé à l'instant t (s depuis la mort) au lieu du regard vers
+  //   le monstre (noyade : on regarde l'Ombre, puis la surface qui s'éloigne)
+  look?: (t: number) => { yaw: number; pitch: number }
+  // - effet plein écran propre à la cause (voir DrownOverlay)
+  effect?: 'drown'
 }
 
 // Chronologie d'une mise en scène (secondes depuis la mort)
@@ -48,6 +53,8 @@ export function jumpscareTimes(placement: JumpscarePlacement | null) {
 
 export type JumpscareSetup = {
   place: () => JumpscarePlacement
+  // Instant où tout se bloque (par défaut LOCK_AT, voir jumpscareConfig)
+  lockAt?: number
 }
 
 type Listener = () => void
@@ -82,7 +89,12 @@ export function isPlayerDead() {
 // Déplacements et regard bloqués : après la courte marge du jumpscare
 export function isPlayerLocked() {
   if (phase === 'blackout') return true
-  return phase === 'jumpscare' && getPhaseElapsed() >= LOCK_AT
+  return phase === 'jumpscare' && getPhaseElapsed() >= getLockAt()
+}
+
+// Instant où tout se bloque pour la mort en cours
+export function getLockAt() {
+  return setup?.lockAt ?? LOCK_AT
 }
 
 // Secondes écoulées depuis le début de la phase en cours

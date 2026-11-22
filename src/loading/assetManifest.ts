@@ -119,6 +119,13 @@ export const ASSET_PATHS = [
   '/audio/grille_splash.mp3',
   '/audio/entity_scream.mp3',
   '/audio/mirror_rotate.mp3',
+  // Ombre aquatique (aile A du niveau -1)
+  '/audio/shadow_rumble.mp3',
+  '/audio/shadow_creature.mp3',
+  '/audio/shadow_growl.mp3',
+  '/audio/shadow_grab_splash.mp3',
+  '/audio/underwater_struggle.mp3',
+  '/audio/screen_crack.mp3',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est
