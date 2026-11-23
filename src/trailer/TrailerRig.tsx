@@ -18,7 +18,7 @@ import { CAPTIONS, SHOTS, TRAILER_DURATION, type Cue, type Shot } from './shots'
 // événements, place la caméra et les acteurs, publie A comme position du
 // joueur et B comme joueur distant, met à jour la surimpression.
 //
-// Le temps vient de performance.now() : le script de capture le remplace par
+// Le temps vient de performance.now() : tools/trailer/capture-trailer.mjs le remplace par
 // une horloge virtuelle qui avance d'exactement 1/30 s entre deux captures,
 // d'où une vidéo fluide même si le rendu d'une image prend plus longtemps.
 // Le trailer démarre quand le script met window.__trailerGo à true.

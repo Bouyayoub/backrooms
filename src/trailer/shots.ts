@@ -69,7 +69,8 @@ export const CAPTIONS: { text: string; from: number; to: number; fade?: number }
 const M1 = MINUS1_OFFSET.x
 const WALK = 1.6
 
-// Sons coupés pendant une mise en place (voir le script de capture)
+// Sons coupés pendant une mise en place : absents de la bande-son (voir
+// tools/trailer/trailer-shim.js)
 function muted(run: () => void) {
   const w = window as unknown as { __trailerMute?: boolean }
   w.__trailerMute = true
