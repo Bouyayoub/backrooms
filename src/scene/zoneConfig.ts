@@ -5,6 +5,7 @@ import { isSyncPassageOpen } from '../gameplay/syncButtonsState'
 import { isMirrorSolved } from '../gameplay/mirrorState'
 import { isElevatorUnlocked } from '../gameplay/elevatorState'
 import { isB2ExitOpen } from '../gameplay/b2Exit'
+import { hasFlashlight } from '../flashlight/flashlightState'
 
 export type ZoneId =
   | 'spawn'
@@ -31,6 +32,8 @@ export type ZoneId =
   | 'minus1-b2'
   | 'minus1-b3'
   | 'minus1-final'
+  | 'minus2-hub'
+  | 'minus2-corridor'
   // Développement seulement : salle de test des animations (?start=anims)
   | 'anim-test'
 
@@ -288,12 +291,45 @@ const MINUS1_FINAL_BOUNDS: ZoneBounds = {
   maxZ: MINUS1_HUB_BOUNDS.maxZ + MINUS1_FINAL_SIZE,
 }
 
-// Tout ce qui est au-delà de cette limite en X est au niveau -1 (voir la
-// réapparition après une mort)
+// NIVEAU -2 (étage de filtration souterrain) : même principe, encore plus
+// loin en X. On y arrive par l'escalier de la salle F (fondu au noir, voir
+// floorTransition). Hub : petite salle de béton sombre (lampes torches,
+// tableau en liège) ; au Nord, le couloir sans lumière vers le futur
+// labyrinthe de tuyaux (provisoire : un simple couloir de test).
+export const MINUS2_OFFSET = { x: 400, z: 0 }
+const MINUS2_HUB_WIDTH = 7 // en X
+const MINUS2_HUB_DEPTH = 8 // en Z
+const MINUS2_HUB_BOUNDS: ZoneBounds = {
+  minX: MINUS2_OFFSET.x - MINUS2_HUB_WIDTH / 2,
+  maxX: MINUS2_OFFSET.x + MINUS2_HUB_WIDTH / 2,
+  minZ: MINUS2_OFFSET.z - MINUS2_HUB_DEPTH / 2,
+  maxZ: MINUS2_OFFSET.z + MINUS2_HUB_DEPTH / 2,
+}
+// Entrée du couloir, au milieu du mur Nord (+Z) du hub
+export const MINUS2_CORRIDOR_X = MINUS2_OFFSET.x
+export const MINUS2_CORRIDOR_WIDTH = 2.2
+const MINUS2_CORRIDOR_LENGTH = 24
+const MINUS2_CORRIDOR_BOUNDS: ZoneBounds = {
+  minX: MINUS2_CORRIDOR_X - MINUS2_CORRIDOR_WIDTH / 2,
+  maxX: MINUS2_CORRIDOR_X + MINUS2_CORRIDOR_WIDTH / 2,
+  minZ: MINUS2_HUB_BOUNDS.maxZ,
+  maxZ: MINUS2_HUB_BOUNDS.maxZ + MINUS2_CORRIDOR_LENGTH,
+}
+
+// Arrivée au -2 (et réapparition après une mort au -2) : au pied de
+// l'escalier qui descend des poolrooms (mur Sud du hub), regard vers +Z
+export const MINUS2_ARRIVAL = { x: MINUS2_OFFSET.x, z: MINUS2_HUB_BOUNDS.minZ + 1.6, yaw: Math.PI }
+
+// Bandes de X de chaque niveau (voir la réapparition après une mort)
 export const MINUS1_MIN_X = MINUS1_OFFSET.x - 50
+export const MINUS2_MIN_X = MINUS2_OFFSET.x - 50
 
 export function isOnMinus1(x: number) {
-  return x >= MINUS1_MIN_X
+  return x >= MINUS1_MIN_X && x < MINUS2_MIN_X
+}
+
+export function isOnMinus2(x: number) {
+  return x >= MINUS2_MIN_X && x < MINUS2_OFFSET.x + 150
 }
 
 // Réapparition après une mort au niveau -1 : à la sortie de l'ascenseur, dos
@@ -454,6 +490,20 @@ export const ZONES: ZoneDef[] = [
     id: 'minus1-final',
     bounds: MINUS1_FINAL_BOUNDS,
     unlocksWhen: (pos) => isOnMinus1(pos.x) && pos.z >= MINUS1_HUB_BOUNDS.maxZ - ZONE_UNLOCK_MARGIN,
+  },
+  {
+    // Atteint uniquement par l'escalier de la salle F (téléportation)
+    id: 'minus2-hub',
+    bounds: MINUS2_HUB_BOUNDS,
+    unlocksWhen: (pos) => isInside(pos, MINUS2_HUB_BOUNDS),
+  },
+  {
+    // Le couloir noir : seulement avec une lampe torche en main (on ne
+    // s'aventure pas dans le noir sans lumière)
+    id: 'minus2-corridor',
+    bounds: MINUS2_CORRIDOR_BOUNDS,
+    unlocksWhen: (pos) =>
+      isOnMinus2(pos.x) && hasFlashlight() && pos.z >= MINUS2_HUB_BOUNDS.maxZ - ZONE_UNLOCK_MARGIN,
   },
   {
     // Jamais débloquée en jeu : seulement par le départ ?start=anims

@@ -24,6 +24,10 @@ export type LightSource = {
   // intensité par reach² (atténuation en 1/d²), ce qui donne au sol le même
   // éclairement que dans une salle normale. Absent = 1.
   reach?: number
+  // Couleur de la lumière (lampes à incandescence jaunâtres du niveau -2) ;
+  // absente = couleur des néons du plafond. Simple valeur envoyée au
+  // shader : aucune recompilation.
+  color?: THREE.Color
 }
 
 // Toutes les sources de lumière de la carte, toutes salles confondues.

@@ -1,0 +1,71 @@
+/* Jauge de batterie de la lampe torche (voir FlashlightHud.tsx), dans le
+   même style que l'invite d'interaction */
+.flashlight-hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  background: rgba(10, 8, 3, 0.65);
+  border: 1px solid rgba(232, 223, 168, 0.35);
+  color: #e8dfa8;
+  font: 12px ui-monospace, Consolas, monospace;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  --hud-fill: #e8dfa8;
+}
+
+/* Lampe éteinte (au hub) : jauge en retrait */
+.flashlight-hud:not(.flashlight-hud--on) {
+  opacity: 0.6;
+}
+
+.flashlight-hud__battery {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid currentColor;
+}
+
+/* Le téton de la pile */
+.flashlight-hud__battery::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  width: 3px;
+  height: 6px;
+  margin-top: -3px;
+  background: currentColor;
+}
+
+.flashlight-hud__segment {
+  width: 9px;
+  height: 11px;
+  background: var(--hud-fill);
+}
+
+.flashlight-hud__percent {
+  min-width: 40px;
+  text-align: right;
+}
+
+.flashlight-hud--low {
+  color: #e86a4f;
+  border-color: rgba(232, 106, 79, 0.6);
+  --hud-fill: #e86a4f;
+}
+
+.flashlight-hud--low.flashlight-hud--on {
+  animation: flashlight-hud-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes flashlight-hud-blink {
+  to {
+    opacity: 0.45;
+  }
+}

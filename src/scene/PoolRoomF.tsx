@@ -23,6 +23,7 @@ import { spawnWaterRipple } from './WaterRipples'
 import { WallCable, type CableRun } from './WallCable'
 import { waterSurfaceAt } from './water'
 import { startFloorTransition } from './floorTransition'
+import { MINUS2_ARRIVAL } from './zoneConfig'
 import { registerInteractable } from '../interaction/interactionState'
 import { registerRoomDebug } from '../debug/debugKeys'
 import { IndustrialButton } from '../gameplay/IndustrialButton'
@@ -87,7 +88,6 @@ import {
   F_TUNNEL_X,
   F_TUNNEL_X0,
   F_TUNNEL_X1,
-  fAt,
 } from '../gameplay/fConfig'
 import {
   cutFPropeller,
@@ -1041,9 +1041,6 @@ const LADDERS: PoolLadderDef[] = F_LADDERS.map(({ id, x, z, outward }) => ({ id,
 // --- Logique : niveau, sons, bruit de la pompe, hélice mortelle, passage
 // au niveau -2 ----------------------------------------------------------------------------
 
-// Arrivée PROVISOIRE du passage au niveau -2 (le hub du -2 reste à faire) :
-// on revient sur le quai d'entrée de la salle, face au bassin
-const MINUS2_ARRIVAL_PLACEHOLDER = { ...fAt(10, 1.5), yaw: Math.PI }
 
 function FLogic() {
   const pumpNoise = useRef(0)
@@ -1116,7 +1113,7 @@ function FLogic() {
       inside(F_TUNNEL, playerPosition.x, playerPosition.z) &&
       localFeetY() < F_TUNNEL_TOP_Y
     ) {
-      startFloorTransition(MINUS2_ARRIVAL_PLACEHOLDER)
+      startFloorTransition(MINUS2_ARRIVAL)
     }
   })
   return null

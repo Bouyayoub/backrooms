@@ -46,6 +46,8 @@ export const ASSET_PATHS = [
   '/models/props/mirror.glb',
   '/models/props/security_light.glb',
   '/models/props/laser_emitter.glb',
+  // Lampe torche (niveau -2)
+  '/models/props/flashlight.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',

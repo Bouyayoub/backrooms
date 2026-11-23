@@ -103,3 +103,12 @@ export const DUCT_THEME: RoomTheme = {
 // de la sortie des poolrooms vers le niveau -2. Rendu mat : endroits
 // sombres, sans plafonnier
 export const CONCRETE_SKIN: SurfaceSkin = { texture: '/textures/concrete/concrete_color.jpg', tileSize: 2.5, tint: '#8d8a83' }
+
+// Niveau -2 (conduits souterrains) : béton brut partout, sol un peu plus
+// sombre (poussière, humidité). Rendu mat (Lambert) : salles très sombres
+const MINUS2_FLOOR: SurfaceSkin = { ...CONCRETE_SKIN, tint: '#6c6963' }
+export const MINUS2_THEME: RoomTheme = {
+  wall: CONCRETE_SKIN,
+  floor: MINUS2_FLOOR,
+  ceiling: { ...CONCRETE_SKIN, tint: '#77746e' },
+}

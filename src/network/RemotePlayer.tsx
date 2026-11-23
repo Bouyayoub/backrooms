@@ -17,6 +17,7 @@ import { PLAYER_RADIUS } from '../player/PlayerController'
 import { setCollider, removeCollider } from '../scene/colliders'
 import { HeldCameraMesh } from '../photo/HeldCamera'
 import { updateHeldCamera } from '../photo/heldCameraPose'
+import { ChestFlashlightMesh, placeChestFlashlight, remoteBeam, useChestFlashlight } from '../flashlight/chestFlashlight'
 
 const COLLIDER_ID = 'remote-player'
 
@@ -50,6 +51,7 @@ export function RemotePlayer() {
   const currentAnimation = useRef<AnimationName | null>(null)
   const wasVisible = useRef(false)
   const heldCameraRef = useRef<THREE.Group>(null)
+  const chestLamp = useChestFlashlight()
 
   useEffect(() => {
     initAnimation(actions, currentAnimation)
@@ -67,6 +69,7 @@ export function RemotePlayer() {
     group.visible = visible && !remote?.hidden
     if (!visible || !remote) {
       wasVisible.current = false
+      remoteBeam.placed = false
       // Pas d'obstacle fantôme à l'endroit où l'autre joueur se trouvait
       removeCollider(COLLIDER_ID)
       return
@@ -95,6 +98,9 @@ export function RemotePlayer() {
     applyAnimation(actions, remote.animation, currentAnimation)
     // L'autre joueur voit aussi l'appareil photo dans nos mains
     updateHeldCamera(heldCameraRef.current, model, actions, currentAnimation.current)
+    // Sa lampe torche sur la poitrine, vitre allumée avec son faisceau
+    placeChestFlashlight(chestLamp.ref.current, model, Boolean(remote.torch), remoteBeam)
+    if (chestLamp.material.current) chestLamp.material.current.emissiveIntensity = 3 * (remote.beam?.power ?? 0)
 
     // Obstacle solide pour le joueur local, mis à jour à sa position réelle
     // chaque frame (pas la position lissée du modèle : moins de décalage
@@ -116,6 +122,7 @@ export function RemotePlayer() {
     <group ref={groupRef} visible={false}>
       <primitive object={model} scale={MODEL_SCALE} rotation={[0, MODEL_ROTATION_Y, 0]} />
       <HeldCameraMesh ref={heldCameraRef} />
+      <ChestFlashlightMesh ref={chestLamp.ref} onMaterial={chestLamp.onMaterial} />
     </group>
   )
 }

@@ -24,7 +24,11 @@ import { JumpscareMonster } from '../death/JumpscareMonster'
 import { DeathDirector } from '../death/DeathDirector'
 import { RemotePlayer } from '../network/RemotePlayer'
 import { HubPillars } from './HubPillars'
-import { DUCT_THEME, ELEVATOR_THEME, POOL_THEME } from './roomThemes'
+import { DUCT_THEME, ELEVATOR_THEME, MINUS2_THEME, POOL_THEME } from './roomThemes'
+import { Minus2Hub } from './Minus2Hub'
+import { CORRIDOR_OPENING, STAIRWELL_OPENING } from '../gameplay/minus2Config'
+import { FlashlightRig } from '../flashlight/FlashlightRig'
+import { FloorAmbientLight } from './FloorAmbientLight'
 import { PoolBasin } from './PoolBasin'
 import {
   MINUS1_FINAL_ARCH,
@@ -111,6 +115,8 @@ const MINUS1_B1_BLOCKERS = [...pillarBlockers(B1_PILLARS), ...ductCeilingBlocker
 const MINUS1_A2_FLOOR_HOLES = [MINUS1_A2_BOUNDS]
 const MINUS1_A3_FLOOR_HOLES = [MINUS1_A3_BOUNDS]
 const MINUS1_FINAL_BOUNDS = getZoneBounds('minus1-final')
+const MINUS2_HUB_BOUNDS = getZoneBounds('minus2-hub')
+const MINUS2_CORRIDOR_BOUNDS = getZoneBounds('minus2-corridor')
 // Pas de dalle lumineuse au-dessus d'un pilier
 const MINUS1_HUB_BLOCKERS = pillarBlockers(MINUS1_HUB_PILLARS)
 
@@ -188,6 +194,9 @@ const VENT_EXIT_ROOM_OPENINGS: WallOpenings = {
 }
 const NEON_CORRIDOR_OPENINGS: WallOpenings = { minX: [NEON_OPENING], maxX: [NEON_OPENING] }
 const NEON_END_ROOM_OPENINGS: WallOpenings = { maxX: [NEON_OPENING] }
+// Niveau -2 : escalier d'arrivée au Sud du hub, couloir noir au Nord
+const MINUS2_HUB_OPENINGS: WallOpenings = { minZ: [STAIRWELL_OPENING], maxZ: [CORRIDOR_OPENING] }
+const MINUS2_CORRIDOR_OPENINGS: WallOpenings = { minZ: [CORRIDOR_OPENING] }
 
 export function Scene() {
   const showSecondRoomShell = useDebugFlag('secondRoomShell')
@@ -198,7 +207,9 @@ export function Scene() {
     <>
       <color attach="background" args={['#050400']} />
       <fog attach="fog" args={['#050400', FOG_NEAR, FOG_FAR]} />
-      <ambientLight intensity={0.19} color="#5e5028" />
+      {/* Lumière d'ambiance : presque nulle au niveau -2 (le noir des
+          conduits, seules les lampes éclairent) */}
+      <FloorAmbientLight />
       {/* Les seules vraies lumières du plafond, pour toute la carte : un
           nombre fixe, réattribuées aux dalles proches du joueur. */}
       <CeilingLightPool />
@@ -394,6 +405,19 @@ export function Scene() {
       />
       <PoolRoomF />
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={MINUS1_FINAL_BOUNDS} blockers={MINUS1_FINAL_BLOCKERS} skin={POOL_THEME.ceiling} height={POOL_ROOM_HEIGHT} />
+
+      {/* NIVEAU -2 (conduits souterrains), encore plus loin en X (voir
+          MINUS2_OFFSET) : le hub (armoire des lampes torches, tableau en
+          liège, deux lampes murales) et un couloir noir de test, où la
+          lampe torche s'allume */}
+      <RoomShell id="minus2-hub" bounds={MINUS2_HUB_BOUNDS} openings={MINUS2_HUB_OPENINGS} theme={MINUS2_THEME} />
+      <CeilingGrid bounds={MINUS2_HUB_BOUNDS} withLights={false} skin={MINUS2_THEME.ceiling} />
+      <RoomShell id="minus2-corridor" bounds={MINUS2_CORRIDOR_BOUNDS} openings={MINUS2_CORRIDOR_OPENINGS} theme={MINUS2_THEME} />
+      <CeilingGrid bounds={MINUS2_CORRIDOR_BOUNDS} withLights={false} skin={MINUS2_THEME.ceiling} />
+      <Minus2Hub />
+      {/* Faisceaux des lampes torches (la sienne, celle de l'autre joueur) :
+          deux vraies lumières, montées une fois pour toutes */}
+      <FlashlightRig />
 
       {/* TEMPORAIRE (dev) : salle de test des animations, ?start=anims */}
       {import.meta.env.DEV && <AnimationTestRoom />}

@@ -48,6 +48,7 @@ import {
 import { waterSurfaceAt, waterCurrentAt } from '../scene/water'
 import { buildLedgeClimb } from './climbLedgeMotion'
 import { isGalleryOpen, isViewfinderOpen, isViewfinderReady } from '../photo/photoState'
+import { isDarkZoneAt } from '../flashlight/darkZones'
 import { isBoardOpen } from '../board/boardState'
 import { isPhoneMenuOpen } from '../network/phoneState'
 import { isKeypadOpen } from '../gameplay/elevatorState'
@@ -92,6 +93,11 @@ const THIRD_PERSON_FOV = 70
 // Viseur ouvert : la caméra passe aux yeux du personnage, avec un léger zoom
 const VIEWFINDER_FOV = 45
 const CAMERA_BLEND_SPEED = 12 // vitesse de la transition troisième personne <-> viseur
+// Zones noires du niveau -2 (voir darkZones) : la caméra passe aux yeux du
+// personnage (première personne, sans zoom), pour que son corps ne cache
+// pas le faisceau de la lampe torche ; elle revient derrière lui en
+// ressortant. Transition un peu plus lente que celle du viseur.
+const FIRST_PERSON_BLEND_SPEED = 6
 // Caméra contre les murs : distance gardée entre la caméra et un obstacle,
 // et vitesse à laquelle elle se recule une fois la voie libre (elle
 // avance, elle, instantanément : on ne doit jamais voir à travers un mur).
@@ -228,6 +234,7 @@ export function PlayerController() {
   const stepDistance = useRef(0)
   const wasMoving = useRef(false)
   const cameraBlend = useRef(0)
+  const firstPersonBlend = useRef(0)
   // Part (0 à 1) de la distance normale de la caméra effectivement utilisée
   const cameraReach = useRef(1)
   // Part de la caméra de face (0 = caméra normale), et ses derniers réglages
@@ -286,6 +293,14 @@ export function PlayerController() {
       camera.updateProjectionMatrix()
     }
     setCameraBlend(blend)
+    // Première personne dans le noir (pas pendant une mort : la mise en
+    // scène gère sa caméra)
+    const firstPerson = isDarkZoneAt(group.position.x, group.position.z) && !isPlayerLocked()
+    firstPersonBlend.current = THREE.MathUtils.damp(firstPersonBlend.current, firstPerson ? 1 : 0, FIRST_PERSON_BLEND_SPEED, delta)
+    if (firstPersonBlend.current > 0.998) firstPersonBlend.current = 1
+    if (firstPersonBlend.current < 0.002) firstPersonBlend.current = 0
+    // Rapprochement de la caméra : le plus avancé des deux (viseur, noir)
+    const eyeBlend = Math.max(blend, firstPersonBlend.current)
 
     // La galerie, le tableau et le téléphone couvrent l'écran : le joueur
     // doit rester en place derrière
@@ -620,8 +635,8 @@ export function PlayerController() {
     // yeux pendant le viseur), puis raccourcie si un obstacle se trouve
     // entre la tête et elle. Fait en dernier, une fois la position du
     // joueur définitive pour cette image.
-    const upOffset = THREE.MathUtils.lerp(CAMERA_UP_OFFSET, 0, blend)
-    const backOffset = THREE.MathUtils.lerp(CAMERA_BACK_OFFSET, 0, blend)
+    const upOffset = THREE.MathUtils.lerp(CAMERA_UP_OFFSET, 0, eyeBlend)
+    const backOffset = THREE.MathUtils.lerp(CAMERA_BACK_OFFSET, 0, eyeBlend)
     // Le groupe n'est tourné que par yaw : (0, up, back) en local donne
     // ceci dans le monde
     cameraTarget.x = group.position.x + backOffset * Math.sin(yaw)

@@ -9,7 +9,7 @@ export function RenderInfoProbe() {
   const get = useThree((state) => state.get)
   useFrame(() => {
     const { calls, triangles } = gl.info.render
-    Object.assign(window, { __renderInfo: { calls, triangles }, __scene: scene, __camera: get().camera })
+    Object.assign(window, { __renderInfo: { calls, triangles }, __scene: scene, __camera: get().camera, __gl: gl })
   })
   return null
 }

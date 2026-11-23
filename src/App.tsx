@@ -27,6 +27,7 @@ import { PerfMonitor } from './debug/PerfMonitor'
 import { DeathOverlay } from './death/DeathOverlay'
 import { DrownOverlay } from './death/DrownOverlay'
 import { FloorFade } from './scene/FloorFade'
+import { FlashlightHud } from './flashlight/FlashlightHud'
 import { useDebugKeys } from './debug/debugKeys'
 import { zoneAtPoint } from './scene/zoneConfig'
 import { playerPosition } from './player/playerState'
@@ -95,6 +96,7 @@ function App() {
       <PhoneMenu />
       <KeypadView />
       <InteractionPrompt />
+      <FlashlightHud />
       <FloorFade />
       <DrownOverlay />
       <DeathOverlay />

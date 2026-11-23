@@ -1,5 +1,5 @@
 import { SPAWN_POINT } from '../scene/dimensions'
-import { MINUS1_RESPAWN, ANIM_TEST_BOUNDS, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
+import { MINUS1_RESPAWN, MINUS2_ARRIVAL, ANIM_TEST_BOUNDS, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 
 // TEMPORAIRE, dev uniquement : démarrer directement devant une énigme pour
 // enchaîner les tests, via un paramètre dans l'adresse :
@@ -17,6 +17,7 @@ import { MINUS1_RESPAWN, ANIM_TEST_BOUNDS, getZoneBounds, type ZoneId } from '..
 //   http://localhost:5173/?start=b2      → salle B2 du -1 (vannes, écluses), en haut des marches de l'entrée
 //   http://localhost:5173/?start=b3      → salle B3 du -1 (miroirs), sous l'arche d'entrée
 //   http://localhost:5173/?start=final   → salle finale F du -1, quai d'entrée
+//   http://localhost:5173/?start=minus2  → hub du niveau -2, au pied de l'escalier
 //   http://localhost:5173/?start=anims   → salle de test des animations (AnimationTestRoom)
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
@@ -138,6 +139,12 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     z: minus1Final.minZ + 1.5,
     yaw: Math.PI, // vers +Z
     zones: ['minus1-hub', 'minus1-final'],
+  },
+  // Hub du niveau -2 : au pied de l'escalier d'arrivée, face au couloir.
+  // Touches : A = lampe torche en main (batterie pleine), B = batterie à 15 %
+  minus2: {
+    ...MINUS2_ARRIVAL,
+    zones: ['minus2-hub'],
   },
   // Salle de test des animations : au milieu, face au mur des stations
   anims: {

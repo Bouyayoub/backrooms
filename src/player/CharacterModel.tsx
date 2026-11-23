@@ -36,6 +36,8 @@ import {
 import { cancelCameraPutAway, isCameraPoseShown, isPuttingAwayCamera } from '../photo/photoState'
 import { HeldCameraMesh } from '../photo/HeldCamera'
 import { updateHeldCamera } from '../photo/heldCameraPose'
+import { ChestFlashlightMesh, localBeam, placeChestFlashlight, useChestFlashlight } from '../flashlight/chestFlashlight'
+import { beamPower, hasFlashlight } from '../flashlight/flashlightState'
 
 // Au-delà de cet avancement de la transition vers le viseur, le modèle est masqué
 const HIDE_MODEL_BLEND = 0.8
@@ -122,12 +124,13 @@ export function CharacterModel() {
   const { actions } = useAnimations(animations, groupRef)
   const currentAnimation = useRef<AnimationName | null>(null)
   const heldCameraRef = useRef<THREE.Group>(null)
+  const chestLamp = useChestFlashlight()
 
   useEffect(() => {
     initAnimation(actions, currentAnimation)
   }, [actions])
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const { name, timeScale } = pickAnimation()
     applyAnimation(actions, name, currentAnimation, timeScale)
     // Publié pour que NetworkSync puisse l'envoyer à l'autre joueur, sans
@@ -135,6 +138,9 @@ export function CharacterModel() {
     setLocalAnimationName(name)
     // Appareil photo entre les mains (après la mise à jour des animations)
     updateHeldCamera(heldCameraRef.current, scene, actions, currentAnimation.current)
+    // Lampe torche sur la poitrine (niveau -2), vitre allumée avec le faisceau
+    placeChestFlashlight(chestLamp.ref.current, scene, hasFlashlight(), localBeam)
+    if (chestLamp.material.current) chestLamp.material.current.emissiveIntensity = 3 * beamPower(clock.elapsedTime)
 
     if (groupRef.current) {
       // Les pieds restent au sol : le groupe caméra (parent) est à hauteur
@@ -156,6 +162,7 @@ export function CharacterModel() {
     <group ref={groupRef}>
       <primitive object={scene} scale={MODEL_SCALE} rotation={[0, MODEL_ROTATION_Y, 0]} />
       <HeldCameraMesh ref={heldCameraRef} />
+      <ChestFlashlightMesh ref={chestLamp.ref} onMaterial={chestLamp.onMaterial} />
     </group>
   )
 }

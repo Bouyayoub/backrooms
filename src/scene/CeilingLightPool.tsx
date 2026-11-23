@@ -50,6 +50,7 @@ const BASE_INTENSITY = 3.2
 const LIGHT_DISTANCE = 6
 const LIGHT_DECAY = 2
 const LIGHT_COLOR = '#d9b875'
+const DEFAULT_COLOR = new THREE.Color(LIGHT_COLOR)
 
 // Tableaux réutilisés à chaque image (pas d'allocation dans la boucle de
 // rendu, sinon le ramasse-miettes finirait par provoquer des à-coups). On
@@ -140,6 +141,7 @@ export function CeilingLightPool() {
       // `distance` ne provoque aucune recompilation.
       const reach = source.reach ?? 1
       light.position.copy(source.position)
+      light.color.copy(source.color ?? DEFAULT_COLOR)
       light.distance = LIGHT_DISTANCE * reach
       light.intensity = BASE_INTENSITY * reach * reach * fade * flicker * source.power
       source.glow = fade * flicker * source.power

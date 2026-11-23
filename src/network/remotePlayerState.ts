@@ -13,6 +13,10 @@ export type RemoteState = {
   animation: AnimationName
   // Caché (dans un tuyau de la salle A3)
   hidden?: boolean
+  // Lampe torche (niveau -2) : en main, et direction du faisceau quand elle
+  // est allumée (regard : yaw/pitch, force du faisceau de 0 à 1)
+  torch?: boolean
+  beam?: { yaw: number; pitch: number; power: number }
 }
 
 let state: RemoteState | null = null

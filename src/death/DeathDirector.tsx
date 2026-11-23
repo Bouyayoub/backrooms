@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { START_POINT } from '../debug/debugStart'
 import { playerPosition, requestTeleport } from '../player/playerState'
-import { MINUS1_RESPAWN, isOnMinus1 } from '../scene/zoneConfig'
+import { MINUS1_RESPAWN, MINUS2_ARRIVAL, isOnMinus1, isOnMinus2 } from '../scene/zoneConfig'
 import { setLook } from '../input/lookInput'
 import { closeGallery, closeViewfinder } from '../photo/photoState'
 import { clearPhotos } from '../photo/photoStore'
@@ -102,7 +102,12 @@ export function DeathDirector() {
     // l'ascenseur du niveau
     setMonsterBreathing(false)
     if (consumeRespawnRequest()) {
-      const respawn = isOnMinus1(playerPosition.x) ? MINUS1_RESPAWN : START_POINT
+      // Niveau -2 : au pied de l'escalier d'arrivée, dans le hub
+      const respawn = isOnMinus1(playerPosition.x)
+        ? MINUS1_RESPAWN
+        : isOnMinus2(playerPosition.x)
+          ? MINUS2_ARRIVAL
+          : START_POINT
       requestTeleport(respawn.x, respawn.z)
       setLook(respawn.yaw, 0)
       clearPhotos()

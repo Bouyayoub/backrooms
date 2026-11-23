@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { getLookState } from '../input/lookInput'
 import { playerPosition, getEyeHeight, getLocalAnimationName, getBodyFacingYaw, isPlayerHiddenFromOthers } from '../player/playerState'
 import { getConnectionStatus, sendState } from './connection'
+import { beamPower, hasFlashlight, isFlashlightOn } from '../flashlight/flashlightState'
 
 // 15 fois par seconde : assez fluide pour que RemotePlayer interpole
 // proprement entre deux valeurs, sans envoyer à 60 comme le rendu (inutile
@@ -30,6 +31,10 @@ export function useNetworkSync() {
         eyeHeight: getEyeHeight(),
         animation: getLocalAnimationName(),
         hidden: isPlayerHiddenFromOthers(),
+        torch: hasFlashlight(),
+        beam: isFlashlightOn()
+          ? { yaw: getLookState().yaw, pitch: getLookState().pitch, power: beamPower(performance.now() / 1000) }
+          : undefined,
       })
     }, SEND_INTERVAL_MS)
 
