@@ -156,6 +156,12 @@ export function stepF(delta: number) {
   }
 }
 
+// Trailer : niveau imposé (le bassin qui se vide en accéléré)
+export function trailerSetFLevel(value: number) {
+  level = value
+  hostLevel = null
+}
+
 // --- Debug (touches de la salle, voir PoolRoomF)
 export function toggleFDebugBranches() {
   debugBranches = !debugBranches

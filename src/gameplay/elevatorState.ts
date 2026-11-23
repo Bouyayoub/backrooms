@@ -158,6 +158,15 @@ onSharedEvent('elevator-state', (payload) => {
   notify()
 })
 
+// Trailer : la cabine attend à ce niveau, portes fermées (le déverrouillage
+// les ouvre ensuite, avec le « ding »)
+export function trailerPlaceCabin(floor: Floor) {
+  cabinFloor = floor
+  phase = 'idle'
+  unlocked = false
+  notify()
+}
+
 // --- Debug (touche de debug B, voir ElevatorDoor.tsx) ----------
 export function debugUnlockElevator() {
   submitElevatorCode(getElevatorCode())

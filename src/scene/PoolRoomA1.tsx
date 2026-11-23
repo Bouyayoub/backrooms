@@ -50,7 +50,7 @@ const LANDINGS: { id: string; bounds: ZoneBounds }[] = [
   { id: 'minus1-a1-landing-far', bounds: rect(11.6, 14, 0, 4.6) },
 ]
 
-const WALKWAY: CurvedWalkwayDef = {
+export const A1_WALKWAY: CurvedWalkwayDef = {
   id: 'minus1-a1-walkway',
   // Les deux bouts entrent bien dans leur palier en ligne droite,
   // perpendiculaires à son bord : la passerelle s'y raccorde sans laisser de
@@ -86,8 +86,8 @@ const STAIRS: TileStairsDef = {
 // Deux échelles accrochées aux flancs de la passerelle, de part et d'autre,
 // au tiers et aux deux tiers du parcours
 function buildLadders(): PoolLadderDef[] {
-  const samples = sampleWalkway(WALKWAY)
-  const half = WALKWAY.width / 2
+  const samples = sampleWalkway(A1_WALKWAY)
+  const half = A1_WALKWAY.width / 2
   return [
     { fraction: 0.35, side: 1, id: 'minus1-a1-ladder-1' },
     { fraction: 0.7, side: -1, id: 'minus1-a1-ladder-2' },
@@ -127,7 +127,7 @@ export function PoolRoomA1() {
     <>
       <PoolBasin {...A1_BASIN} />
       <Landings />
-      <CurvedWalkway def={WALKWAY} />
+      <CurvedWalkway def={A1_WALKWAY} />
       <TileStairs def={STAIRS} />
       {LADDERS.map((ladder) => (
         <PoolLadder key={ladder.id} def={ladder} />

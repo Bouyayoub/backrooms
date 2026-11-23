@@ -1,33 +1,43 @@
+import * as THREE from 'three'
 import type { ActorPose, MonsterPose } from './TrailerActors'
 import type { LoadingPhase } from '../loading/loadingState'
-import { actorScript, cameraKeys, scriptDuration, yawToward, type CameraPose, type Step } from './trailerPaths'
-import { ROOM_WIDTH } from '../scene/dimensions'
-import { getZoneBounds, MINUS1_OFFSET } from '../scene/zoneConfig'
-import { DOOR_PLATES } from '../gameplay/doorPuzzleConfig'
-import { BOARD_Z } from '../gameplay/objectiveBoardConfig'
-import { PHONE_X, PHONE_Z } from '../gameplay/telephoneBoothConfig'
-import { WINCH_X, WINCH_Z, DUCT_Z, DUCT_ENTRY_X } from '../gameplay/ventConfig'
-import { NEON_CORRIDOR, NEON_CORRIDOR_Z, NEON_BUTTONS, neonCenterX } from '../gameplay/neonConfig'
-import { TILES, SCREEN_POSITION } from '../gameplay/lightsOutConfig'
-import { GRID_SIZE, TILE_COUNT, isTileLit, pressTile } from '../gameplay/lightsOutState'
-import { KEYPAD_POSITION } from '../gameplay/elevatorConfig'
-import { openKeypad, requestElevatorTravel } from '../gameplay/elevatorState'
-import { getElevatorCode } from '../gameplay/elevatorCode'
-import { setGhostWinchHeld } from '../gameplay/ventState'
-import { setGhostNeonButton, setNeonReveal } from '../gameplay/neonState'
-import { openViewfinder, takePhoto, closeViewfinder } from '../photo/photoState'
-import { playButtonClick, playMonsterScream } from '../audio/soundManager'
+import { actorScript, cameraKeys, smoothstep, yawToward, type CameraPose, type Vec3 } from './trailerPaths'
+import { FLOOR_Y } from '../scene/dimensions'
+import { MINUS1_OFFSET } from '../scene/zoneConfig'
+import { sampleScriptedPath, type ScriptedPoint } from '../player/playerState'
+import { SWIM_WATERLINE } from '../player/locomotionConfig'
+import { sampleWalkway } from '../scene/CurvedWalkway'
+import { A1_WALKWAY } from '../scene/PoolRoomA1'
+import { A3_HIT_TIME, buildPipeRide, insideCamera } from '../scene/PoolRoomA3'
+import { F_PROPELLER_TRAILER } from '../scene/PoolRoomF'
+import { spawnWaterRipple } from '../scene/WaterRipples'
+import { trailerPlaceCabin, debugUnlockElevator } from '../gameplay/elevatorState'
+import { getA2Level, setLocalFill } from '../gameplay/a2State'
+import { A3_PIPES, A3_PIPE_MOUTH_Z } from '../gameplay/a3Config'
+import { hitA3Flap } from '../gameplay/a3State'
+import { b1Entity } from '../gameplay/b1EntityState'
+import { b2Entity } from '../gameplay/b2EntityState'
+import { B1_DUCT } from '../gameplay/b1Config'
+import { B2_DUCT, B2_EDGES, edgeLength, VALVE_PULSE } from '../gameplay/b2Config'
+import { getB2Float, toggleGhostGates } from '../gameplay/b2State'
+import { debugAlmostSolve, debugSetLayout, turnMirror } from '../gameplay/b3State'
+import { cutFPropeller, getFLevel, trailerSetFLevel } from '../gameplay/fState'
+import { F_START_LEVEL, F_THRESHOLD_LEVEL } from '../gameplay/fConfig'
+import { WATER_SHADOWS, fShadow } from '../gameplay/waterShadows'
+import type { ShadowPhase } from '../gameplay/shadowState'
+import { finishDeath, trailerTriggerDeath } from '../death/deathState'
+import { playWaterStep } from '../audio/soundManager'
 
-// LE SCÉNARIO DU TRAILER : une suite de shots, joués dans l'ordre. Chaque
-// shot décrit, en fonction de son temps local t (secondes) :
+// LE SCÉNARIO DU TRAILER (devlog #3, niveau -1) : une suite de shots, joués
+// dans l'ordre. Chaque shot décrit, en fonction de son temps local t
+// (secondes) :
 // - la caméra, les deux personnages (A = "le joueur", B = le coéquipier) et
 //   éventuellement le monstre ;
-// - des événements ponctuels (cues) qui actionnent les VRAIES mécaniques
-//   du jeu (fantômes de debug, fonctions des énigmes) ;
-// - les textes et fondus de la surimpression.
-// Les mécaniques basées sur la position (plaques, couloir des néons, sons
-// de l'ascenseur) réagissent d'elles-mêmes : A est publié comme position du
-// joueur et B comme joueur distant (voir TrailerRig).
+// - des événements ponctuels (cues) et une mise à jour à chaque image
+//   (frame) qui actionnent les VRAIES mécaniques du jeu ;
+// - les textes, coupes au noir et fondus de la surimpression.
+// 16 s, plans courts : les textes qui couvrent plusieurs plans sont sur la
+// piste globale CAPTIONS (temps du trailer).
 
 export type Cue = { at: number; run: () => void }
 
@@ -37,9 +47,11 @@ export type Shot = {
   fadeIn?: number
   fadeOut?: number
   blackFrom?: number // coupe au noir sec à partir de cet instant
+  blacks?: [number, number][] // coupes au noir brèves (rafale)
   black?: boolean // carton sur fond noir
   enter?: () => Cue[] | void // appelé une fois au début du shot
   cues?: Cue[]
+  frame?: (t: number) => void // appelé à chaque image
   a?: (t: number) => ActorPose | null
   b?: (t: number) => ActorPose | null
   monster?: (t: number) => MonsterPose | null
@@ -51,27 +63,13 @@ export type Shot = {
   loading?: (t: number) => { phase: LoadingPhase; ratio: number; opacity: number } | null
 }
 
-const SPAWN = getZoneBounds('spawn')
-const SECOND_ROOM = getZoneBounds('second-room')
-const NEON_END_ROOM = getZoneBounds('neon-end-room')
-const BOARD_X = -ROOM_WIDTH / 2
-const TEDDY = { x: ROOM_WIDTH / 2 - 1, z: SECOND_ROOM.minZ + 1.2 } // voir TeddyBear.tsx
-const NEAR_PLATE = DOOR_PLATES.find((plate) => plate.id === 'near')!
-const DOOR_Z = SECOND_ROOM.minZ
-const NEAR_NEON_BUTTON = NEON_BUTTONS.find((button) => button.id === 'near')!
-const M1 = MINUS1_OFFSET.x
+// Textes sur le temps global du trailer (fondus courts : plans rapides)
+export const CAPTIONS: { text: string; from: number; to: number; fade?: number }[] = []
 
-const RUN = 3.2 // vitesse du joueur dans le jeu (MOVE_SPEED)
+const M1 = MINUS1_OFFSET.x
 const WALK = 1.6
 
-const still = (pose: ActorPose) => () => pose
-
-// Clavier : la vue du clavier écoute les touches sur window (voir KeypadView)
-function typeKey(key: string) {
-  window.dispatchEvent(new KeyboardEvent('keydown', { key }))
-}
-
-// Sons coupés pendant une mise en place invisible (voir le script de capture)
+// Sons coupés pendant une mise en place (voir le script de capture)
 function muted(run: () => void) {
   const w = window as unknown as { __trailerMute?: boolean }
   w.__trailerMute = true
@@ -79,371 +77,416 @@ function muted(run: () => void) {
   w.__trailerMute = false
 }
 
-// --- Lights Out : solution de la grille actuelle -------------------------------
-// Chaque appui inverse la dalle et ses voisines (voir lightsOutState) : on
-// cherche le plus petit ensemble d'appuis qui allume tout (512 essais).
-function solveLightsOut(): number[] {
-  let best: number[] | null = null
-  for (let mask = 1; mask < 1 << TILE_COUNT; mask++) {
-    const grid = Array.from({ length: TILE_COUNT }, (_, i) => isTileLit(i))
-    const presses: number[] = []
-    for (let i = 0; i < TILE_COUNT; i++) {
-      if (!(mask & (1 << i))) continue
-      presses.push(i)
-      const row = Math.floor(i / GRID_SIZE)
-      const col = i % GRID_SIZE
-      const affected = [i]
-      if (row > 0) affected.push(i - GRID_SIZE)
-      if (row < GRID_SIZE - 1) affected.push(i + GRID_SIZE)
-      if (col > 0) affected.push(i - 1)
-      if (col < GRID_SIZE - 1) affected.push(i + 1)
-      affected.forEach((tile) => (grid[tile] = !grid[tile]))
+// --- Trajets scriptés du jeu, rejoués par un acteur ----------------------------------
+// `seenByOwner` : vu par son propre joueur (jamais caché dans le tuyau)
+function scriptedActor(points: ScriptedPoint[], duration: number, offset: number, seenByOwner = false) {
+  const out: ScriptedPoint = { x: 0, z: 0, feetY: 0 }
+  return (t: number): ActorPose => {
+    const index = sampleScriptedPath(points, duration, t + offset, out)
+    let segment = points[index].segment
+    for (let i = index; !segment && i > 0; i--) segment = points[i - 1].segment
+    return {
+      x: out.x,
+      z: out.z,
+      y: out.feetY,
+      yaw: segment?.facingYaw ?? 0,
+      anim: segment?.animation ?? 'idle',
+      timeScale: segment?.animationTimeScale,
+      hidden: seenByOwner ? false : segment?.hidden,
     }
-    if (grid.every(Boolean) && (!best || presses.length < best.length)) best = presses
   }
-  return best ?? []
 }
 
-let lightsOutA: (t: number) => ActorPose = still({ x: NEON_END_ROOM.maxX - 1, z: NEON_CORRIDOR_Z, yaw: Math.PI / 2, anim: 'idle' })
+// --- A1 : la passerelle courbe -----------------------------------------------------------
+const WALKWAY = sampleWalkway(A1_WALKWAY)
+function walkwayAt(distance: number) {
+  let i = 0
+  while (i < WALKWAY.length - 2 && WALKWAY[i + 1].distance < distance) i++
+  const a = WALKWAY[i]
+  const b = WALKWAY[i + 1]
+  const k = Math.min(1, Math.max(0, (distance - a.distance) / Math.max(1e-6, b.distance - a.distance)))
+  return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, nx: a.nx, nz: a.nz, tx: b.x - a.x, tz: b.z - a.z }
+}
+const A1_FROM = 5.2 // distance le long de la passerelle au début du plan
 
-// --- Ascenseur : instants clés ---------------------------------------------------
-// Le trajet (fermeture 1,5 s + descente 5 s, voir elevatorState) est lancé
-// dans le shot "cabine" ; les shots suivants sont calés pour que l'arrivée
-// tombe juste avant le shot du niveau -1.
-const CABIN_REQUEST_AT = 4.1
-const CABIN_DURATION = 4.3
+// --- A3 : les deux glissades --------------------------------------------------------------
+const PIPE_A = A3_PIPES[0]
+const PIPE_B = A3_PIPES[1]
+const rideA = buildPipeRide(PIPE_A, { x: PIPE_A.x, z: A3_PIPE_MOUTH_Z + 0.8, feetY: FLOOR_Y })
+const rideB = buildPipeRide(PIPE_B, { x: PIPE_B.x, z: A3_PIPE_MOUTH_Z + 0.8, feetY: FLOOR_Y })
+// Instants de la glissade montrés dans chaque plan
+const RIDE_INSIDE_FROM = 1.45
+const RIDE_EXIT_FROM = 3.15
+const insideA = insideCamera(PIPE_A)
+
+// --- B1 / B2 : les grilles ------------------------------------------------------------------
+const B1_GRILLE = B1_DUCT.grilles[3]
+const B2_GRILLE = B2_DUCT.grilles[3]
+const B1_FLOOR = FLOOR_Y - 0.3
+const B1_WATER = FLOOR_Y - 0.05
+const B2_VICTIM = { x: 176.3, z: -1.6 }
+
+// --- Ombres : toutes pilotées par le scénario --------------------------------------------
+function puppetShadow(shadow: (typeof WATER_SHADOWS)[number], place: (() => { x: number; z: number; heading: number; speed: number; phase: ShadowPhase }) | null) {
+  shadow.puppet = () => {
+    if (!place) {
+      shadow.speed = 0
+      shadow.trailerSetPhase('dormant')
+      return
+    }
+    const pose = place()
+    shadow.x = pose.x
+    shadow.z = pose.z
+    shadow.heading = pose.heading
+    shadow.speed = pose.speed
+    shadow.trailerSetPhase(pose.phase)
+  }
+}
+
+// Ombre qui file en ligne droite de `from` à `to` pendant `duration`
+function shadowRun(from: { x: number; z: number }, to: { x: number; z: number }, start: () => number, duration: number, phase: ShadowPhase) {
+  const heading = Math.atan2(to.x - from.x, to.z - from.z)
+  const speed = Math.hypot(to.x - from.x, to.z - from.z) / duration
+  return () => {
+    const k = Math.min(1, Math.max(0, (performance.now() / 1000 - start()) / duration))
+    return { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k, heading, speed, phase }
+  }
+}
+
+// Instant (horloge du jeu) du début d'un shot, noté à son entrée
+const shotClock: Record<string, number> = {}
+const now = () => performance.now() / 1000
+const since = (name: string) => () => shotClock[name] ?? now()
+
+// --- Rafale : 6 plans très courts séparés par des coupes au noir ---------------------------
+const BURST = 0.38
+const BURST_CUT = 0.05
+const burstIndex = (t: number) => Math.min(5, Math.floor(t / BURST))
+const burstLocal = (t: number) => t - burstIndex(t) * BURST
+
+// F : nageur de l'Ombre qui charge (plan 2) et du plan de la noyade
+const F_SWIMMER = { x: 196.0, z: 20.6 }
+const swimFeet = (level: number) => level - SWIM_WATERLINE
+
+const look = (from: Vec3, to: Vec3, fov: number): CameraPose => ({ pos: from, look: to, fov })
+
+// Plans du tunnel sans personnage : A (le joueur pour le jeu) attend caché
+// sur le quai au-dessus, pour que l'hélice ne l'aspire pas
+const TUNNEL_STANDIN: ActorPose = { x: 200, z: 23, y: FLOOR_Y, yaw: 0, anim: 'idle', hidden: true }
 
 export const SHOTS: Shot[] = [
-  // 0. L'écran de chargement du jeu : téléchargement, préparation, prêt
+  // 1. Les portes de l'ascenseur s'ouvrent sur le niveau -1 (vu du hub)
   {
-    name: 'intro',
-    duration: 5.2,
-    black: true,
-    camera: () => ({ pos: [0, 0, SPAWN.maxZ - 1], look: [0, 0, SPAWN.minZ], fov: 60 }),
-    loading: (t) => {
-      if (t < 3) {
-        // Avancement par à-coups, comme un vrai téléchargement
-        const k = t / 3
-        const ratio = Math.min(1, k * k * (3 - 2 * k) + Math.sin(t * 9) * 0.015 * (1 - k))
-        return { phase: 'downloading', ratio: Math.max(0, ratio), opacity: Math.min(1, t / 0.4) }
-      }
-      if (t < 3.8) return { phase: 'preparing', ratio: 1, opacity: 1 }
-      return { phase: 'ready', ratio: 1, opacity: 1 }
-    },
-  },
-
-  // 1. Salle de départ : B arrive du téléphone, A attend devant le tableau
-  {
-    name: 'spawn',
-    duration: 5,
-    fadeIn: 1.5,
-    // L'écran de chargement s'efface sur le noir, puis la salle apparaît
-    loading: (t) => (t < 0.6 ? { phase: 'ready', ratio: 1, opacity: 1 - t / 0.6 } : null),
-    a: still({ x: BOARD_X + 1.6, z: BOARD_Z - 0.6, yaw: Math.PI / 2, anim: 'idle' }),
-    b: actorScript({ x: PHONE_X - 0.9, z: PHONE_Z + 0.3, yaw: Math.PI / 2 }, [
-      { wait: 0.8 },
-      { to: [BOARD_X + 1.9, BOARD_Z + 0.9], speed: RUN },
-      { wait: 9, yaw: Math.PI / 2 + 0.25 },
-    ]),
-    camera: cameraKeys([
-      { t: 0, pos: [2.2, 0.35, BOARD_Z + 3.4], look: [BOARD_X + 0.4, -0.1, BOARD_Z], fov: 55 },
-      { t: 5, pos: [1.0, 0.15, BOARD_Z + 2.2], look: [BOARD_X + 0.4, -0.05, BOARD_Z + 0.2], fov: 52 },
-    ]),
-    caption: { text: 'Deux joueurs.', from: 1.6, to: 4.7 },
-  },
-
-  // 2. Salle 2 : A photographie l'ours en peluche, flash
-  {
-    name: 'photo',
-    duration: 4.5,
-    a: still({ x: 0.6, z: 9.6, yaw: yawToward(0.6, 9.6, TEDDY.x, TEDDY.z), anim: 'idle' }),
-    b: actorScript({ x: -2.6, z: 10.2, yaw: 2.6 }, [{ to: [-1.5, 8.6], speed: 1.1, anim: 'walk' }, { wait: 9, yaw: -0.9 }]),
-    camera: cameraKeys([
-      // Derrière l'épaule droite de A, devant les murets (z = 11)
-      { t: 0, pos: [0.35, 0.3, 10.65], look: [1.9, -0.9, 8.3], fov: 46 },
-      { t: 4.5, pos: [0.5, 0.22, 10.45], look: [2.0, -0.95, 8.3], fov: 42 },
-    ]),
-    cues: [
-      {
-        at: 2.3,
-        run: () => {
-          // Viseur ouvert et refermé dans la même image : le flash et le
-          // son du jeu, sans afficher l'interface du viseur
-          openViewfinder({ instant: true })
-          takePhoto()
-          closeViewfinder()
-        },
-      },
-    ],
-    flashes: [2.3],
-    caption: { text: 'Un appareil photo.', from: 2.7, to: 4.4 },
-  },
-
-  // 3. Le sas : A sur la plaque, la porte s'ouvre, B passe
-  {
-    name: 'sas',
-    duration: 5,
-    a: actorScript({ x: -1.3, z: 9.9, yaw: 2.4 }, [
-      { wait: 0.2 },
-      { to: [NEAR_PLATE.x, NEAR_PLATE.z], speed: 2.6 },
-      { wait: 9, yaw: yawToward(NEAR_PLATE.x, NEAR_PLATE.z, 0, DOOR_Z) },
-    ]),
-    b: actorScript({ x: 1.3, z: 9.4, yaw: yawToward(1.3, 9.4, 0, DOOR_Z) }, [
-      { wait: 1.6 },
-      { to: [0, DOOR_Z + 0.9], speed: RUN },
-      { to: [0, DOOR_Z - 3.5], speed: RUN },
-    ]),
-    camera: cameraKeys([
-      { t: 0, pos: [2.7, 0.55, 10.5], look: [-0.6, -0.5, DOOR_Z], fov: 62 },
-      { t: 5, pos: [2.2, 0.35, 10.2], look: [-0.3, -0.4, DOOR_Z - 0.5], fov: 58 },
-    ]),
-    caption: { text: 'Des épreuves à deux.', from: 2.2, to: 4.8 },
-  },
-
-  // 4. Le conduit : B tient la manivelle, A s'y glisse accroupi
-  {
-    name: 'conduit',
-    duration: 5,
-    cues: [{ at: 0.6, run: () => setGhostWinchHeld(true) }],
-    b: still({ x: WINCH_X + 0.65, z: WINCH_Z, yaw: Math.PI / 2, anim: 'idle' }),
-    a: actorScript({ x: DUCT_ENTRY_X + 2.8, z: DUCT_Z - 0.4, yaw: Math.PI / 2, anim: 'crouch' }, [
-      { wait: 1.4 },
-      { to: [DUCT_ENTRY_X + 0.4, DUCT_Z], speed: 1.8, anim: 'crouchwalk' },
-      { to: [DUCT_ENTRY_X - 3.5, DUCT_Z], speed: 1.8, anim: 'crouchwalk' },
-    ]),
-    camera: cameraKeys([
-      // Le conduit à gauche, B à la manivelle à droite
-      { t: 0, pos: [WINCH_X, -0.4, WINCH_Z - 4.2], look: [DUCT_ENTRY_X + 2.8, -0.7, DUCT_Z], fov: 70 },
-      { t: 5, pos: [WINCH_X - 0.4, -0.5, WINCH_Z - 3.8], look: [DUCT_ENTRY_X + 2.4, -0.75, DUCT_Z], fov: 66 },
-    ]),
-  },
-
-  // 5. Le couloir des néons : B lâche le bouton, l'obscurité poursuit A
-  {
-    name: 'neons',
-    duration: 7,
+    name: 'ascenseur',
+    duration: 1.2,
     enter: () => {
-      setGhostWinchHeld(false)
-      setGhostNeonButton('near')
-    },
-    cues: [{ at: 2.8, run: () => setGhostNeonButton(null) }],
-    b: still({ x: NEAR_NEON_BUTTON.wallX + 0.55, z: NEAR_NEON_BUTTON.z, yaw: -Math.PI / 2, anim: 'idle' }),
-    a: actorScript({ x: NEON_CORRIDOR.maxX - 0.6, z: NEON_CORRIDOR_Z, yaw: Math.PI / 2 }, [
-      { wait: 0.3 },
-      { to: [NEON_END_ROOM.maxX - 3, NEON_CORRIDOR_Z], speed: RUN },
-    ]),
-    // Caméra qui recule devant A, tout le long du couloir
-    camera: (t) => {
-      const a = SHOTS[5].a!(t)!
-      return {
-        pos: [a.x - 2.7, 0.05, NEON_CORRIDOR_Z + 0.35],
-        look: [a.x, -0.05, NEON_CORRIDOR_Z],
-        fov: 62,
-      }
-    },
-    caption: { text: 'Ne restez pas dans le noir.', from: 4.0, to: 6.8 },
-  },
-
-  // 6. Le monstre, une seconde, sous un néon qui se rallume
-  {
-    name: 'monstre',
-    duration: 2.3,
-    blackFrom: 1.6,
-    monster: (t) => ({
-      x: neonCenterX(2),
-      z: NEON_CORRIDOR_Z,
-      // Le modèle regarde vers +Z : tourné vers la caméra (voir JumpscareMonster)
-      yaw: Math.atan2(NEON_CORRIDOR.maxX - 2.6 - neonCenterX(2), 0.2),
-      anim: t > 0.7 ? 'scream' : 'idle',
-    }),
-    camera: cameraKeys([
-      { t: 0, pos: [NEON_CORRIDOR.maxX - 2.2, 0.0, NEON_CORRIDOR_Z + 0.25], look: [neonCenterX(2), 0.1, NEON_CORRIDOR_Z], fov: 55 },
-      { t: 1.6, pos: [NEON_CORRIDOR.maxX - 3.0, 0.02, NEON_CORRIDOR_Z + 0.15], look: [neonCenterX(2), 0.25, NEON_CORRIDOR_Z], fov: 48 },
-    ]),
-    cues: [
-      { at: 0.5, run: () => setNeonReveal(2) },
-      { at: 0.6, run: () => setNeonReveal(null) },
-      {
-        at: 0.7,
-        run: () => {
-          setNeonReveal(2)
-          playMonsterScream()
-        },
-      },
-      { at: 1.6, run: () => setNeonReveal(null) },
-    ],
-  },
-
-  // 7. Salle C : A finit le Lights Out, l'écran révèle la moitié du code
-  {
-    name: 'lights-out',
-    duration: 5.8,
-    fadeIn: 0.5,
-    enter: () => {
-      // On ne montre que les derniers appuis : les premiers sont faits
-      // d'avance, hors champ et sans le son
-      const solution = solveLightsOut()
-      const shown = solution.slice(-3)
-      muted(() => solution.slice(0, -3).forEach(pressTile))
-
-      const start = { x: NEON_END_ROOM.maxX - 0.9, z: NEON_CORRIDOR_Z + 0.4, yaw: Math.PI / 2 }
-      const steps: Step[] = [{ wait: 0.2 }]
-      const cues: Cue[] = []
-      shown.forEach((index) => {
-        steps.push({ to: [TILES[index].x, TILES[index].z], speed: RUN })
-        const pressAt = scriptDuration(start, steps) + 0.12
-        cues.push({ at: pressAt, run: () => pressTile(index) })
-        steps.push({ wait: 0.4 })
+      muted(() => {
+        trailerPlaceCabin(-1)
+        debugSetLayout(0)
+        WATER_SHADOWS.forEach((shadow) => puppetShadow(shadow, null))
+        trailerSetFLevel(F_START_LEVEL)
       })
-      steps.push({ wait: 9, yaw: Math.PI / 2 })
-      lightsOutA = actorScript(start, steps)
-      return cues
     },
-    a: (t) => lightsOutA(t),
-    b: still({ x: NEON_END_ROOM.minX + 1.4, z: NEON_END_ROOM.maxZ - 0.9, yaw: yawToward(-61.6, 2.1, -59.4, -1), anim: 'idle' }),
+    cues: [{ at: 0.1, run: debugUnlockElevator }],
+    a: actorScript({ x: M1 + 0.5, z: -10.2, yaw: Math.PI }, [{ wait: 0.55 }, { to: [M1 + 0.6, -8.2], speed: WALK, anim: 'walk' }]),
+    b: actorScript({ x: M1 - 0.5, z: -10.25, yaw: Math.PI }, [{ wait: 0.7 }, { to: [M1 - 0.55, -8.5], speed: WALK, anim: 'walk' }]),
     camera: cameraKeys([
-      { t: 0, pos: [NEON_END_ROOM.maxX - 0.4, 1.15, 2.4], look: [-60.5, -0.9, -1.2], fov: 64 },
-      { t: 3.9, pos: [NEON_END_ROOM.maxX - 1.2, 0.95, 1.6], look: [-60.8, -0.8, -1.2], fov: 62 },
-      { t: 5.8, pos: [SCREEN_POSITION.x + 3.6, 0.4, SCREEN_POSITION.z + 0.5], look: [SCREEN_POSITION.x, SCREEN_POSITION.y, SCREEN_POSITION.z], fov: 50 },
+      { t: 0, pos: [M1 + 0.2, -0.25, -4.6], look: [M1, -0.3, -10], fov: 50 },
+      { t: 1.2, pos: [M1 + 0.15, -0.3, -5.1], look: [M1, -0.3, -10], fov: 52 },
     ]),
-    caption: { text: 'Trouvez le code.', from: 4.2, to: 5.7 },
   },
 
-  // 8. Le hub : les deux joueurs s'avancent vers l'ascenseur
+  // 2. A1 : A traverse la passerelle courbe, caméra au ras de l'eau
   {
-    name: 'hub',
-    duration: 4.2,
-    a: actorScript({ x: 0.65, z: -0.6, yaw: 0 }, [{ to: [0.65, -7.4], speed: 1.7, anim: 'walk' }]),
-    b: actorScript({ x: -0.65, z: -0.2, yaw: 0 }, [{ wait: 0.1 }, { to: [-0.65, -7.4], speed: 1.7, anim: 'walk' }]),
-    camera: cameraKeys([
-      { t: 0, pos: [0, -0.55, 2.6], look: [0, 0.15, -9], fov: 56 },
-      { t: 4.2, pos: [0, -0.35, 0.6], look: [0, 0.05, -9], fov: 54 },
-    ]),
-    caption: { text: 'Une seule sortie.', from: 1.2, to: 3.9 },
-  },
-
-  // 9. Le clavier : A entre le code, l'ascenseur s'ouvre
-  {
-    name: 'clavier',
-    duration: 4.4,
-    a: still({ x: KEYPAD_POSITION.x, z: KEYPAD_POSITION.z + 0.9, yaw: 0, anim: 'idle' }),
-    b: still({ x: -0.5, z: KEYPAD_POSITION.z + 1.4, yaw: 0.2, anim: 'idle' }),
-    camera: cameraKeys([
-      { t: 0, pos: [KEYPAD_POSITION.x + 0.6, 0.3, KEYPAD_POSITION.z + 2.0], look: [KEYPAD_POSITION.x - 0.1, KEYPAD_POSITION.y, KEYPAD_POSITION.z], fov: 50 },
-      { t: 4.4, pos: [KEYPAD_POSITION.x + 0.45, 0.2, KEYPAD_POSITION.z + 1.8], look: [KEYPAD_POSITION.x - 0.3, KEYPAD_POSITION.y + 0.1, KEYPAD_POSITION.z], fov: 50 },
-    ]),
-    enter: () => {
-      const code = getElevatorCode()
-      const cues: Cue[] = [{ at: 0.9, run: openKeypad }]
-      code.split('').forEach((char, i) => cues.push({ at: 1.3 + i * 0.35, run: () => typeKey(char) }))
-      cues.push({ at: 2.85, run: () => typeKey('Enter') })
-      return cues
+    name: 'a1',
+    duration: 0.8,
+    a: (t) => {
+      const p = walkwayAt(A1_FROM + t * WALK)
+      return { x: p.x, z: p.z, y: FLOOR_Y, yaw: yawToward(0, 0, p.tx, p.tz), anim: 'walk' }
+    },
+    camera: (t) => {
+      const p = walkwayAt(A1_FROM + t * WALK)
+      const q = walkwayAt(A1_FROM + 0.4 + t * WALK)
+      // Sur le côté de la passerelle (normale), juste au-dessus de l'eau
+      return look([q.x + q.nx * 3.2, FLOOR_Y + 0.15, q.z + q.nz * 3.2], [p.x, FLOOR_Y + 0.75, p.z], 60)
     },
   },
 
-  // 10. Dans la cabine : ils entrent, se retournent, A appuie sur le bouton
+  // 3. A2 : A tient la vanne d'arrivée dans la cabine, B nage dans la cuve
   {
-    name: 'cabine',
-    duration: CABIN_DURATION,
-    a: actorScript({ x: KEYPAD_POSITION.x, z: KEYPAD_POSITION.z + 0.9, yaw: 0 }, [
-      { wait: 0.3 },
-      { to: [0.5, -8.6], speed: WALK, anim: 'walk' },
-      { to: [0.55, -10.15], speed: WALK, anim: 'walk' },
-      { wait: 0.3, yaw: Math.PI },
-      { to: [0.85, -9.75], speed: 1.2, anim: 'walk' },
-      { wait: 9, yaw: -Math.PI / 2 },
-    ]),
-    b: actorScript({ x: -0.5, z: KEYPAD_POSITION.z + 1.4, yaw: 0.2 }, [
-      { wait: 0.6 },
-      { to: [-0.45, -8.6], speed: WALK, anim: 'walk' },
-      { to: [-0.55, -10.2], speed: WALK, anim: 'walk' },
-      { wait: 9, yaw: Math.PI },
-    ]),
+    name: 'a2',
+    duration: 0.8,
+    enter: () => setLocalFill(true),
+    // Pas plus : au-delà, l'eau atteindrait la bouche d'aspiration
+    cues: [{ at: 0.4, run: () => setLocalFill(false) }],
+    a: () => ({ x: 223.65, z: -3.7, y: FLOOR_Y, yaw: -Math.PI / 2, anim: 'idle' }),
+    b: (t) => ({ x: 227.4, z: -5.6 + t * 0.65, y: swimFeet(getA2Level()), yaw: Math.PI, anim: 'swim' }),
     camera: cameraKeys([
-      { t: 0, pos: [0, 0.35, -11.55], look: [0, -0.2, -8], fov: 78 },
-      { t: CABIN_DURATION, pos: [0, 0.3, -11.45], look: [0, -0.25, -8], fov: 76 },
+      { t: 0, pos: [231.2, 1.6, -7.6], look: [225.6, -2.3, -3.6], fov: 60 },
+      { t: 0.8, pos: [231.0, 1.5, -7.3], look: [225.6, -2.35, -3.5], fov: 59 },
     ]),
+  },
+
+  // 4. A3 : dans le tuyau, caméra de face pendant la glissade
+  {
+    name: 'tuyau',
+    duration: 0.7,
+    a: scriptedActor(rideA.points, rideA.duration, RIDE_INSIDE_FROM, true),
+    camera: (t) => {
+      const a = SHOTS[3].a!(t)!
+      const out = new THREE.Vector3()
+      insideA.place(a.x, a.y!, a.z, out)
+      return look([out.x, out.y, out.z], [a.x, a.y! + insideA.height, a.z], 62)
+    },
+  },
+
+  // 5. A3 : les deux sortent des tuyaux au même instant, voyant vert
+  {
+    name: 'sortie-tuyaux',
+    duration: 0.7,
     cues: [
       {
-        at: CABIN_REQUEST_AT,
+        at: A3_HIT_TIME - RIDE_EXIT_FROM,
         run: () => {
-          playButtonClick()
-          requestElevatorTravel(-1)
+          hitA3Flap(0)
+          hitA3Flap(1)
         },
       },
     ],
-  },
-
-  // 11. Depuis le hub : les portes se ferment, l'afficheur passe à ▼
-  {
-    name: 'fermeture',
-    duration: 2.6,
-    a: still({ x: 0.5, z: -10.2, yaw: Math.PI, anim: 'idle' }),
-    b: still({ x: -0.55, z: -10.2, yaw: Math.PI, anim: 'idle' }),
+    a: scriptedActor(rideA.points, rideA.duration, RIDE_EXIT_FROM),
+    b: scriptedActor(rideB.points, rideB.duration, RIDE_EXIT_FROM - 0.03),
     camera: cameraKeys([
-      { t: 0, pos: [0, -0.05, -5.6], look: [0, -0.2, -9], fov: 56 },
-      { t: 2.6, pos: [0, 0.25, -6.7], look: [0, 0.75, -9], fov: 50 },
+      { t: 0, pos: [237, -3.05, -3.9], look: [237, -3.75, -8.6], fov: 68 },
+      { t: 0.7, pos: [237, -3.1, -4.3], look: [237, -3.7, -8.6], fov: 66 },
     ]),
   },
 
-  // 12. La descente
+  // 6. B1 : des pieds pataugent, les ronds s'élargissent
   {
-    name: 'descente',
-    duration: 3.8,
-    a: still({ x: 0.5, z: -10.25, yaw: Math.PI, anim: 'idle' }),
-    b: still({ x: -0.55, z: -10.2, yaw: Math.PI, anim: 'idle' }),
-    camera: cameraKeys(
-      [
-        { t: 0, pos: [0, 0.15, -9.45], look: [0, -0.05, -10.6], fov: 72 },
-        { t: 3.8, pos: [0, 0.1, -9.6], look: [0, -0.1, -10.6], fov: 70 },
-      ],
-      0.012,
-    ),
-    caption: { text: 'Plus profond.', from: 1.0, to: 3.4 },
-  },
-
-  // 13. Niveau -1 : les portes s'ouvrent sur les "poolrooms"
-  {
-    name: 'niveau-1',
-    duration: 7.2,
-    fadeOut: 1.2,
-    a: actorScript({ x: M1 + 0.5, z: -10.25, yaw: Math.PI }, [
-      { wait: 1.3 },
-      { to: [M1 + 0.6, -8.6], speed: 1.5, anim: 'walk' },
-      { to: [M1 + 1.5, -5.2], speed: 1.5, anim: 'walk' },
-      { wait: 1.2, yaw: 2.4 },
-      { wait: 9, yaw: 3.6 },
-    ]),
-    b: actorScript({ x: M1 - 0.55, z: -10.2, yaw: Math.PI }, [
-      { wait: 1.5 },
-      { to: [M1 - 0.5, -8.6], speed: 1.5, anim: 'walk' },
-      { to: [M1 - 1.3, -5.7], speed: 1.5, anim: 'walk' },
-      { wait: 1.0, yaw: -2.5 },
-      { wait: 9, yaw: -3.4 },
-    ]),
+    name: 'b1-pieds',
+    duration: 0.7,
+    cues: [0.05, 0.45].map((at, i) => ({
+      at,
+      run: () => {
+        const x = 189.3 - (at + 0.1) * 1.1
+        const z = i % 2 ? 0.12 : -0.12
+        spawnWaterRipple(x, B1_WATER, z, 0.6, 1, 4)
+        playWaterStep(0.9)
+      },
+    })),
+    a: (t) => ({ x: 189.3 - t * 1.1, z: 0, y: B1_FLOOR, yaw: Math.PI / 2, anim: 'walk', timeScale: 0.75 }),
     camera: cameraKeys([
-      { t: 0, pos: [M1, 0.4, -11.55], look: [M1, -0.15, -8], fov: 70 },
-      { t: 1.6, pos: [M1, 0.35, -11.2], look: [M1, -0.1, -7], fov: 70 },
-      { t: 4.5, pos: [M1, 0.3, -8.4], look: [M1, 0.0, 0], fov: 74 },
-      { t: 7.2, pos: [M1, 0.75, -6.6], look: [M1, 0.15, 3], fov: 76 },
+      { t: 0, pos: [187.1, B1_WATER + 0.12, 0.55], look: [189.0, B1_FLOOR + 0.25, 0], fov: 50 },
+      { t: 0.7, pos: [187.0, B1_WATER + 0.11, 0.5], look: [188.4, B1_FLOOR + 0.2, 0], fov: 48 },
     ]),
-    card: { overline: '— poolrooms —', title: 'Niveau -1', from: 4.2, to: 7.0 },
   },
 
-  // 14. Carton de fin
+  // 7. B1 : une grille du conduit se met à trembler
+  {
+    name: 'grille',
+    duration: 0.6,
+    enter: () => b1Entity.trailerStage(B1_GRILLE, 'rattle'),
+    a: () => ({ x: 188.4, z: 0.1, y: B1_FLOOR, yaw: -Math.PI / 2, anim: 'idle' }),
+    camera: cameraKeys([
+      { t: 0, pos: [188.6, 2.0, 0.2], look: [B1_GRILLE.x, B1_GRILLE.y, B1_GRILLE.z], fov: 30 },
+      { t: 0.6, pos: [188.8, 2.1, 0.3], look: [B1_GRILLE.x, B1_GRILLE.y, B1_GRILLE.z], fov: 28 },
+    ]),
+  },
+
+  // 8. B1 : les yeux de l'Entité derrière la grille
+  {
+    name: 'yeux',
+    duration: 0.7,
+    enter: () => b1Entity.trailerStage(B1_GRILLE, 'peek'),
+    // B3 : le dernier miroir tourne (hors champ, sans le son) pour que le
+    // capteur s'allume au début du plan 10
+    cues: [
+      { at: 0.05, run: () => muted(debugAlmostSolve) },
+      { at: 0.6, run: () => muted(() => turnMirror(3)) },
+    ],
+    a: () => ({ x: 188.4, z: 0.1, y: B1_FLOOR, yaw: -Math.PI / 2, anim: 'idle' }),
+    camera: cameraKeys([
+      { t: 0, pos: [189.5, 2.65, 0.75], look: [B1_GRILLE.x, B1_GRILLE.y - 0.05, B1_GRILLE.z], fov: 34 },
+      { t: 0.7, pos: [189.75, 2.75, 0.85], look: [B1_GRILLE.x, B1_GRILLE.y - 0.05, B1_GRILLE.z], fov: 32 },
+    ]),
+  },
+
+  // 9. B2 : le flotteur passe l'écluse pendant que B tient le levier
+  {
+    name: 'b2',
+    duration: 0.8,
+    enter: () => {
+      const float = getB2Float()
+      float.edge = 'p1'
+      float.s = edgeLength(B2_EDGES.p1) - 0.45
+      float.speed = 0.9
+      float.pulses[0] = VALVE_PULSE
+      float.pulses[1] = VALVE_PULSE
+      float.gateTurn[0] = 1
+      toggleGhostGates()
+    },
+    a: () => ({ x: 172.2, z: -6.6, y: FLOOR_Y + 0.1, yaw: Math.PI, anim: 'idle' }),
+    b: () => ({ x: 176.2, z: -3.8, y: FLOOR_Y - 0.3, yaw: Math.PI / 2, anim: 'pulllever' }),
+    camera: cameraKeys([
+      { t: 0, pos: [177.0, -0.1, -0.4], look: [174.3, -1.6, -3.3], fov: 56 },
+      { t: 0.8, pos: [176.8, -0.15, -0.7], look: [174.0, -1.6, -3.3], fov: 55 },
+    ]),
+  },
+
+  // 10. B3 : le laser rebondit sur les miroirs, le capteur s'allume
+  {
+    name: 'b3',
+    duration: 0.7,
+    enter: () => {
+      // F : l'Ombre est déjà réveillée, hors champ, pour le plan suivant
+      puppetShadow(fShadow, () => ({ x: 194, z: 16.5, heading: 2.2, speed: 0, phase: 'approach' }))
+    },
+    a: () => ({ x: 161.9, z: -1.7, y: FLOOR_Y, yaw: yawToward(161.9, -1.7, 161, -2.5), anim: 'idle' }),
+    camera: cameraKeys([
+      { t: 0, pos: [163.2, 0.5, 2.3], look: [153.6, -0.3, -2.4], fov: 72 },
+      { t: 0.7, pos: [163.0, 0.45, 2.0], look: [153.4, -0.3, -2.5], fov: 70 },
+    ]),
+  },
+
+  // 11. F : A nage seul, une masse noire passe sous lui (plongée verticale)
+  {
+    name: 'f-ombre',
+    duration: 1.0,
+    enter: () => {
+      shotClock['f-ombre'] = now()
+      puppetShadow(fShadow, shadowRun({ x: 193.4, z: 16.4 }, { x: 200.6, z: 12.6 }, since('f-ombre'), 1.0, 'circle'))
+    },
+    a: (t) => ({ x: 196.6 + t * 0.5, z: 14.4, y: swimFeet(getFLevel()), yaw: -Math.PI / 2, anim: 'swim' }),
+    camera: cameraKeys([
+      { t: 0, pos: [196.7, 2.9, 14.45], look: [196.75, -2, 14.4], fov: 64 },
+      { t: 1.0, pos: [196.9, 2.75, 14.45], look: [196.95, -2, 14.4], fov: 62 },
+    ]),
+  },
+
+  // 12. La rafale : grille qui tombe, l'Ombre charge, le Smiler crie,
+  // l'écran se fend, le bassin se vide, l'hélice
+  {
+    name: 'rafale',
+    duration: BURST * 6,
+    blacks: [1, 2, 3, 4, 5].map((i) => [i * BURST - BURST_CUT, i * BURST] as [number, number]),
+    enter: () => {
+      shotClock.rafale = now()
+      puppetShadow(fShadow, shadowRun({ x: 194.9, z: 15.6 }, { x: 195.8, z: 19.5 }, () => shotClock.rafale + BURST, BURST, 'charge'))
+      // B2 : l'Entité (corps du Smiler) tombe du conduit sur B
+      b2Entity.trailerStage(B2_GRILLE, 'attack', 'guest', B2_VICTIM)
+    },
+    cues: [
+      {
+        // 4e plan : l'écran se fend (noyade), déjà 1,5 s après la prise
+        at: 3 * BURST,
+        run: () =>
+          trailerTriggerDeath(
+            {
+              lockAt: 0,
+              place: () => ({ monsterX: F_SWIMMER.x, monsterZ: F_SWIMMER.z, hideMonster: true, breathing: false, scream: () => {}, revealAt: 1.6, effect: 'drown' }),
+            },
+            1.5,
+          ),
+      },
+      { at: 4 * BURST - 0.01, run: finishDeath },
+      { at: 6 * BURST - 0.02, run: () => puppetShadow(fShadow, null) },
+    ],
+    frame: (t) => {
+      // 5e plan : le bassin se vide en accéléré
+      const i = burstIndex(t)
+      if (i === 4) trailerSetFLevel(F_START_LEVEL + (F_THRESHOLD_LEVEL - F_START_LEVEL) * smoothstep(burstLocal(t) / (BURST - BURST_CUT)))
+      else if (i === 5) trailerSetFLevel(F_THRESHOLD_LEVEL)
+    },
+    a: (t) => {
+      const i = burstIndex(t)
+      if (i === 1) return { x: F_SWIMMER.x, z: F_SWIMMER.z, y: swimFeet(getFLevel()), yaw: 0.15, anim: 'treadwater' }
+      if (i === 5) return TUNNEL_STANDIN
+      return null
+    },
+    b: () => ({ x: B2_VICTIM.x, z: B2_VICTIM.z, y: FLOOR_Y - 0.3, yaw: yawToward(B2_VICTIM.x, B2_VICTIM.z, B2_GRILLE.x, B2_GRILLE.z), anim: 'idle' }),
+    camera: (t) => {
+      const i = burstIndex(t)
+      const k = burstLocal(t) / BURST
+      switch (i) {
+        case 0: // la grille tombe
+          return look([173.8, 0.9 - k * 0.1, -1.4], [B2_GRILLE.x - 0.3, 2.1 - k * 0.5, B2_GRILLE.z], 50)
+        case 1: // l'Ombre charge, vue au ras de l'eau derrière A
+          return look([196.9, 1.5, 23.2], [195.2, F_START_LEVEL - 0.2, 16.4], 62)
+        case 2: // le Smiler crie, par-dessus l'épaule de B
+          return look([175.9, 0.25, -2.65], [176.8, 0.35 + k * 0.05, -0.4], 44 - k * 3)
+        case 3: // l'écran se fend : sous l'eau, regard vers la surface
+          return look([198.2, F_START_LEVEL - 1.6, 13.2], [198.5, F_START_LEVEL + 2, 14.2], 70)
+        case 4: // le bassin se vide
+          return look([193.9, -0.6, 9.4], [197.2, -3.9, 13.6], 64)
+        default: // l'hélice, gros plan
+          return look([200.75, -3.35, 21.7 + k * 0.15], [200, -4.05, 24], 52)
+      }
+    },
+  },
+
+  // 13. Noir et silence (la bande-son est coupée au mixage)
+  {
+    name: 'noir',
+    duration: 0.5,
+    black: true,
+    enter: () => {
+      F_PROPELLER_TRAILER.timeScale = 4
+      muted(cutFPropeller)
+    },
+    a: () => TUNNEL_STANDIN,
+    camera: () => look([200, -3.3, 21.6], [200, -4.1, 24], 52),
+  },
+
+  // 14. L'hélice s'arrête et descend ; A et B s'enfoncent dans le brouillard
+  {
+    name: 'brouillard',
+    duration: 1.7,
+    a: (t) => (t < 0.7 ? TUNNEL_STANDIN : stairsWalker(t - 0.7, 0.45, 0)),
+    b: (t) => (t < 0.7 ? null : stairsWalker(t - 0.7, -0.45, 0.12)),
+    camera: (t) =>
+      t < 0.7
+        ? look([200.9, -3.4, 21.5 + t * 0.2], [200, -4.0, 24], 55)
+        : look([200, -3.2, 22.4 + (t - 0.7) * 0.4], [200, -4.5, 27], 60),
+  },
+
+  // 15. Carton de fin
   {
     name: 'fin',
-    duration: 5.5,
+    duration: 2.8,
     black: true,
-    camera: () => ({ pos: [M1, 0.75, -6.6], look: [M1, 0.15, 3], fov: 76 }),
+    camera: () => look([200, -3.2, 22.8], [200, -4.5, 27], 60),
     card: {
-      overline: '— devlog #2 —',
+      overline: '— devlog #3 —',
       title: 'BACKROOMS',
-      lines: ['Exploration en coop à 2 joueurs, dans le navigateur', 'Le niveau -1 arrive bientôt.'],
-      from: 0.4,
-      to: 5.5,
+      lines: ['Niveau -1 : poolrooms', 'Prochainement : niveau -2'],
+      from: 0.15,
+      to: 2.8,
     },
   },
 ]
+
+// A et B descendent l'escalier du tunnel vers le brouillard (x : décalage
+// latéral, delay : B part un peu après)
+function stairsWalker(t: number, dx: number, delay: number): ActorPose {
+  const z = 24.2 + Math.max(0, t - delay) * WALK
+  const k = Math.min(1, Math.max(0, (z - 25.2) / 1.6))
+  return { x: 200 + dx, z, y: -4.4 + (-5.1 + 4.4) * k, yaw: Math.PI, anim: 'walk' }
+}
+
+// Textes (temps global)
+function shotStart(name: string) {
+  let start = 0
+  for (const shot of SHOTS) {
+    if (shot.name === name) return start
+    start += shot.duration
+  }
+  return start
+}
+CAPTIONS.push(
+  { text: 'À deux.', from: shotStart('sortie-tuyaux') + 0.05, to: shotStart('b1-pieds'), fade: 0.12 },
+  { text: 'Pas un bruit.', from: shotStart('grille') + 0.05, to: shotStart('b2') - 0.02, fade: 0.15 },
+  { text: 'Ne restez pas dans l’eau.', from: shotStart('f-ombre') + 0.05, to: shotStart('rafale') - 0.02, fade: 0.15 },
+  { text: 'Plus profond.', from: shotStart('brouillard') + 0.2, to: shotStart('fin') - 0.05, fade: 0.2 },
+)
 
 export const TRAILER_DURATION = SHOTS.reduce((total, shot) => total + shot.duration, 0)

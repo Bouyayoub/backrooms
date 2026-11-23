@@ -116,6 +116,14 @@ export function triggerDeath(next: JumpscareSetup | null) {
   setPhase(next ? 'jumpscare' : 'blackout')
 }
 
+// Trailer : une mort mise en scène, comme si elle avait commencé il y a
+// `elapsed` secondes (pour montrer directement un instant précis)
+export function trailerTriggerDeath(next: JumpscareSetup, elapsed: number) {
+  phase = 'alive'
+  triggerDeath(next)
+  phaseStartedAt = performance.now() - elapsed * 1000
+}
+
 export function placeJumpscare() {
   if (!placement && setup) placement = setup.place()
 }

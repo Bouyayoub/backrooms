@@ -267,7 +267,7 @@ const INSIDE_TIME = 2.4
 const FLOOR_SLIDE = 0.5
 const STAND_UP = 0.45
 // Instant (depuis l'appui) où le joueur heurte le clapet
-const HIT_TIME = STEP_TO_MOUTH + SIT_DOWN + INSIDE_TIME + FLOOR_SLIDE
+export const A3_HIT_TIME = STEP_TO_MOUTH + SIT_DOWN + INSIDE_TIME + FLOOR_SLIDE
 const SIT_ANIMATION_SPEED = 1.6
 const SIT_EYE_HEIGHT = 0.85
 const ENTER_DISTANCE = 1.3
@@ -294,7 +294,7 @@ function seatedFeetY(s: number) {
   return sample.y - A3_PIPE_RADIUS / Math.cos(sample.angle) - drop
 }
 
-function insideCamera(pipe: A3Pipe): FrontCamera {
+export function insideCamera(pipe: A3Pipe): FrontCamera {
   return {
     height: CAMERA_TARGET_HEIGHT,
     place: (_x, _feetY, z, out) => {
@@ -318,7 +318,7 @@ function exitCamera(pipe: A3Pipe): FrontCamera {
   }
 }
 
-function buildPipeRide(pipe: A3Pipe, here: ScriptedPoint) {
+export function buildPipeRide(pipe: A3Pipe, here: ScriptedPoint) {
   // Face au tunnel (vers -Z) : yaw 0
   const facingYaw = 0
   const side = pipe.x < (A3.minX + A3.maxX) / 2 ? 1 : -1
@@ -672,7 +672,7 @@ function A3Logic() {
       const elapsed = getScriptedMoveElapsed()
       if (elapsed === null) {
         rideState.current = null
-      } else if (elapsed >= HIT_TIME) {
+      } else if (elapsed >= A3_HIT_TIME) {
         current.hit = true
         hitA3Flap(current.pipe)
       }

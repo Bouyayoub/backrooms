@@ -5,11 +5,13 @@ import type * as THREE from 'three'
 import { playerPosition, setEyeHeight, setPlayerGrounded } from '../player/playerState'
 import { setRemoteState } from '../network/remotePlayerState'
 import { getLoadingSnapshot, setLoadingPhase } from '../loading/loadingState'
-import { ensureAmbientStarted, playFootstep } from '../audio/soundManager'
+import { ensureAmbientStarted, playFootstep, playWaterStep } from '../audio/soundManager'
+import { waterSurfaceAt } from '../scene/water'
+import { SWIM_EYE_HEIGHT } from '../player/locomotionConfig'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { TrailerActor, TrailerMonster, type MonsterPoseRef, type PoseRef, type ActorPose } from './TrailerActors'
 import { setTrailerLoading, setTrailerOverlay } from './TrailerOverlay'
-import { SHOTS, TRAILER_DURATION, type Cue, type Shot } from './shots'
+import { CAPTIONS, SHOTS, TRAILER_DURATION, type Cue, type Shot } from './shots'
 
 // Le "réalisateur" du trailer, à la place de PlayerController (voir
 // trailerMode.ts). À chaque image : trouve le shot en cours, déclenche ses
@@ -53,6 +55,8 @@ function fade(t: number, from: number, to: number, length: number) {
 }
 
 function eyeOf(pose: ActorPose) {
+  if (pose.anim === 'swim' || pose.anim === 'treadwater') return SWIM_EYE_HEIGHT
+  if (pose.anim === 'sitdodge') return 0.85
   return pose.anim === 'crouch' || pose.anim === 'crouchwalk' ? CROUCH_EYE : STANDING_EYE
 }
 
@@ -69,7 +73,12 @@ function trackFootsteps(pose: ActorPose | null, tracker: StepTracker, camera: TH
   tracker.distance += moved
   if (tracker.distance < stepLength) return
   tracker.distance -= stepLength
-  if (Math.hypot(pose.x - camera.position.x, pose.z - camera.position.z) < FOOTSTEP_HEARING) playFootstep()
+  const distance = Math.hypot(pose.x - camera.position.x, pose.z - camera.position.z)
+  if (distance >= FOOTSTEP_HEARING) return
+  // Dans l'eau peu profonde : pas dans l'eau (on patauge)
+  const surface = waterSurfaceAt(pose.x, pose.z)
+  if (surface !== null && surface > (pose.y ?? FLOOR_Y) + 0.05) playWaterStep(Math.max(0.15, 1 - distance / FOOTSTEP_HEARING))
+  else playFootstep()
 }
 
 export function TrailerRig() {
@@ -121,6 +130,7 @@ export function TrailerRig() {
     while (pendingCues.current.length > 0 && pendingCues.current[0].at <= t) {
       pendingCues.current.shift()!.run()
     }
+    if (t0.current !== null) shot.frame?.(t)
 
     // Acteurs
     const a = t0.current === null ? null : (shot.a?.(t) ?? null)
@@ -129,24 +139,30 @@ export function TrailerRig() {
     poseB.current = b
     monsterPose.current = t0.current === null ? null : (shot.monster?.(t) ?? null)
 
-    // A = "le joueur" pour les mécaniques du jeu (plaques, néons, sons...)
+    // Caméra
+    const pose = shot.camera(t)
+
+    // A = "le joueur" pour les mécaniques du jeu (plaques, néons, sons...).
+    // Sans A, c'est la caméra : les vraies lumières sont attribuées autour
+    // du joueur
     const eyeA = a ? eyeOf(a) : STANDING_EYE
-    playerPosition.set(a?.x ?? FAR_AWAY, FLOOR_Y + eyeA, a?.z ?? FAR_AWAY)
+    if (a) playerPosition.set(a.x, (a.y ?? FLOOR_Y) + eyeA, a.z)
+    else if (t0.current !== null) playerPosition.set(pose.pos[0], pose.pos[1], pose.pos[2])
+    else playerPosition.set(FAR_AWAY, FLOOR_Y + eyeA, FAR_AWAY)
     setEyeHeight(eyeA)
     setPlayerGrounded(true)
     // B = le coéquipier connecté
     const eyeB = b ? eyeOf(b) : STANDING_EYE
     setRemoteState({
       x: b?.x ?? FAR_AWAY,
-      y: FLOOR_Y + eyeB,
+      y: (b?.y ?? FLOOR_Y) + eyeB,
       z: b?.z ?? FAR_AWAY,
       yaw: b?.yaw ?? 0,
       eyeHeight: eyeB,
       animation: b?.anim ?? 'idle',
+      hidden: b?.hidden,
     })
 
-    // Caméra
-    const pose = shot.camera(t)
     camera.position.set(...pose.pos)
     if (pose.shake) {
       camera.position.x += Math.sin(now * 23) * pose.shake + Math.sin(now * 51) * pose.shake * 0.5
@@ -166,6 +182,7 @@ export function TrailerRig() {
     if (shot.fadeIn) black = Math.max(black, 1 - t / shot.fadeIn)
     if (shot.fadeOut) black = Math.max(black, 1 - (shot.duration - t) / shot.fadeOut)
     if (shot.blackFrom !== undefined && t >= shot.blackFrom) black = 1
+    if (shot.blacks?.some(([from, to]) => t >= from && t < to)) black = 1
     if (t0.current === null) black = 1
     const flash = Math.max(
       0,
@@ -175,6 +192,10 @@ export function TrailerRig() {
       }),
     )
     const started = t0.current !== null
+    // Texte du shot, sinon de la piste globale (sur plusieurs shots courts)
+    const globalCaption = CAPTIONS.find((c) => time >= c.from && time <= c.to)
+    const caption: { text: string; from: number; to: number; global?: boolean; fade?: number } | null =
+      shot.caption ?? (globalCaption ? { ...globalCaption, global: true } : null)
     // Copie de l'écran de chargement : même taille de fichiers que le vrai
     const loading = started ? (shot.loading?.(t) ?? null) : null
     const totalBytes = getLoadingSnapshot().totalBytes || 50_000_000
@@ -187,8 +208,8 @@ export function TrailerRig() {
     setTrailerOverlay({
       black: Math.min(1, Math.max(0, black)),
       flash,
-      caption: shot.caption?.text ?? '',
-      captionOpacity: started && shot.caption ? fade(t, shot.caption.from, shot.caption.to, CAPTION_FADE) : 0,
+      caption: caption?.text ?? '',
+      captionOpacity: started && caption ? fade(caption.global ? time : t, caption.from, caption.to, caption.fade ?? CAPTION_FADE) : 0,
       card: shot.card ?? null,
       cardOpacity: started && shot.card ? fade(t, shot.card.from, shot.card.to, CARD_FADE) : 0,
     })

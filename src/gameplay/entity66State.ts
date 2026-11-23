@@ -1,6 +1,7 @@
 import { broadcastEvent, getConnectionRole, getConnectionStatus, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { onNoise } from './noiseState'
+import { getRemoteState } from '../network/remotePlayerState'
 import type { GrilleDef, VentDuct } from './ventDuct'
 
 // ENTITÉ 66 : état et comportement, sans le dessin (voir Entity66.tsx).
@@ -358,5 +359,22 @@ export function createEntity66(def: Entity66Def) {
     huntToward(grille)
   }
 
-  return Object.assign(entity, { step, nearestGrille, isStaring, debugPeekAt })
+  // Trailer : elle est tout de suite à cette grille, dans cette phase
+  // (rattle : elle secoue puis surgit d'elle-même ; attack : `victim` est
+  // le joueur visé)
+  function trailerStage(grille: GrilleDef, phase: EntityPhase, victim: EntityVictim = 'guest', at?: { x: number; z: number }) {
+    entity.grille = grille
+    entity.s = grille.s
+    entity.targetS = grille.s
+    entity.speed = 0
+    entity.cooldown = 0
+    entity.agitation = 1.2
+    entity.forcePeek = false
+    if (phase === 'attack') {
+      const remote = getRemoteState()
+      startAttack(victim, at?.x ?? remote?.x ?? grille.x, at?.z ?? remote?.z ?? grille.z)
+    } else setPhase(phase)
+  }
+
+  return Object.assign(entity, { step, nearestGrille, isStaring, debugPeekAt, trailerStage })
 }

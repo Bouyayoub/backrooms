@@ -145,6 +145,8 @@ export function createWaterShadow(def: WaterShadowDef) {
     lungeFrom: { x: 0, z: 0 },
     // Désactivée (debug)
     disabled: false,
+    // Trailer : à chaque image, place l'Ombre à la place de son comportement
+    puppet: null as null | ((delta: number) => void),
     sendTimer: 0,
     // Invité : position reçue, vers laquelle il glisse
     received: { x: def.lair.x, z: def.lair.z },
@@ -254,6 +256,11 @@ export function createWaterShadow(def: WaterShadowDef) {
   function step(rawDelta: number) {
     const delta = Math.min(rawDelta, 0.1)
     shadow.phaseTime += delta
+
+    if (shadow.puppet) {
+      shadow.puppet(delta)
+      return
+    }
 
     if (!isAuthority()) {
       followHost(delta)
@@ -409,5 +416,10 @@ export function createWaterShadow(def: WaterShadowDef) {
     wake(who)
   }
 
-  return Object.assign(shadow, { step, inWater, debugAttackLocal })
+  // Trailer : changement de phase (sons de réveil / de charge joués par la vue)
+  function trailerSetPhase(phase: ShadowPhase) {
+    if (shadow.phase !== phase) setPhase(phase)
+  }
+
+  return Object.assign(shadow, { step, inWater, debugAttackLocal, trailerSetPhase })
 }

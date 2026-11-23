@@ -549,6 +549,8 @@ const PROPELLER_SINK_DEPTH = 2 * F_TUNNEL_RADIUS + 0.2
 const PROPELLER_SINK_TIME = 2.5
 // Avancement de la descente (0 à 1), lu aussi par TunnelColliders
 const propellerSink = { amount: 0 }
+// Trailer : l'hélice s'arrête et descend plus vite (1 = vitesse du jeu)
+export const F_PROPELLER_TRAILER = { timeScale: 1 }
 
 function Propeller() {
   const groupRef = useRef<THREE.Group>(null)
@@ -556,7 +558,8 @@ function Propeller() {
   const material = useRustMaterial(2, 2)
   const speed = useRef(PROPELLER_SPEED)
   const sinkSound = useRef(false)
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    const delta = rawDelta * F_PROPELLER_TRAILER.timeScale
     const off = isFPropellerOff()
     speed.current = off ? speed.current * Math.exp(-delta * 0.9) : PROPELLER_SPEED
     if (rotorRef.current) rotorRef.current.rotation.z += speed.current * delta

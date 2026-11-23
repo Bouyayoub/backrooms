@@ -21,7 +21,9 @@ const FLOOR_Y = -ROOM_HEIGHT / 2
 const MONSTER_PATH = '/models/monster/monster.glb'
 
 // Même convention que le joueur : yaw = 0 regarde vers -Z
-export type ActorPose = { x: number; z: number; yaw: number; anim: AnimationName }
+// y : hauteur des pieds (sol du niveau 0 par défaut) ; hidden : caché
+// (dans un tuyau) ; timeScale : vitesse de lecture imposée de l'animation
+export type ActorPose = { x: number; z: number; yaw: number; anim: AnimationName; y?: number; hidden?: boolean; timeScale?: number }
 export type PoseRef = { current: ActorPose | null }
 
 export function TrailerActor({ poseRef }: { poseRef: PoseRef }) {
@@ -40,11 +42,11 @@ export function TrailerActor({ poseRef }: { poseRef: PoseRef }) {
     const group = groupRef.current
     if (!group) return
     const pose = poseRef.current
-    group.visible = pose !== null
+    group.visible = pose !== null && !pose.hidden
     if (!pose) return
-    group.position.set(pose.x, FLOOR_Y, pose.z)
+    group.position.set(pose.x, pose.y ?? FLOOR_Y, pose.z)
     group.rotation.y = pose.yaw
-    applyAnimation(actions, pose.anim, current)
+    applyAnimation(actions, pose.anim, current, pose.timeScale)
   })
 
   return (
