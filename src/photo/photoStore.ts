@@ -1,7 +1,7 @@
 import type { DetectedItem } from './objectDetection'
 
-// Photos prises pendant la session, gardées en mémoire uniquement (rien
-// n'est sauvegardé d'une partie à l'autre).
+// Photos de l'appareil, gardées en mémoire (et dans la sauvegarde, voir
+// save/).
 export type Photo = {
   id: number
   url: string // URL "blob:" pointant vers l'image JPEG en mémoire
@@ -37,6 +37,12 @@ export function getPhotos() {
 
 export function addPhoto(data: Pick<Photo, 'url' | 'width' | 'height' | 'detected'>) {
   photos = [...photos, { ...data, id: nextId++, takenAt: Date.now() }]
+  notify()
+}
+
+// Sauvegarde remise en place
+export function restorePhotos(saved: Omit<Photo, 'id'>[]) {
+  photos = saved.map((photo) => ({ ...photo, id: nextId++ }))
   notify()
 }
 

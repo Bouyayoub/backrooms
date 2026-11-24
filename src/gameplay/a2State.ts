@@ -1,5 +1,5 @@
 import { broadcastEvent, getConnectionRole, getConnectionStatus, onPeerJoined } from '../network/connection'
-import { onSharedEvent } from '../network/sharedEvents'
+import { isRestoringWorld, onSharedEvent } from '../network/sharedEvents'
 import { getRemoteState, getRemoteStateAge } from '../network/remotePlayerState'
 import {
   A2_EMPTY_LEVEL,
@@ -131,7 +131,10 @@ onSharedEvent('a2-grate-open', () => applyGrateOpen())
 
 // --- Niveau envoyé par l'hôte
 onSharedEvent('a2-level', (payload) => {
-  if (typeof payload.level === 'number') hostLevel = payload.level
+  if (typeof payload.level === 'number') {
+    hostLevel = payload.level
+    if (isRestoringWorld()) level = payload.level
+  }
   if (typeof payload.purging === 'boolean' && !payload.purging) purging = false
 })
 

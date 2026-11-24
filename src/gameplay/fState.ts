@@ -1,5 +1,5 @@
 import { broadcastEvent, getConnectionRole, getConnectionStatus, onPeerJoined } from '../network/connection'
-import { onSharedEvent } from '../network/sharedEvents'
+import { isRestoringWorld, onSharedEvent } from '../network/sharedEvents'
 import { getRemoteState, getRemoteStateAge } from '../network/remotePlayerState'
 import { isA3Solved } from './a3State'
 import { isB3Solved } from './b3State'
@@ -115,7 +115,9 @@ onSharedEvent('f-propeller-off', () => applyPropellerOff())
 
 // --- Niveau envoyé par l'hôte
 onSharedEvent('f-level', (payload) => {
-  if (typeof payload.level === 'number') hostLevel = payload.level
+  if (typeof payload.level !== 'number') return
+  hostLevel = payload.level
+  if (isRestoringWorld()) level = payload.level
 })
 
 onPeerJoined(() => {

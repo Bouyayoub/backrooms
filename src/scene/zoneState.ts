@@ -10,6 +10,16 @@ function notify() {
   listeners.forEach((listener) => listener())
 }
 
+// Sauvegarde (voir save/)
+export function getUnlockedZones() {
+  return [...unlockedZoneIds]
+}
+export function restoreUnlockedZones(ids: unknown[]) {
+  ZONES.forEach((zone) => {
+    if (ids.includes(zone.id)) unlockZone(zone.id)
+  })
+}
+
 function unlockZone(id: ZoneId) {
   if (unlockedZoneIds.has(id)) return
   unlockedZoneIds.add(id)
