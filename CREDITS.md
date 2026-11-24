@@ -28,7 +28,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `lever.mp3` | Metal Lever 1.aif | timgormly | https://freesound.org/s/151271/ | CC0 |
 | `landing.mp3` | Human Impact on Ground | alegemaate | https://freesound.org/s/364690/ | CC0 |
 | `alarm.wav`, `keypad_error.mp3`, `elevator_ding.wav`, `elevator_doors.wav`, `elevator_ride.wav` | — | — | (source non notée) | CC0 |
-| `water_fill.mp3` | Tap Water 1 | OwlStorm | https://freesound.org/s/212177/ | CC0 |
+| `water_flow.mp3` (boucle de 6,9 s tirée du milieu de l'enregistrement) | Tap Water 1 | OwlStorm | https://freesound.org/s/212177/ | CC0 |
 | `pump_motor.mp3` | kijjaz - Swimming Pool Pump 01 | kijjaz | https://freesound.org/s/172598/ | CC0 |
 | `drain_suction.mp3` | Bathtub Draining | deathcarpets | https://freesound.org/s/502677/ | CC0 |
 | `valve_squeak.mp3` | Valve squeaking noise | NightDrawr | https://freesound.org/s/865132/ | CC0 |
@@ -68,6 +68,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/electric_cables.glb` | Modular Electric Cables (4 pièces gardées : câbles muraux et boîtiers) | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/modular_electric_cables | CC0 |
 | `props/valve.glb` (volant détaché du pied dans Blender) | Valve Wheel 3D scan | grafi | https://skfb.ly/6RAvq | CC BY 4.0 |
 | `props/pressure_plate.glb` | pressure plate | Blocky_productions | https://skfb.ly/ptGCv | CC BY 4.0 |
+| `props/white_board.glb` (un seul des deux exemplaires, textures réduites ; notes ajoutées en code) | White_board_School_stationery - 9MB | Mehdi Shahsavan | https://sketchfab.com/3d-models/white-board-school-stationery-9mb-94711085fa494499b57c1d4f42b986d5 | CC BY 4.0 |
 | `monster/bacteria.glb` (sans changement ; matériau noir et animations ajoutés en code) | Bacteria - Kane PIxels Backrooms | Roman Trace | https://skfb.ly/pBZ8p | CC BY 4.0 |
 | `props/flashlight.glb` (textures réduites en 512 px, webp) | Flashlight | MAR.COS. | https://skfb.ly/o8H9O | CC BY 4.0 |
 | `props/nightstand.glb` | Painted Wooden Nightstand | Kirill Sannikov (Poly Haven) | https://polyhaven.com/a/painted_wooden_nightstand | CC0 |

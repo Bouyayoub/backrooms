@@ -1,6 +1,9 @@
+import type { Floor } from './objectives'
+
 type Listener = () => void
 
-let boardOpen = false
+// Étage du tableau ouvert (null : aucun)
+let boardFloor: Floor | null = null
 const listeners = new Set<Listener>()
 
 function notify() {
@@ -13,17 +16,21 @@ export function subscribeBoard(listener: Listener) {
 }
 
 export function isBoardOpen() {
-  return boardOpen
+  return boardFloor !== null
 }
 
-export function openBoard() {
-  if (boardOpen) return
-  boardOpen = true
+export function getBoardFloor() {
+  return boardFloor
+}
+
+export function openBoard(floor: Floor) {
+  if (boardFloor !== null) return
+  boardFloor = floor
   notify()
 }
 
 export function closeBoard() {
-  if (!boardOpen) return
-  boardOpen = false
+  if (boardFloor === null) return
+  boardFloor = null
   notify()
 }

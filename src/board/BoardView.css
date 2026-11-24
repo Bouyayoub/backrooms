@@ -157,3 +157,10 @@
   background: transparent;
   color: rgba(232, 223, 168, 0.4);
 }
+
+.board-empty {
+  padding: 24px 0;
+  text-align: center;
+  opacity: 0.6;
+  list-style: none;
+}

@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import { closeBoard, isBoardOpen, subscribeBoard } from './boardState'
+import { closeBoard, getBoardFloor, subscribeBoard } from './boardState'
 import {
   getFoundCount,
   getProgress,
   subscribeProgress,
   type ObjectiveProgress,
 } from './objectiveProgress'
-import { OBJECTIVES, type ObjectiveDefinition } from './objectives'
+import { FLOOR_NAMES, objectivesOf, type Floor, type ObjectiveDefinition } from './objectives'
 import { depositPhotos } from './deposit'
 import { getPhotos, subscribePhotos } from '../photo/photoStore'
 import './BoardView.css'
@@ -37,19 +37,20 @@ function ObjectiveSlot({
   return <span className="board-slot-text board-slot-unknown">?</span>
 }
 
-function BoardScreen() {
+function BoardScreen({ floor }: { floor: Floor }) {
+  const objectives = objectivesOf(floor)
   const progress = useSyncExternalStore(subscribeProgress, getProgress)
   const photoCount = useSyncExternalStore(subscribePhotos, () => getPhotos().length)
-  const completedCount = OBJECTIVES.filter(
+  const completedCount = objectives.filter(
     (o) => getFoundCount(progress[o.id]) >= o.required,
   ).length
 
   return (
     <div className="board-view">
       <header className="board-header">
-        <h2 className="board-title">Tableau d'objectifs</h2>
+        <h2 className="board-title">{FLOOR_NAMES[floor]}</h2>
         <span className="board-summary">
-          {completedCount} / {OBJECTIVES.length}
+          {completedCount} / {objectives.length}
         </span>
         <button type="button" className="board-close" aria-label="Fermer le tableau" onClick={closeBoard}>
           ×
@@ -57,7 +58,8 @@ function BoardScreen() {
       </header>
 
       <ul className="board-list">
-        {OBJECTIVES.map((objective) => {
+        {objectives.length === 0 && <li className="board-empty">Aucun objet à trouver à cet étage pour l'instant.</li>}
+        {objectives.map((objective) => {
           const objectiveProgress = progress[objective.id]
           const complete = getFoundCount(objectiveProgress) >= objective.required
           return (
@@ -79,7 +81,7 @@ function BoardScreen() {
           type="button"
           className="board-deposit"
           disabled={photoCount === 0}
-          onClick={depositPhotos}
+          onClick={() => depositPhotos(floor)}
         >
           {photoCount === 0 ? 'Aucune photo à déposer' : `Déposer mes photos (${photoCount})`}
         </button>
@@ -89,6 +91,6 @@ function BoardScreen() {
 }
 
 export function BoardView() {
-  const open = useSyncExternalStore(subscribeBoard, isBoardOpen)
-  return open ? <BoardScreen /> : null
+  const floor = useSyncExternalStore(subscribeBoard, getBoardFloor)
+  return floor !== null ? <BoardScreen floor={floor} /> : null
 }

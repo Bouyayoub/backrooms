@@ -42,6 +42,7 @@ export const ASSET_PATHS = [
   // Voyant du circuit de la salle A3
   '/models/props/caged_lamp.glb',
   '/models/props/electric_cables.glb',
+  '/models/props/white_board.glb',
   '/models/props/float_container.glb',
   '/models/props/mirror.glb',
   '/models/props/security_light.glb',
@@ -106,7 +107,7 @@ export const ASSET_PATHS = [
   '/audio/lever.mp3',
   '/audio/puzzle_solved.mp3',
   // Salle A2 du niveau -1
-  '/audio/water_fill.mp3',
+  '/audio/water_flow.mp3',
   '/audio/pump_motor.mp3',
   '/audio/drain_suction.mp3',
   '/audio/valve_squeak.mp3',

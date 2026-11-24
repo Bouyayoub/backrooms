@@ -45,7 +45,7 @@ export function ObjectiveBoard() {
         z: BOARD_Z,
         maxDistance: BOARD_INTERACT_DISTANCE,
         label: 'Consulter le tableau',
-        onInteract: openBoard,
+        onInteract: () => openBoard(0),
       }),
     [],
   )

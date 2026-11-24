@@ -33,7 +33,12 @@ import {
 } from '../flashlight/flashlightState'
 import { FlashlightMesh, FLASHLIGHT_LENGTH, FLASHLIGHT_RADIUS } from '../flashlight/FlashlightModel'
 import { LooseBattery } from '../flashlight/LooseBattery'
+import { openBoard } from '../board/boardState'
 import { toggleMazeMap } from '../gameplay/mazeState'
+import { F_RETURN } from '../gameplay/fConfig'
+import { isFSolved } from '../gameplay/fState'
+import { MINUS1_RESPAWN } from './zoneConfig'
+import { startFloorTransition } from './floorTransition'
 
 // HUB DU NIVEAU -2 (décor et objets ; plan dans minus2Config). Les murs,
 // le sol et le plafond de béton sont des RoomShell (voir Scene).
@@ -343,6 +348,18 @@ function CorkBoard() {
   const cork = useMemo(makeCorkTexture, [])
   useEffect(() => () => cork.dispose(), [cork])
   const { width: w, height: h } = CORK_BOARD
+  useEffect(
+    () =>
+      registerInteractable({
+        id: 'minus2-cork-board',
+        x: CORK_BOARD.x,
+        z: CORK_BOARD.z,
+        maxDistance: 2.4,
+        label: 'Consulter le tableau',
+        onInteract: () => openBoard(-2),
+      }),
+    [],
+  )
   // Punaises plantées en attente des objets (repère du tableau)
   const pins = useMemo(() => {
     let seed = 3
@@ -387,8 +404,9 @@ function CorkBoard() {
 
 // --- Escalier d'arrivée (mur Sud) ---------------------------------------------------------
 // Les premières marches de l'escalier qui descend des poolrooms, qui
-// disparaissent dans le noir (voiles de plus en plus opaques). On ne
-// remonte pas par là pour l'instant : un collider ferme l'ouverture.
+// disparaissent dans le noir (voiles de plus en plus opaques). Un collider
+// ferme l'ouverture : on remonte avec E, par un fondu au noir, jusqu'au
+// tunnel de la salle F (dont l'eau est restée basse et l'hélice coupée).
 const STEP_COUNT = 7
 const STEP_RISE = 0.19
 const STEP_RUN = 0.3
@@ -411,6 +429,20 @@ function Stairwell() {
     })
     return () => removeCollider('minus2-stairwell')
   }, [])
+  useEffect(
+    () =>
+      registerInteractable({
+        id: 'minus2-stairs-up',
+        x: STAIR_X,
+        z: MINUS2_HUB.minZ,
+        maxDistance: 1.8,
+        label: 'Remonter aux poolrooms',
+        // Salle F pas finie (départ de debug au -2) : le tunnel est noyé, on
+        // arrive au hub
+        onInteract: () => startFloorTransition(isFSolved() ? F_RETURN : MINUS1_RESPAWN),
+      }),
+    [],
+  )
   const ceilingY = FLOOR_Y + 3.2
   const midZ = STAIR_START_Z - STAIR_DEPTH / 2
   return (

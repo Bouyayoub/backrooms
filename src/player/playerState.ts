@@ -21,10 +21,12 @@ export function isPlayerGrounded() {
 
 // Téléportation demandée (réapparition après une mort) : appliquée par
 // PlayerController au début de la frame suivante.
-let pendingTeleport: { x: number; z: number } | null = null
+// `feetY` : hauteur des pieds voulue (salle à plusieurs niveaux, tunnel sous
+// un quai...) ; sans elle, on se pose sur le sol le plus haut.
+let pendingTeleport: { x: number; z: number; feetY?: number } | null = null
 
-export function requestTeleport(x: number, z: number) {
-  pendingTeleport = { x, z }
+export function requestTeleport(x: number, z: number, feetY?: number) {
+  pendingTeleport = { x, z, feetY }
 }
 
 export function consumeTeleport() {

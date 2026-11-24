@@ -1,8 +1,7 @@
 import { playerPosition, getEyeHeight, requestScriptedMove, requestTeleport } from '../player/playerState'
 import { setLook } from '../input/lookInput'
 
-// PASSAGE D'UN ÉTAGE À L'AUTRE par un escalier (poolrooms → niveau -2, et
-// plus tard dans l'autre sens) : le joueur entre dans le brouillard de
+// PASSAGE D'UN ÉTAGE À L'AUTRE par un escalier (poolrooms ↔ niveau -2) : le joueur entre dans le brouillard de
 // l'escalier, l'écran passe au noir, il est transporté à l'arrivée, puis
 // l'image revient. Tout le jeu garde ainsi un sol à hauteur fixe par étage
 // (comme l'ascenseur entre le 0 et le -1).
@@ -16,7 +15,7 @@ const FADE_OUT = 0.9
 const HOLD = 0.7
 const FADE_IN = 0.9
 
-export type FloorArrival = { x: number; z: number; yaw: number }
+export type FloorArrival = { x: number; z: number; yaw: number; feetY?: number }
 
 let startedAt: number | null = null
 let arrival: FloorArrival | null = null
@@ -44,7 +43,7 @@ export function stepFloorTransition() {
   const t = (performance.now() - startedAt) / 1000
   if (t >= FADE_OUT && !arrived && arrival) {
     arrived = true
-    requestTeleport(arrival.x, arrival.z)
+    requestTeleport(arrival.x, arrival.z, arrival.feetY)
     setLook(arrival.yaw, 0)
   }
   if (t < FADE_OUT) return t / FADE_OUT

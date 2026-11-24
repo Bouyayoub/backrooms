@@ -1,7 +1,8 @@
 import { takeAllPhotos, type Photo } from '../photo/photoStore'
 import type { DetectedItem } from '../photo/objectDetection'
-import { getProgress, recordFound } from './objectiveProgress'
-import { OBJECTIVES } from './objectives'
+import { getProgress, isGameComplete, recordFound } from './objectiveProgress'
+import { objectivesOf, type Floor } from './objectives'
+import { finishGame } from '../ending/endingState'
 
 // Ce qui est arrivé à une photo déposée : ses exemplaires nouvellement
 // validés, et ceux qui l'étaient déjà (doublons).
@@ -16,6 +17,8 @@ type Listener = () => void
 // Le résultat reste affiché à l'écran jusqu'à ce que le joueur le ferme : les
 // photos ne sont détruites qu'à ce moment-là, pour pouvoir les lui montrer.
 let result: DepositItem[] | null = null
+// Ce dépôt a validé le tout dernier objet : la fin du jeu suit l'écran
+let completed = false
 const listeners = new Set<Listener>()
 
 function notify() {
@@ -31,27 +34,31 @@ export function getDepositResult() {
   return result
 }
 
-// Vide l'appareil : chaque photo est examinée dans l'ordre où elle a été
-// prise, les exemplaires nouveaux sont validés sur le tableau, et le résultat
-// est publié pour l'écran qui les montre au joueur.
-export function depositPhotos() {
+// Vide l'appareil sur le tableau d'un étage : chaque photo est examinée dans
+// l'ordre où elle a été prise, les exemplaires nouveaux DE CET ÉTAGE sont
+// validés, et le résultat est publié pour l'écran qui les montre au joueur.
+// Une photo d'un objet d'un autre étage ne vaut rien ici : elle est perdue.
+export function depositPhotos(floor: Floor) {
   if (result) return
 
   const photos = takeAllPhotos()
   if (photos.length === 0) return
 
+  const objectives = objectivesOf(floor)
+  const wasComplete = isGameComplete()
   result = photos.map((photo) => {
     const validated: DetectedItem[] = []
     const duplicates: DetectedItem[] = []
 
     for (const item of photo.detected) {
-      if (!OBJECTIVES.some((objective) => objective.id === item.objectiveId)) continue
+      if (!objectives.some((objective) => objective.id === item.objectiveId)) continue
       if (recordFound(item.objectiveId, item.instanceId, photo.url)) validated.push(item)
       else duplicates.push(item)
     }
 
     return { photo, validated, duplicates }
   })
+  completed = !wasComplete && isGameComplete()
   notify()
 }
 
@@ -68,4 +75,9 @@ export function closeDepositResult() {
   items.forEach(({ photo }) => {
     if (!keptUrls.has(photo.url)) URL.revokeObjectURL(photo.url)
   })
+
+  if (completed) {
+    completed = false
+    finishGame()
+  }
 }

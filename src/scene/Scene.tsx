@@ -25,6 +25,7 @@ import { DeathDirector } from '../death/DeathDirector'
 import { RemotePlayer } from '../network/RemotePlayer'
 import { HubPillars } from './HubPillars'
 import { DUCT_THEME, ELEVATOR_THEME, MINUS2_THEME, POOL_THEME } from './roomThemes'
+import { Minus1Whiteboard } from './Minus1Whiteboard'
 import { Minus2Hub } from './Minus2Hub'
 import { CORRIDOR_OPENING, STAIRWELL_OPENING } from '../gameplay/minus2Config'
 import { FlashlightRig } from '../flashlight/FlashlightRig'
@@ -34,6 +35,7 @@ import { MazePipes } from './MazePipes'
 import { MazeSteam } from './MazeSteam'
 import { MazeBatteries } from './MazeBatteries'
 import { TeddyDecoy } from '../gameplay/TeddyDecoy'
+import { Level0Objects } from '../gameplay/Level0Objects'
 import { FloorAmbientLight } from './FloorAmbientLight'
 import { PoolBasin } from './PoolBasin'
 import {
@@ -242,6 +244,7 @@ export function Scene() {
       <ObjectiveBoard />
       <TelephoneBooth />
       <SecretWall />
+      <Level0Objects />
 
       {/* Deuxième salle, derrière le mur secret */}
       {showSecondRoomShell && (
@@ -340,6 +343,7 @@ export function Scene() {
         <PoolBasin key={basin.id} {...basin} />
       ))}
       <RoundPillars id="minus1-hub" pillars={MINUS1_HUB_PILLARS} height={POOL_ROOM_HEIGHT} />
+      <Minus1Whiteboard />
 
       {/* Salles provisoires (vides) derrière les trois arches du hub -1 :
           A1 (aile des bassins), B1 (aile technique), F (salle finale) */}

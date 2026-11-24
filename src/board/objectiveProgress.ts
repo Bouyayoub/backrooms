@@ -1,5 +1,5 @@
-import { OBJECTIVES } from './objectives'
-import { broadcastEvent, onPeerJoined } from '../network/connection'
+import { FLOORS, OBJECTIVES, objectivesOf } from './objectives'
+import { broadcastEvent, isCapturingWorld, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { toTransferableImage } from '../network/blobTransfer'
 
@@ -77,6 +77,22 @@ export function recordFound(objectiveId: string, instanceId: string, photoUrl: s
   return added
 }
 
+// Tous les objets des trois étages sont-ils trouvés ? (Un étage dont la
+// liste est encore vide n'est pas terminé.)
+export function isGameComplete() {
+  return FLOORS.every((floor) => {
+    const objectives = objectivesOf(floor)
+    return objectives.length > 0 && objectives.every((objective) => getFoundCount(progress[objective.id]) >= objective.required)
+  })
+}
+
+// Sauvegarde remise en place (voir save/) : sans prévenir personne
+export function restoreProgress(saved: Record<string, ObjectiveProgress>) {
+  progress = {}
+  for (const objective of OBJECTIVES) if (saved[objective.id]) progress[objective.id] = saved[objective.id]
+  notify()
+}
+
 export function resetProgress() {
   Object.values(progress).forEach((entry) => {
     if (entry.photoUrl) URL.revokeObjectURL(entry.photoUrl)
@@ -100,6 +116,8 @@ onSharedEvent('objective-found', (payload) => {
 // déjà, pas un tableau vide. On renvoie chaque exemplaire déjà validé — sans
 // effet pour ceux qu'il connaît déjà, applyFound() les ignorera simplement.
 onPeerJoined(() => {
+  // Sauvegarde : la progression y est gardée à part, avec ses photos
+  if (isCapturingWorld()) return
   Object.entries(progress).forEach(([objectiveId, entry]) => {
     entry.instanceIds.forEach((instanceId, index) => {
       // Un seul exemplaire par objectif porte une photo (voir applyFound) :

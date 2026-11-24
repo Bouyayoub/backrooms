@@ -77,6 +77,8 @@ export const F_TUNNEL_WATER = fRect(8.4, 11.6, 15, 16.6)
 export const F_STAIRS = fRect(8.9, 11.1, 18.2, 19.8)
 export const F_STAIRS_BOTTOM_Y = FLOOR_Y - 3.6
 export const F_STAIR_STEPS = 4
+// En remontant du niveau -2 : sur le palier sec, dos à l'escalier
+export const F_RETURN = { x: F_TUNNEL_X, z: F_ROOM.minZ + 17.7, yaw: 0, feetY: F_TUNNEL_FLOOR_Y }
 // Hélice : dans le tunnel, juste après la rampe
 export const F_PROPELLER = { x: F_TUNNEL_X, z: F_ROOM.minZ + 17, y: F_TUNNEL_AXIS_Y, radius: 1.4 }
 // Aspiration vers l'hélice : un nageur à moins de tant (m) de la bouche
