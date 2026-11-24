@@ -18,10 +18,11 @@ import { useNetworkSync } from './network/useNetworkSync'
 import { VirtualJoystick } from './input/VirtualJoystick'
 import { ActionButtons } from './input/ActionButtons'
 import { LookControls } from './input/LookControls'
-import { useKeyboardMovement } from './input/useKeyboardMovement'
-import { useKeyboardActions } from './input/useKeyboardActions'
-import { useKeyboardPhoto } from './input/useKeyboardPhoto'
-import { useKeyboardInteract } from './input/useKeyboardInteract'
+import { useGameControls } from './input/useGameControls'
+import { LockHint } from './input/LockHint'
+import { PauseMenu } from './menu/PauseMenu'
+import { EndScreen } from './ending/EndScreen'
+import { useAutosave } from './save/autosave'
 import { useAmbientSound } from './audio/useAmbientSound'
 import { PerfMonitor } from './debug/PerfMonitor'
 import { DeathOverlay } from './death/DeathOverlay'
@@ -54,10 +55,8 @@ function playerZone() {
 }
 
 function App() {
-  useKeyboardMovement()
-  useKeyboardActions()
-  useKeyboardPhoto()
-  useKeyboardInteract()
+  useGameControls()
+  useAutosave()
   useAmbientSound()
   useNetworkSync()
   useDebugKeys(playerZone)
@@ -97,12 +96,15 @@ function App() {
       <PhoneMenu />
       <KeypadView />
       <InteractionPrompt />
+      <LockHint />
       <FlashlightHud />
       {import.meta.env.DEV && <MazeMap />}
       <FloorFade />
       <DrownOverlay />
       <CrackOverlay />
       <DeathOverlay />
+      <EndScreen />
+      <PauseMenu />
       <LoadingScreen />
       {TRAILER_MODE && (
         <Suspense fallback={null}>

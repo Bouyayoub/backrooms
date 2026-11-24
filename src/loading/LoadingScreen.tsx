@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { setLoadingPhase, useLoadingState, type LoadingSnapshot } from './loadingState'
 import { ensureAmbientStarted } from '../audio/soundManager'
+import { TRAILER_MODE } from '../trailer/trailerMode'
+import { MainMenu } from '../menu/MainMenu'
 import './LoadingScreen.css'
 
 // Phrases d'ambiance qui défilent pendant l'attente : occupent le joueur et
@@ -19,6 +21,10 @@ const FLAVOR_INTERVAL_MS = 3800
 // Nombre de cases de la barre de progression (style vieil écran de
 // terminal, plutôt qu'une barre lisse moderne).
 const BAR_SEGMENTS = 28
+
+// Développement, départ direct (?start=...) : le menu s'affiche comme
+// d'habitude, mais la touche Entrée lance tout de suite la partie
+const DEBUG_START = import.meta.env.DEV && new URLSearchParams(window.location.search).has('start')
 
 // Lance la partie. Appelé pendant le geste du joueur (clic/touche), seul
 // moment où le navigateur autorise à démarrer un son — d'où le démarrage
@@ -52,12 +58,15 @@ export function LoadingScreen({ snapshot }: LoadingScreenProps = {}) {
     return () => clearInterval(id)
   }, [phase])
 
-  // Une fois prêt : n'importe quelle touche (ou clic/tap, voir onPointerDown)
-  // lance la partie.
+  // Sans menu (tournage), une fois prêt : n'importe quelle touche, ou un
+  // clic, lance la partie. Départ de debug : Entrée.
   useEffect(() => {
-    if (phase !== 'ready') return
-    window.addEventListener('keydown', enterGame)
-    return () => window.removeEventListener('keydown', enterGame)
+    if (phase !== 'ready' || !(TRAILER_MODE || DEBUG_START)) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (TRAILER_MODE || e.key === 'Enter') enterGame()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
   }, [phase])
 
   if (removed) return null
@@ -81,10 +90,29 @@ export function LoadingScreen({ snapshot }: LoadingScreenProps = {}) {
     status = 'Niveau 0 prêt.'
   }
 
+  // Le tournage rejoue l'écran de chargement d'origine, sans image ni menu
+  const plain = TRAILER_MODE || snapshot !== undefined
+
+  // Prêt : l'écran d'accueil (aussi pendant son fondu de sortie)
+  if (!plain && (phase === 'ready' || phase === 'entered')) {
+    return (
+      <div
+        className={`loading-screen loading-screen--${phase} home`}
+        onAnimationEnd={(e) => e.animationName === 'loading-screen-out' && setRemoved(true)}
+      >
+        <div className="home__panel">
+          <p className="loading-screen__overline">— noclip détecté —</p>
+          <h1 className="home__title">BACKROOMS</h1>
+          <MainMenu onEnter={enterGame} skipConfirm={DEBUG_START} />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
-      className={`loading-screen loading-screen--${phase}`}
-      onPointerDown={() => phase === 'ready' && enterGame()}
+      className={`loading-screen loading-screen--${phase}${plain ? '' : ' home'}`}
+      onPointerDown={() => phase === 'ready' && plain && enterGame()}
       onAnimationEnd={(e) => e.animationName === 'loading-screen-out' && setRemoved(true)}
     >
       <div className="loading-screen__content">

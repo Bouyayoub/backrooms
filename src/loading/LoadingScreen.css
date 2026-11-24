@@ -155,3 +155,51 @@
     animation: none;
   }
 }
+
+/* ACCUEIL : une vue du jeu (niveau 0, le joueur en combinaison), assombrie à
+   gauche, là où sont les boutons. Dès le chargement, puis derrière le menu. */
+.home {
+  background:
+    linear-gradient(90deg, rgba(10, 8, 3, 0.94) 0%, rgba(10, 8, 3, 0.78) 34%, rgba(10, 8, 3, 0.1) 70%),
+    url('/images/menu.webp') 72% 30% / cover no-repeat #0a0803;
+  cursor: default;
+}
+
+.loading-screen--downloading.home,
+.loading-screen--preparing.home {
+  background:
+    linear-gradient(rgba(10, 8, 3, 0.82), rgba(10, 8, 3, 0.82)),
+    url('/images/menu.webp') 72% 30% / cover no-repeat #0a0803;
+}
+
+.loading-screen--ready.home,
+.loading-screen--entered.home {
+  justify-content: flex-start;
+  align-items: safe center;
+  overflow-y: auto;
+  padding: 24px clamp(20px, 7vw, 110px);
+}
+
+.home__panel {
+  position: relative;
+  z-index: 1;
+  width: min(400px, 100%);
+}
+
+.home__title {
+  margin: 0 0 22px;
+  font-size: clamp(2.2rem, 6vw, 3.6rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #f2e6ad;
+  text-shadow: 0 0 18px rgba(217, 184, 117, 0.55);
+}
+
+/* Téléphone tenu droit : le menu passe devant le personnage */
+@media (max-aspect-ratio: 1/1) {
+  .home {
+    background:
+      linear-gradient(rgba(10, 8, 3, 0.45), rgba(10, 8, 3, 0.88) 60%),
+      url('/images/menu.webp') 74% 30% / cover no-repeat #0a0803;
+  }
+}
