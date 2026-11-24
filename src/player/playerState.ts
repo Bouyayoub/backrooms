@@ -255,6 +255,19 @@ export function getCameraBlend() {
   return cameraBlend
 }
 
+// Vue en première personne imposée (zones noires du niveau -2, voir
+// PlayerController) : le joueur ne voit pas son personnage sortir
+// l'appareil photo, on accélère donc cette animation (voir photoState)
+let firstPersonView = false
+
+export function setFirstPersonView(value: boolean) {
+  firstPersonView = value
+}
+
+export function isFirstPersonView() {
+  return firstPersonView
+}
+
 // Distance réelle entre la tête du joueur et la caméra troisième personne,
 // raccourcie quand un mur est derrière lui (voir PlayerController). Le
 // modèle 3D se masque quand la caméra est presque dans sa tête.

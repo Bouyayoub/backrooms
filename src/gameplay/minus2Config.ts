@@ -79,7 +79,7 @@ export const HUB_LAMPS = [
 // piles au fond
 export const CORRIDOR_BOXES = [
   { x: MINUS2_CORRIDOR.minX + 0.35, z: MINUS2_CORRIDOR.minZ + 6, yaw: 0.2, size: 0.55 },
-  { x: MINUS2_CORRIDOR.maxX - 0.4, z: MINUS2_CORRIDOR.minZ + 11.5, yaw: -0.4, size: 0.6 },
+  { x: MINUS2_CORRIDOR.maxX - 0.4, z: MINUS2_CORRIDOR.minZ + 8.3, yaw: -0.4, size: 0.6 },
   { x: MINUS2_CORRIDOR.minX + 0.4, z: MINUS2_CORRIDOR.minZ + 17, yaw: 0.9, size: 0.5 },
 ]
 export const CORRIDOR_BATTERY = { id: 'corridor-end', x: MINUS2_CORRIDOR_X + 0.3, z: MINUS2_CORRIDOR.maxZ - 1.2 }

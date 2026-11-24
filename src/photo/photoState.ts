@@ -2,7 +2,7 @@ import { playCameraShutter } from '../audio/soundManager'
 import { isPlayerDead } from '../death/deathState'
 import { getPhotos } from './photoStore'
 import { MAX_PHOTOS } from './photoConfig'
-import { CAMERA_PUT_AWAY_DURATION, CAMERA_RAISE_DELAY } from './heldCameraPose'
+import { CAMERA_PUT_AWAY_DURATION, CAMERA_RAISE_DELAY, cameraClipSpeedup } from './heldCameraPose'
 import {
   getControlOverride,
   getLocomotion,
@@ -128,7 +128,7 @@ export function openViewfinder(options: { instant?: boolean } = {}) {
     readyTimer = setTimeout(() => {
       viewfinderReady = true
       notify()
-    }, CAMERA_RAISE_DELAY * 1000)
+    }, (CAMERA_RAISE_DELAY / cameraClipSpeedup()) * 1000)
   } else {
     viewfinderReady = true
   }
@@ -140,7 +140,7 @@ export function closeViewfinder(options: { putAway?: boolean } = {}) {
   if (!viewfinderOpen) return
   // Appareil déjà dans les mains : le personnage le range
   if (cameraPose && viewfinderReady && options.putAway !== false) {
-    putAwayUntil = performance.now() + CAMERA_PUT_AWAY_DURATION * 1000
+    putAwayUntil = performance.now() + (CAMERA_PUT_AWAY_DURATION / cameraClipSpeedup()) * 1000
   }
   resetViewfinder()
   notify()

@@ -5,7 +5,6 @@ import { isSyncPassageOpen } from '../gameplay/syncButtonsState'
 import { isMirrorSolved } from '../gameplay/mirrorState'
 import { isElevatorUnlocked } from '../gameplay/elevatorState'
 import { isB2ExitOpen } from '../gameplay/b2Exit'
-import { hasFlashlight } from '../flashlight/flashlightState'
 
 export type ZoneId =
   | 'spawn'
@@ -34,6 +33,10 @@ export type ZoneId =
   | 'minus1-final'
   | 'minus2-hub'
   | 'minus2-corridor'
+  | 'minus2-side-a-west'
+  | 'minus2-side-a-east'
+  | 'minus2-side-b-west'
+  | 'minus2-side-b-east'
   // Développement seulement : salle de test des animations (?start=anims)
   | 'anim-test'
 
@@ -316,6 +319,28 @@ const MINUS2_CORRIDOR_BOUNDS: ZoneBounds = {
   maxZ: MINUS2_HUB_BOUNDS.maxZ + MINUS2_CORRIDOR_LENGTH,
 }
 
+// PROVISOIRE (test de l'entité du noir, remplacé par le labyrinthe) : deux
+// croisements sur le couloir, chacun avec un bout de couloir noir de chaque
+// côté (à mi-chemin, et en T au fond). L'entité traverse d'un côté à
+// l'autre quand le faisceau éclaire le croisement.
+const MINUS2_SIDE_LENGTH = 5
+export const MINUS2_CROSSING_ZS = [MINUS2_CORRIDOR_BOUNDS.minZ + 11, MINUS2_CORRIDOR_BOUNDS.maxZ - MINUS2_CORRIDOR_WIDTH / 2]
+function sideBounds(z: number, side: -1 | 1): ZoneBounds {
+  const near = side < 0 ? MINUS2_CORRIDOR_BOUNDS.minX : MINUS2_CORRIDOR_BOUNDS.maxX
+  return {
+    minX: side < 0 ? near - MINUS2_SIDE_LENGTH : near,
+    maxX: side < 0 ? near : near + MINUS2_SIDE_LENGTH,
+    minZ: z - MINUS2_CORRIDOR_WIDTH / 2,
+    maxZ: z + MINUS2_CORRIDOR_WIDTH / 2,
+  }
+}
+export const MINUS2_TEST_SIDES: { id: ZoneId; bounds: ZoneBounds; side: -1 | 1 }[] = [
+  { id: 'minus2-side-a-west', bounds: sideBounds(MINUS2_CROSSING_ZS[0], -1), side: -1 },
+  { id: 'minus2-side-a-east', bounds: sideBounds(MINUS2_CROSSING_ZS[0], 1), side: 1 },
+  { id: 'minus2-side-b-west', bounds: sideBounds(MINUS2_CROSSING_ZS[1], -1), side: -1 },
+  { id: 'minus2-side-b-east', bounds: sideBounds(MINUS2_CROSSING_ZS[1], 1), side: 1 },
+]
+
 // Arrivée au -2 (et réapparition après une mort au -2) : au pied de
 // l'escalier qui descend des poolrooms (mur Sud du hub), regard vers +Z
 export const MINUS2_ARRIVAL = { x: MINUS2_OFFSET.x, z: MINUS2_HUB_BOUNDS.minZ + 1.6, yaw: Math.PI }
@@ -498,13 +523,22 @@ export const ZONES: ZoneDef[] = [
     unlocksWhen: (pos) => isInside(pos, MINUS2_HUB_BOUNDS),
   },
   {
-    // Le couloir noir : seulement avec une lampe torche en main (on ne
-    // s'aventure pas dans le noir sans lumière)
+    // Le couloir noir : ouvert à tous ; sans lampe, c'est le noir complet
+    // (l'entité attaque, voir DarkEntity)
     id: 'minus2-corridor',
     bounds: MINUS2_CORRIDOR_BOUNDS,
-    unlocksWhen: (pos) =>
-      isOnMinus2(pos.x) && hasFlashlight() && pos.z >= MINUS2_HUB_BOUNDS.maxZ - ZONE_UNLOCK_MARGIN,
+    unlocksWhen: (pos) => isOnMinus2(pos.x) && pos.z >= MINUS2_HUB_BOUNDS.maxZ - ZONE_UNLOCK_MARGIN,
   },
+  // Bouts de couloir de test : depuis le couloir
+  ...MINUS2_TEST_SIDES.map(({ id, bounds }) => ({
+    id,
+    bounds,
+    unlocksWhen: (pos: { x: number; z: number }) =>
+      pos.x >= bounds.minX - ZONE_UNLOCK_MARGIN &&
+      pos.x <= bounds.maxX + ZONE_UNLOCK_MARGIN &&
+      pos.z >= bounds.minZ &&
+      pos.z <= bounds.maxZ,
+  })),
   {
     // Jamais débloquée en jeu : seulement par le départ ?start=anims
     id: 'anim-test',

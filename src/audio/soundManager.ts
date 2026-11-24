@@ -112,8 +112,29 @@ export function playButtonClick() {
   playOnce(buttonClickAudio, 0.6)
 }
 
-export function setHeartbeat(playing: boolean) {
-  loop(heartbeatAudio, playing, 1)
+// Pas de l'entité du noir (niveau -2) : les sons de pas du joueur, joués
+// plus lentement (plus graves, plus lourds) et bien plus fort, sur leurs
+// propres lecteurs (pas de conflit avec les pas du joueur)
+const entityStepAudios = FOOTSTEP_SOURCES.map((src) =>
+  lazyAudio(src, (audio) => {
+    audio.preservesPitch = false
+    audio.playbackRate = 0.7
+  }),
+)
+let entityStepIndex = 0
+export function playEntityStep(volume: number) {
+  if (volume <= 0.01) return
+  playOnce(entityStepAudios[entityStepIndex], volume)
+  entityStepIndex = (entityStepIndex + 1) % entityStepAudios.length
+}
+
+// Plusieurs causes possibles (néons du niveau 0, noir du niveau -2), chacune
+// appelée à chaque image : le cœur bat tant qu'au moins une le demande
+const heartbeatSources = new Set<string>()
+export function setHeartbeat(playing: boolean, source = 'neon') {
+  if (playing) heartbeatSources.add(source)
+  else heartbeatSources.delete(source)
+  loop(heartbeatAudio, heartbeatSources.size > 0, 1)
 }
 
 export function setMonsterBreathing(playing: boolean) {

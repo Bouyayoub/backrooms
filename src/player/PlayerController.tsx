@@ -13,6 +13,7 @@ import {
   setPlayerGrounded,
   setEyeHeight,
   setCameraBlend,
+  setFirstPersonView,
   setForcedCrouch,
   isForcedCrouch,
   setCameraDistance,
@@ -296,6 +297,7 @@ export function PlayerController() {
     // Première personne dans le noir (pas pendant une mort : la mise en
     // scène gère sa caméra)
     const firstPerson = isDarkZoneAt(group.position.x, group.position.z) && !isPlayerLocked()
+    setFirstPersonView(firstPerson)
     firstPersonBlend.current = THREE.MathUtils.damp(firstPersonBlend.current, firstPerson ? 1 : 0, FIRST_PERSON_BLEND_SPEED, delta)
     if (firstPersonBlend.current > 0.998) firstPersonBlend.current = 1
     if (firstPersonBlend.current < 0.002) firstPersonBlend.current = 0

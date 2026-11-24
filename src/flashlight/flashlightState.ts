@@ -107,6 +107,7 @@ export function stepFlashlight(delta: number, inDarkZone: boolean) {
 // Force du faisceau (0 à 1) selon la charge : pleine puissance au-dessus de
 // BATTERY_LOW, puis elle faiblit et vacille de plus en plus
 export function beamPower(time: number) {
+  if (flashOverride !== null) return flashOverride
   if (!on) return 0
   if (battery >= BATTERY_LOW) return 1
   const low = battery / BATTERY_LOW // 1 → 0
@@ -114,6 +115,13 @@ export function beamPower(time: number) {
   // Vacillements : de plus en plus fréquents à mesure qu'elle se vide
   const flicker = Math.sin(time * 23) + Math.sin(time * 7.7) > 1.3 + low * 0.6 ? 0.25 : 1
   return dim * flicker
+}
+
+// Mise en scène (mort dans le noir) : la lampe morte se rallume par à-coups.
+// null = fonctionnement normal
+let flashOverride: number | null = null
+export function setFlashlightOverride(power: number | null) {
+  flashOverride = power
 }
 
 // --- Debug ------------------------------------------------------------------

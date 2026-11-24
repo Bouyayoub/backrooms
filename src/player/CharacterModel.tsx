@@ -35,7 +35,7 @@ import {
 } from './locomotionConfig'
 import { cancelCameraPutAway, isCameraPoseShown, isPuttingAwayCamera } from '../photo/photoState'
 import { HeldCameraMesh } from '../photo/HeldCamera'
-import { updateHeldCamera } from '../photo/heldCameraPose'
+import { CAMERA_CLIP_SPEED, cameraClipSpeedup, updateHeldCamera } from '../photo/heldCameraPose'
 import { ChestFlashlightMesh, localBeam, placeChestFlashlight, useChestFlashlight } from '../flashlight/chestFlashlight'
 import { beamPower, hasFlashlight } from '../flashlight/flashlightState'
 
@@ -95,6 +95,7 @@ function pickAnimation() {
   // lui (debout, immobile : voir cameraPoseAllowed dans photoState)
   if (isCameraPoseShown()) {
     picked.name = 'takephoto'
+    picked.timeScale = CAMERA_CLIP_SPEED * cameraClipSpeedup()
     return picked
   }
   // Viseur refermé : il le range, sauf s'il repart aussitôt
@@ -103,6 +104,7 @@ function pickAnimation() {
       cancelCameraPutAway()
     } else {
       picked.name = 'putawaycamera'
+      picked.timeScale = CAMERA_CLIP_SPEED * cameraClipSpeedup()
       return picked
     }
   }

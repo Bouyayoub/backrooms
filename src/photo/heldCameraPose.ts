@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { AnimationName } from '../player/characterModelShared'
+import { isFirstPersonView } from '../player/playerState'
 
 // Appareil photo tenu par le personnage pendant le clip « takephoto »
 // (Mixamo « Texting While Standing », début du clip : les mains montent puis
@@ -11,6 +12,13 @@ export const HELD_CAMERA_PATH = '/models/props/photo_camera.glb'
 // Vitesse de lecture des deux clips (partagée avec le joueur distant, voir
 // CLIP_TIME_SCALE dans characterModelShared)
 export const CAMERA_CLIP_SPEED = 1.5
+// En première personne (labyrinthe du -2), on ne voit pas le personnage
+// sortir ni ranger l'appareil : animation (et attente du viseur) 2 fois plus
+// rapides, pour ne pas faire attendre le joueur devant rien
+const FIRST_PERSON_SPEEDUP = 2
+export function cameraClipSpeedup() {
+  return isFirstPersonView() ? FIRST_PERSON_SPEEDUP : 1
+}
 
 // Temps du clip « takephoto » (vitesse 1) où les mains arrivent en position
 // et ne bougent plus : l'appareil apparaît à cet instant

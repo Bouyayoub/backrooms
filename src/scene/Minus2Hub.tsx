@@ -42,7 +42,8 @@ import { BATTERY_PICKUP_CHARGE } from '../flashlight/flashlightConfig'
 // HUB DU NIVEAU -2 (décor et objets ; plan dans minus2Config). Les murs,
 // le sol et le plafond de béton sont des RoomShell (voir Scene).
 
-const MINUS2_ZONES = ['minus2-hub', 'minus2-corridor'] as const
+// Au hub seulement (dans le noir, voir DarkEntity)
+const MINUS2_ZONES = ['minus2-hub'] as const
 registerRoomDebug([...MINUS2_ZONES], 'A', 'Lampe torche en main, batterie pleine', debugGiveFlashlight)
 registerRoomDebug([...MINUS2_ZONES], 'B', 'Batterie de la lampe à 15 %', () => debugSetBattery(0.15))
 

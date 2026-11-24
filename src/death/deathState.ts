@@ -27,6 +27,10 @@ export type JumpscarePlacement = {
   // - instant de la révélation (le cri), l'attaque et le noir suivent avec
   //   les mêmes écarts (voir jumpscareTimes)
   revealAt?: number
+  // - écarts révélation → attaque → noir, si plus courts que ceux des néons
+  //   (screamer de l'entité du noir du niveau -2)
+  attackAfter?: number
+  blackoutAfter?: number
   // - sol sous le monstre et hauteur visée par le regard forcé (par défaut :
   //   le sol du niveau 0, et le visage du monstre des néons)
   floorY?: number
@@ -47,8 +51,8 @@ export type JumpscarePlacement = {
 // Chronologie d'une mise en scène (secondes depuis la mort)
 export function jumpscareTimes(placement: JumpscarePlacement | null) {
   const revealAt = placement?.revealAt ?? REVEAL_AT
-  const attackAt = revealAt + (ATTACK_AT - REVEAL_AT)
-  return { revealAt, attackAt, blackoutAt: attackAt + (BLACKOUT_AT - ATTACK_AT) }
+  const attackAt = revealAt + (placement?.attackAfter ?? ATTACK_AT - REVEAL_AT)
+  return { revealAt, attackAt, blackoutAt: attackAt + (placement?.blackoutAfter ?? BLACKOUT_AT - ATTACK_AT) }
 }
 
 export type JumpscareSetup = {

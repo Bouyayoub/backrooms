@@ -66,6 +66,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/electric_cables.glb` | Modular Electric Cables (4 pièces gardées : câbles muraux et boîtiers) | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/modular_electric_cables | CC0 |
 | `props/valve.glb` (volant détaché du pied dans Blender) | Valve Wheel 3D scan | grafi | https://skfb.ly/6RAvq | CC BY 4.0 |
 | `props/pressure_plate.glb` | pressure plate | Blocky_productions | https://skfb.ly/ptGCv | CC BY 4.0 |
+| `monster/bacteria.glb` (sans changement ; matériau noir et animations ajoutés en code) | Bacteria - Kane PIxels Backrooms | Roman Trace | https://skfb.ly/pBZ8p | CC BY 4.0 |
 | `props/flashlight.glb` (textures réduites en 512 px, webp) | Flashlight | MAR.COS. | https://skfb.ly/o8H9O | CC BY 4.0 |
 | `props/nightstand.glb` | Painted Wooden Nightstand | Kirill Sannikov (Poly Haven) | https://polyhaven.com/a/painted_wooden_nightstand | CC0 |
 | `props/wall_lamp.glb` | Industrial Wall Lamp | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/industrial_wall_lamp | CC0 |

@@ -48,6 +48,8 @@ export const ASSET_PATHS = [
   '/models/props/laser_emitter.glb',
   // Lampe torche (niveau -2)
   '/models/props/flashlight.glb',
+  // Entité du noir (niveau -2)
+  '/models/monster/bacteria.glb',
 
   // Textures
   '/textures/wall/wall_color.jpg',
