@@ -9,13 +9,15 @@ import {
   isForcedCrouch,
   isPlayerGrounded,
   isScriptedMoveActive,
+  playerPosition,
 } from '../player/playerState'
 import { isCrouching } from '../input/actionInput'
+import { emitNoise } from '../gameplay/noiseState'
 
 type Listener = () => void
 
-// Délai minimum entre deux photos (le flash et son bruit vont attirer le
-// monstre plus tard, autant empêcher de mitrailler dès maintenant).
+// Délai minimum entre deux photos (le flash et son bruit attirent les
+// créatures : on ne peut pas mitrailler).
 const COOLDOWN_MS = 1200
 
 // Le viseur et la galerie sont les deux "modes" de l'appareil : ils ne
@@ -187,6 +189,8 @@ export function takePhoto() {
   shotCount += 1
   pendingCapture = true
   playCameraShutter()
+  // Les créatures qui chassent au bruit l'entendent (voir noiseState)
+  emitNoise(playerPosition.x, playerPosition.z, 'flash')
   notify()
 }
 

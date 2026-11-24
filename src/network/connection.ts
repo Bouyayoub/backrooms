@@ -16,6 +16,12 @@ let presenceCount = 0
 let errorMessage: string | null = null
 const listeners = new Set<Listener>()
 const joinListeners = new Set<JoinListener>()
+// A rejoint la partie d'un autre (au moins une fois depuis le lancement) :
+// le monde n'est plus le sien, il ne doit pas écraser sa sauvegarde
+let joinedOther = false
+// Capture de l'état du monde (voir captureWorld) : au lieu de partir vers
+// l'autre joueur, les événements s'empilent ici
+let captured: [name: string, payload: EventPayload][] | null = null
 
 function notify() {
   listeners.forEach((listener) => listener())
@@ -60,6 +66,25 @@ export function onPeerJoined(listener: JoinListener) {
   return () => joinListeners.delete(listener)
 }
 
+export function hasJoinedOther() {
+  return joinedOther
+}
+
+// L'état complet du monde, sous la forme des événements qu'on enverrait à un
+// joueur qui rejoint : c'est aussi ce qu'on sauvegarde (voir save/)
+export function captureWorld() {
+  captured = []
+  try {
+    joinListeners.forEach((listener) => listener())
+    return captured
+  } finally {
+    captured = null
+  }
+}
+export function isCapturingWorld() {
+  return captured !== null
+}
+
 function detachSocket() {
   if (!socket) return
   // Sans ça, la fermeture volontaire ci-dessous déclencherait quand même
@@ -74,6 +99,7 @@ function detachSocket() {
 
 export function connectToRoom(code: string, asRole: ConnectionRole) {
   detachSocket()
+  if (asRole === 'guest') joinedOther = true
   status = 'connecting'
   roomCode = code
   role = asRole
@@ -169,6 +195,10 @@ export function sendState(data: RemoteState) {
 // ouverte, objectif trouvé...) — voir sharedEvents.ts pour le côté
 // réception.
 export function broadcastEvent(name: string, payload: EventPayload) {
+  if (captured) {
+    captured.push([name, payload])
+    return
+  }
   if (socket && socket.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify({ type: 'event', name, payload }))
   }

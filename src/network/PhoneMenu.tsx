@@ -10,7 +10,7 @@ import {
   getRoomCode,
   subscribeConnection,
 } from './connection'
-import { generateRoomCode } from './roomCode'
+import { getGameCode } from './roomCode'
 import './PhoneMenu.css'
 
 function MenuChoices({ onHost, onJoin }: { onHost: () => void; onJoin: () => void }) {
@@ -100,7 +100,7 @@ function PhoneScreen() {
   const status = useSyncExternalStore(subscribeConnection, getConnectionStatus)
   const connected = status !== 'idle'
 
-  const handleHost = () => connectToRoom(generateRoomCode(), 'host')
+  const handleHost = () => connectToRoom(getGameCode(), 'host')
   const handleJoin = (code: string) => connectToRoom(code, 'guest')
 
   return (

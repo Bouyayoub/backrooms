@@ -5,10 +5,10 @@
 export const FLASHLIGHT_PATH = '/models/props/flashlight.glb'
 
 // Autonomie : secondes d'éclairage d'une batterie pleine
-export const BATTERY_DURATION = 180
+export const BATTERY_DURATION = 90
 // En dessous : la lumière faiblit et vacille, la jauge passe au rouge
 export const BATTERY_LOW = 0.2
-// Charge rendue par les piles trouvées dans le labyrinthe : 40 % (72 s).
+// Charge rendue par les piles trouvées dans le labyrinthe : 40 % (36 s).
 // Pas une batterie pleine : il resterait trop facile d'en avoir toujours
 // (seul le carton du hub la remplit)
 export const BATTERY_PICKUP_CHARGE = 0.4

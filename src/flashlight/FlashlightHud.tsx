@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { getBattery, hasFlashlight, isBatteryLow, isFlashlightOn, useFlashlightVersion } from './flashlightState'
+import { playerPosition } from '../player/playerState'
+import { isOnMinus2 } from '../scene/zoneConfig'
 import './FlashlightHud.css'
 
 // JAUGE DE BATTERIE de la lampe torche, en haut à gauche, dès qu'on a une
-// lampe. 5 crans + pourcentage ; rouge et clignotante quand elle est
+// lampe (au niveau -2 seulement : elle ne sert que là). 5 crans + pourcentage ; rouge et clignotante quand elle est
 // presque vide. La batterie baisse en continu : on met à jour le texte et
 // les crans directement (requestAnimationFrame), sans faire recalculer
 // l'affichage par React à chaque image.
@@ -23,6 +25,7 @@ export function FlashlightHud() {
       const battery = getBattery()
       const root = rootRef.current
       if (root) {
+        root.style.display = isOnMinus2(playerPosition.x) ? '' : 'none'
         root.classList.toggle('flashlight-hud--low', isBatteryLow())
         root.classList.toggle('flashlight-hud--empty', battery <= 0)
         root.classList.toggle('flashlight-hud--on', isFlashlightOn())

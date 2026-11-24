@@ -14,6 +14,21 @@ export function onSharedEvent(name: string, handler: EventHandler) {
   return () => handlers.get(name)?.delete(handler)
 }
 
+// Remise en place d'une sauvegarde : les événements gardés sont rejoués tels
+// quels, comme si un hôte les envoyait (voir save/)
+let restoring = false
+export function isRestoringWorld() {
+  return restoring
+}
+export function restoreWorld(events: [name: string, payload: EventPayload][]) {
+  restoring = true
+  try {
+    events.forEach(([name, payload]) => dispatchSharedEvent(name, payload))
+  } finally {
+    restoring = false
+  }
+}
+
 export function dispatchSharedEvent(name: string, payload: EventPayload) {
   handlers.get(name)?.forEach((handler) => handler(payload))
 }

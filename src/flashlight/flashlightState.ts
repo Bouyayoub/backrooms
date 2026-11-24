@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { broadcastEvent } from '../network/connection'
+import { broadcastEvent, isCapturingWorld, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { BATTERY_DURATION, BATTERY_LOW } from './flashlightConfig'
 import { START_POINT } from '../debug/debugStart'
@@ -25,6 +25,8 @@ let battery = 1
 let on = false
 // Lampes de l'armoire déjà prises (par soi ou par l'autre joueur)
 const takenLamps = new Set<number>()
+// La sienne dans l'armoire (null : pas encore prise)
+let ownLamp: number | null = null
 
 const listeners = new Set<() => void>()
 function notify() {
@@ -58,6 +60,7 @@ export function takeFlashlight(index: number) {
   if (owned || takenLamps.has(index)) return false
   owned = true
   battery = 1
+  ownLamp = index
   takenLamps.add(index)
   broadcastEvent('flashlight-taken', { index })
   notify()
@@ -67,6 +70,32 @@ onSharedEvent('flashlight-taken', (payload) => {
   takenLamps.add(Number(payload.index))
   notify()
 })
+
+// Un joueur rejoint : il arrive sans lampe et trouve dans l'armoire celle que
+// l'hôte n'a pas prise (celle d'un ancien coéquipier y est revenue)
+onPeerJoined(() => {
+  if (isCapturingWorld()) return
+  takenLamps.clear()
+  if (ownLamp !== null) {
+    takenLamps.add(ownLamp)
+    broadcastEvent('flashlight-taken', { index: ownLamp })
+  }
+  notify()
+})
+
+// --- Sauvegarde (voir save/) --------------------------------------------------
+export type SavedFlashlight = { lamp: number | null; battery: number }
+export function getFlashlightSave(): SavedFlashlight {
+  return { lamp: ownLamp, battery }
+}
+export function restoreFlashlight(saved: SavedFlashlight) {
+  if (saved.lamp !== 0 && saved.lamp !== 1) return
+  owned = true
+  ownLamp = saved.lamp
+  takenLamps.add(saved.lamp)
+  battery = Math.min(1, Math.max(0, Number(saved.battery) || 0))
+  notify()
+}
 
 // --- Recharge ---------------------------------------------------------------
 // Carton de piles du hub : batterie pleine
@@ -121,6 +150,7 @@ export function debugGiveFlashlight() {
   if (!owned) {
     const free = [0, 1].find((index) => !takenLamps.has(index)) ?? 0
     takenLamps.add(free)
+    ownLamp = free
     owned = true
   }
   battery = 1

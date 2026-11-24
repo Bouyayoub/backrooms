@@ -25,6 +25,8 @@ export type NoiseKind =
   | 'grind'
   // Moteur de la pompe principale qui tourne (salle F), répété
   | 'pump'
+  // Photo : le déclencheur et le flash de l'appareil
+  | 'flash'
 
 // Force de chaque bruit : 1 = un pas dans l'eau
 export const NOISE_FORCE: Record<NoiseKind, number> = {
@@ -37,6 +39,7 @@ export const NOISE_FORCE: Record<NoiseKind, number> = {
   clang: 2,
   grind: 1,
   pump: 1.2,
+  flash: 1.5,
 }
 
 export type NoiseEvent = { x: number; z: number; kind: NoiseKind; force: number; remote: boolean }

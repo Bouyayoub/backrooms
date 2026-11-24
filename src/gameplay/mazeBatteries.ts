@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { MAZE_CELL, MAZE_COLS, MAZE_ENTRANCE_COL, MAZE_ROWS, MAZE_WALL } from '../scene/zoneConfig'
-import { broadcastEvent } from '../network/connection'
+import { broadcastEvent, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { isPlayerDead, subscribeDeath } from '../death/deathState'
 import { seededRandom } from './mirrorState'
@@ -177,9 +177,17 @@ export function takeBatteries(spotId: string) {
   notify()
   return true
 }
+// `elapsed` : secondes déjà écoulées depuis la prise (joueur qui rejoint)
 onSharedEvent('maze-battery-taken', (payload) => {
-  takenAt.set(String(payload.id), performance.now())
+  takenAt.set(String(payload.id), performance.now() - (Number(payload.elapsed) || 0) * 1000)
   notify()
+})
+// Un joueur rejoint : les paires déjà prises le sont aussi chez lui (il lui
+// reste à ramasser les siennes). Après la graine du labyrinthe (mazeState,
+// importé plus haut, s'est abonné avant) : elle remet les piles à zéro.
+onPeerJoined(() => {
+  const now = performance.now()
+  takenAt.forEach((at, id) => broadcastEvent('maze-battery-taken', { id, elapsed: (now - at) / 1000 }))
 })
 
 function resetAll() {
