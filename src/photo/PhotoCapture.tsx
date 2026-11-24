@@ -3,6 +3,7 @@ import { addAfterEffect, useThree } from '@react-three/fiber'
 import { consumePendingCapture } from './photoState'
 import { addPhoto } from './photoStore'
 import { detectInPhoto, type DetectedItem } from './objectDetection'
+import { emitPhotoTaken } from './photoEvents'
 import { FRAME_INSET } from './photoConfig'
 
 const MAX_PHOTO_WIDTH = 1280
@@ -61,6 +62,7 @@ export function PhotoCapture() {
         }
 
         capturePhoto(gl.domElement, detected)
+        emitPhotoTaken(detected)
       }),
     [gl, get],
   )

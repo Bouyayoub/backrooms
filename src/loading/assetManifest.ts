@@ -133,6 +133,7 @@ export const ASSET_PATHS = [
   '/audio/underwater_struggle.mp3',
   '/audio/screen_crack.mp3',
   '/audio/steam_hiss.mp3',
+  '/audio/teddy_laugh.mp3',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est

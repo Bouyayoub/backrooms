@@ -136,8 +136,11 @@ export function openViewfinder(options: { instant?: boolean } = {}) {
 }
 
 // putAway : false = l'appareil disparaît sans animation (mort du joueur)
-export function closeViewfinder(options: { putAway?: boolean } = {}) {
+// force : fermé par la mort elle-même ; sinon, impossible de quitter le
+// viseur pendant une mort (le nounours piégé se regarde à travers lui)
+export function closeViewfinder(options: { putAway?: boolean; force?: boolean } = {}) {
   if (!viewfinderOpen) return
+  if (isPlayerDead() && !options.force) return
   // Appareil déjà dans les mains : le personnage le range
   if (cameraPose && viewfinderReady && options.putAway !== false) {
     putAwayUntil = performance.now() + (CAMERA_PUT_AWAY_DURATION / cameraClipSpeedup()) * 1000

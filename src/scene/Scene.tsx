@@ -33,6 +33,7 @@ import { Maze } from './Maze'
 import { MazePipes } from './MazePipes'
 import { MazeSteam } from './MazeSteam'
 import { MazeBatteries } from './MazeBatteries'
+import { TeddyDecoy } from '../gameplay/TeddyDecoy'
 import { FloorAmbientLight } from './FloorAmbientLight'
 import { PoolBasin } from './PoolBasin'
 import {
@@ -434,6 +435,7 @@ export function Scene() {
       <MazePipes />
       <MazeSteam />
       <MazeBatteries />
+      <TeddyDecoy />
       <DarkEntity />
       <Minus2Hub />
       {/* Faisceaux des lampes torches (la sienne, celle de l'autre joueur) :

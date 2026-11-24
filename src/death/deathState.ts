@@ -44,8 +44,13 @@ export type JumpscarePlacement = {
   // - regard imposé à l'instant t (s depuis la mort) au lieu du regard vers
   //   le monstre (noyade : on regarde l'Ombre, puis la surface qui s'éloigne)
   look?: (t: number) => { yaw: number; pitch: number }
-  // - effet plein écran propre à la cause (voir DrownOverlay)
-  effect?: 'drown'
+  // - effet plein écran propre à la cause (voir DrownOverlay) : noyade, ou
+  //   écran fendu + sang à `crackAt` (s depuis la mort ; nounours piégé)
+  effect?: 'drown' | 'crack'
+  crackAt?: number
+  // - le viseur de l'appareil reste ouvert pendant la mise en scène (mort
+  //   en prenant une photo) : il se ferme au noir
+  keepViewfinder?: boolean
 }
 
 // Chronologie d'une mise en scène (secondes depuis la mort)

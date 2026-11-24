@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { getDeathPhase, getJumpscare, getLockAt, getPhaseElapsed, subscribeDeath } from './deathState'
+import { getDeathPhase, getJumpscare, getLockAt, getPhaseElapsed, jumpscareTimes, subscribeDeath } from './deathState'
 import { playScreenCrack, playUnderwaterStruggle } from '../audio/soundManager'
 import './DrownOverlay.css'
 
@@ -43,7 +43,7 @@ function DrownCanvas() {
     const ctx = canvas.getContext('2d')!
     // Point d'impact de la fissure, et calques préparés une fois
     const impact = { x: w * (0.38 + Math.random() * 0.24), y: h * (0.35 + Math.random() * 0.25) }
-    const crack = drawCrack(w, h, impact)
+    const crack = drawCrack(w, h, impact, true)
     const blood = drawBlood(w, h, impact)
     const drips = makeDrips(w, h, impact)
     const bubbles: Bubble[] = []
@@ -145,6 +145,102 @@ function DrownCanvas() {
   return <canvas ref={canvasRef} className="drown-overlay" />
 }
 
+// --- ÉCRAN FENDU + SANG (nounours piégé du -2) -------------------------------------
+// Même fissure et même sang que la noyade, sans l'eau : à `crackAt` (s
+// depuis la mort), la vitre se fend d'un coup sous l'impact, le sang gicle
+// et coule, un voile rouge bat une fois, puis tout s'assombrit jusqu'au noir.
+
+function isCracking() {
+  return getDeathPhase() === 'jumpscare' && getJumpscare()?.effect === 'crack'
+}
+
+export function CrackOverlay() {
+  const phase = useSyncExternalStore(subscribeDeath, getDeathPhase)
+  if (phase !== 'jumpscare') return null
+  return <CrackCanvas />
+}
+
+function CrackCanvas() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const w = window.innerWidth
+    const h = window.innerHeight
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')!
+    // Impact près du centre : là où le nounours frappe
+    const impact = { x: w * (0.44 + Math.random() * 0.12), y: h * (0.4 + Math.random() * 0.15) }
+    const crack = drawCrack(w, h, impact, false)
+    const blood = drawBlood(w, h, impact)
+    const drips = makeDrips(w, h, impact)
+    const played = { crack: false }
+    let frame = 0
+
+    const tick = () => {
+      frame = requestAnimationFrame(tick)
+      ctx.clearRect(0, 0, w, h)
+      const jumpscare = getJumpscare()
+      if (!isCracking() || !jumpscare) return
+      const crackAt = jumpscare.crackAt ?? 0
+      const since = getPhaseElapsed() - crackAt
+      if (since < 0) return
+      if (!played.crack) {
+        played.crack = true
+        playScreenCrack()
+      }
+      // Éclat blanc très bref, puis voile rouge qui bat une fois
+      if (since < 0.08) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * (1 - since / 0.08)})`
+        ctx.fillRect(0, 0, w, h)
+      }
+      const pulse = Math.max(0, 1 - Math.abs(since - 0.15) / 0.35)
+      if (pulse > 0) {
+        ctx.fillStyle = `rgba(120, 0, 0, ${0.35 * pulse})`
+        ctx.fillRect(0, 0, w, h)
+      }
+      ctx.drawImage(crack, 0, 0)
+      const spread = Math.min(1, since / 0.1)
+      ctx.save()
+      ctx.globalAlpha = spread
+      ctx.translate(impact.x, impact.y)
+      const scale = 0.8 + 0.2 * spread
+      ctx.scale(scale, scale)
+      ctx.translate(-impact.x, -impact.y)
+      ctx.drawImage(blood, 0, 0)
+      ctx.restore()
+      ctx.lineCap = 'round'
+      for (const d of drips) {
+        const length = Math.min(d.max, Math.max(0, since - 0.12) * d.speed)
+        if (length <= 0) continue
+        ctx.strokeStyle = 'rgba(95, 4, 6, 0.9)'
+        ctx.lineWidth = d.width
+        ctx.beginPath()
+        ctx.moveTo(d.x, d.y)
+        ctx.lineTo(d.x, d.y + length)
+        ctx.stroke()
+        ctx.fillStyle = 'rgba(95, 4, 6, 0.95)'
+        ctx.beginPath()
+        ctx.arc(d.x, d.y + length, d.width * 0.8, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      // Assombrissement jusqu'au noir
+      const { blackoutAt } = jumpscareTimes(jumpscare)
+      const fadeFrom = crackAt + (blackoutAt - crackAt) * 0.55
+      if (getPhaseElapsed() >= fadeFrom) {
+        ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(1, (getPhaseElapsed() - fadeFrom) / (blackoutAt - fadeFrom))})`
+        ctx.fillRect(0, 0, w, h)
+      }
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  return <canvas ref={canvasRef} className="drown-overlay" />
+}
+
 function newBubble(w: number, h: number, u: number, burst: boolean): Bubble {
   return {
     x: w * (burst ? 0.3 + Math.random() * 0.4 : Math.random()),
@@ -159,7 +255,7 @@ function newBubble(w: number, h: number, u: number, burst: boolean): Bubble {
 // Fissure en toile d'araignée : des rayons brisés depuis le point
 // d'impact, reliés par des anneaux irréguliers, quelques éclats autour du
 // centre, et des gouttes d'eau collées à la vitre
-function drawCrack(w: number, h: number, impact: { x: number; y: number }) {
+function drawCrack(w: number, h: number, impact: { x: number; y: number }, waterDrops: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
@@ -241,7 +337,7 @@ function drawCrack(w: number, h: number, impact: { x: number; y: number }) {
     c.fill()
   }
   // Gouttes d'eau collées à la vitre
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < (waterDrops ? 70 : 0); i++) {
     const x = Math.random() * w
     const y = Math.random() * h
     const r = 2 + Math.random() * 7

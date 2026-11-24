@@ -3,6 +3,7 @@ import { MAZE_CELL, MAZE_COLS, MAZE_ENTRANCE_COL, MAZE_ORIGIN, MAZE_ROWS, MAZE_W
 import { mazeWallBoxes } from '../gameplay/mazeConfig'
 import { getMazePipes } from '../gameplay/mazePipes'
 import { getBatterySpots } from '../gameplay/mazeBatteries'
+import { getDecoySpots } from '../gameplay/mazeDecoys'
 import { useMaze, useMazeMapShown } from '../gameplay/mazeState'
 import { playerPosition } from '../player/playerState'
 import { getLookState } from '../input/lookInput'
@@ -11,7 +12,8 @@ import { getLookState } from '../input/lookInput'
 // au hub), pour vérifier qu'il couvre tout le rectangle. Le Nord (+Z) est
 // en haut, l'entrée en bas. Le joueur est le point rouge, avec son regard ;
 // les passages accroupis (tuyaux en travers) sont en orange, les fuites
-// de vapeur en bleu, les points de piles en jaune.
+// de vapeur en bleu, les points de piles en jaune, le nounours piégé en rose
+// (console : __goToTeddy() pour se placer devant lui).
 
 const PIXELS_PER_METER = 9
 const MARGIN = 10
@@ -50,6 +52,13 @@ export function MazeMap() {
         // Points de piles
         ctx.fillStyle = '#f2c94c'
         for (const spot of getBatterySpots(maze)) ctx.fillRect(px(spot.x) - 4, pz(spot.z) - 4, 8, 8)
+        // Leurres (nounours piégé)
+        ctx.fillStyle = '#e255c8'
+        for (const spot of getDecoySpots(maze)) {
+          ctx.beginPath()
+          ctx.arc(px(spot.x), pz(spot.z), 4.5, 0, Math.PI * 2)
+          ctx.fill()
+        }
         // Entrée
         ctx.fillStyle = '#4caf50'
         const entranceX = MAZE_ORIGIN.x + (MAZE_ENTRANCE_COL + 0.5) * MAZE_CELL

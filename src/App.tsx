@@ -25,7 +25,7 @@ import { useKeyboardInteract } from './input/useKeyboardInteract'
 import { useAmbientSound } from './audio/useAmbientSound'
 import { PerfMonitor } from './debug/PerfMonitor'
 import { DeathOverlay } from './death/DeathOverlay'
-import { DrownOverlay } from './death/DrownOverlay'
+import { CrackOverlay, DrownOverlay } from './death/DrownOverlay'
 import { FloorFade } from './scene/FloorFade'
 import { FlashlightHud } from './flashlight/FlashlightHud'
 import { MazeMap } from './debug/MazeMap'
@@ -101,6 +101,7 @@ function App() {
       {import.meta.env.DEV && <MazeMap />}
       <FloorFade />
       <DrownOverlay />
+      <CrackOverlay />
       <DeathOverlay />
       <LoadingScreen />
       {TRAILER_MODE && (

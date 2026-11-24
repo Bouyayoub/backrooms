@@ -597,3 +597,14 @@ export function setSteamHiss(volume: number, pan: number) {
   steamHiss.gain.gain.setTargetAtTime(Math.min(1, Math.max(0, volume)), context.currentTime, 0.12)
   steamHiss.panner.pan.setTargetAtTime(Math.min(1, Math.max(-1, pan)), context.currentTime, 0.12)
 }
+
+// --- Labyrinthe du -2 : le nounours piégé ------------------------------------
+// Rire de dément (type Joker) quand il se jette sur le joueur
+const teddyLaughAudio = lazyAudio('/audio/teddy_laugh.mp3', (audio) => {
+  audio.volume = 1
+})
+export function playTeddyLaugh() {
+  const audio = teddyLaughAudio()
+  audio.currentTime = 0
+  audio.play().catch(() => {})
+}

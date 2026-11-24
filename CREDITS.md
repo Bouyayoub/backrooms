@@ -52,6 +52,7 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `underwater_struggle.mp3` | SFX_UnderWater (noyade) | Perel | https://freesound.org/s/173439/ | CC0 |
 | `screen_crack.mp3` | Hard Glass Impact (écran qui se fend) | deleted_user_3656686 | https://freesound.org/s/418194/ | CC0 |
 | `steam_hiss.mp3` (boucle de 12 s, extrait 4,5 s → 16,5 s) | Gas Line Hiss.wav (fuites de vapeur du labyrinthe du -2) | doom.blu | https://freesound.org/s/636032/ | CC0 |
+| `teddy_laugh.mp3` | Joker Laugh 2 (rire du nounours piégé du -2) | BrainClaim | https://freesound.org/s/427573/ | CC0 |
 
 ## Modèles 3D (`public/models/`)
 

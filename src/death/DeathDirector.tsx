@@ -53,8 +53,9 @@ export function DeathDirector() {
       if (!getJumpscare()) {
         placeJumpscare()
         if (getJumpscare()?.breathing !== false) setMonsterBreathing(true)
-        // Plus rien d'ouvert par-dessus la scène
-        closeViewfinder({ putAway: false })
+        // Plus rien d'ouvert par-dessus la scène (sauf le viseur, si la
+        // mise en scène se regarde à travers lui)
+        if (!getJumpscare()?.keepViewfinder) closeViewfinder({ putAway: false, force: true })
         closeGallery()
         closeBoard()
         closePhoneMenu()
@@ -90,6 +91,7 @@ export function DeathDirector() {
       }
 
       if (t >= blackoutAt) {
+        closeViewfinder({ putAway: false, force: true })
         playDeathImpact()
         startBlackout()
       }
