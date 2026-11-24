@@ -29,6 +29,8 @@ import { Minus2Hub } from './Minus2Hub'
 import { CORRIDOR_OPENING, STAIRWELL_OPENING } from '../gameplay/minus2Config'
 import { FlashlightRig } from '../flashlight/FlashlightRig'
 import { DarkEntity } from '../gameplay/DarkEntity'
+import { Maze } from './Maze'
+import { MazePipes } from './MazePipes'
 import { FloorAmbientLight } from './FloorAmbientLight'
 import { PoolBasin } from './PoolBasin'
 import {
@@ -73,9 +75,6 @@ import {
   ELEVATOR_X,
   ELEVATOR_DOOR_WIDTH,
   MINUS1_OFFSET,
-  MINUS2_CROSSING_ZS,
-  MINUS2_CORRIDOR_WIDTH,
-  MINUS2_TEST_SIDES,
 } from './zoneConfig'
 import type { WallOpenings } from './RoomShell'
 import { FOG_NEAR, FOG_FAR, POOL_ROOM_HEIGHT } from './dimensions'
@@ -121,6 +120,7 @@ const MINUS1_A3_FLOOR_HOLES = [MINUS1_A3_BOUNDS]
 const MINUS1_FINAL_BOUNDS = getZoneBounds('minus1-final')
 const MINUS2_HUB_BOUNDS = getZoneBounds('minus2-hub')
 const MINUS2_CORRIDOR_BOUNDS = getZoneBounds('minus2-corridor')
+const MINUS2_MAZE_BOUNDS = getZoneBounds('minus2-maze')
 // Pas de dalle lumineuse au-dessus d'un pilier
 const MINUS1_HUB_BLOCKERS = pillarBlockers(MINUS1_HUB_PILLARS)
 
@@ -200,19 +200,15 @@ const NEON_CORRIDOR_OPENINGS: WallOpenings = { minX: [NEON_OPENING], maxX: [NEON
 const NEON_END_ROOM_OPENINGS: WallOpenings = { maxX: [NEON_OPENING] }
 // Niveau -2 : escalier d'arrivée au Sud du hub, couloir noir au Nord
 const MINUS2_HUB_OPENINGS: WallOpenings = { minZ: [STAIRWELL_OPENING], maxZ: [CORRIDOR_OPENING] }
-// Croisements de test (voir MINUS2_TEST_SIDES) : ouvertures dans les deux
-// murs du couloir, et chaque bout de couloir ouvert côté couloir
-const MINUS2_CROSSING_OPENINGS = MINUS2_CROSSING_ZS.map((z) => ({ from: z - MINUS2_CORRIDOR_WIDTH / 2, to: z + MINUS2_CORRIDOR_WIDTH / 2 }))
-const MINUS2_CORRIDOR_OPENINGS: WallOpenings = {
-  minZ: [CORRIDOR_OPENING],
-  minX: MINUS2_CROSSING_OPENINGS,
-  maxX: MINUS2_CROSSING_OPENINGS,
+// Couloir ouvert aux deux bouts : le hub, puis l'entrée du labyrinthe
+const MINUS2_CORRIDOR_OPENINGS: WallOpenings = { minZ: [CORRIDOR_OPENING], maxZ: [CORRIDOR_OPENING] }
+// Labyrinthe : ses murs sont les blocs de Maze (épais de 0,8 m, centrés sur
+// le pourtour) ; les murs de RoomShell restent cachés dedans. L'ouverture
+// d'entrée est un peu plus large que le passage, pour que ses montants
+// soient eux aussi cachés dans les blocs (sinon deux faces au même endroit)
+const MINUS2_MAZE_OPENINGS: WallOpenings = {
+  minZ: [{ from: CORRIDOR_OPENING.from - 0.1, to: CORRIDOR_OPENING.to + 0.1 }],
 }
-const MINUS2_SIDE_SHELLS = MINUS2_TEST_SIDES.map(({ id, bounds, side }) => {
-  const opening = { from: bounds.minZ, to: bounds.maxZ }
-  const openings: WallOpenings = side < 0 ? { maxX: [opening] } : { minX: [opening] }
-  return { id, bounds, openings }
-})
 
 export function Scene() {
   const showSecondRoomShell = useDebugFlag('secondRoomShell')
@@ -424,18 +420,16 @@ export function Scene() {
 
       {/* NIVEAU -2 (conduits souterrains), encore plus loin en X (voir
           MINUS2_OFFSET) : le hub (armoire des lampes torches, tableau en
-          liège, deux lampes murales) et un couloir noir de test, où la
-          lampe torche s'allume */}
+          liège, lampes murales), un court couloir noir, puis le
+          labyrinthe généré à chaque partie */}
       <RoomShell id="minus2-hub" bounds={MINUS2_HUB_BOUNDS} openings={MINUS2_HUB_OPENINGS} theme={MINUS2_THEME} />
       <CeilingGrid bounds={MINUS2_HUB_BOUNDS} withLights={false} skin={MINUS2_THEME.ceiling} />
       <RoomShell id="minus2-corridor" bounds={MINUS2_CORRIDOR_BOUNDS} openings={MINUS2_CORRIDOR_OPENINGS} theme={MINUS2_THEME} />
       <CeilingGrid bounds={MINUS2_CORRIDOR_BOUNDS} withLights={false} skin={MINUS2_THEME.ceiling} />
-      {MINUS2_SIDE_SHELLS.map(({ id, bounds, openings }) => (
-        <group key={id}>
-          <RoomShell id={id} bounds={bounds} openings={openings} theme={MINUS2_THEME} />
-          <CeilingGrid bounds={bounds} withLights={false} skin={MINUS2_THEME.ceiling} />
-        </group>
-      ))}
+      <RoomShell id="minus2-maze" bounds={MINUS2_MAZE_BOUNDS} openings={MINUS2_MAZE_OPENINGS} theme={MINUS2_THEME} />
+      <CeilingGrid bounds={MINUS2_MAZE_BOUNDS} withLights={false} skin={MINUS2_THEME.ceiling} />
+      <Maze />
+      <MazePipes />
       <DarkEntity />
       <Minus2Hub />
       {/* Faisceaux des lampes torches (la sienne, celle de l'autre joueur) :

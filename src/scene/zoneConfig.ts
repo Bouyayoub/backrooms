@@ -33,10 +33,7 @@ export type ZoneId =
   | 'minus1-final'
   | 'minus2-hub'
   | 'minus2-corridor'
-  | 'minus2-side-a-west'
-  | 'minus2-side-a-east'
-  | 'minus2-side-b-west'
-  | 'minus2-side-b-east'
+  | 'minus2-maze'
   // Développement seulement : salle de test des animations (?start=anims)
   | 'anim-test'
 
@@ -297,8 +294,8 @@ const MINUS1_FINAL_BOUNDS: ZoneBounds = {
 // NIVEAU -2 (étage de filtration souterrain) : même principe, encore plus
 // loin en X. On y arrive par l'escalier de la salle F (fondu au noir, voir
 // floorTransition). Hub : petite salle de béton sombre (lampes torches,
-// tableau en liège) ; au Nord, le couloir sans lumière vers le futur
-// labyrinthe de tuyaux (provisoire : un simple couloir de test).
+// tableau en liège) ; au Nord, un court couloir sans lumière qui débouche
+// au milieu du côté Sud du labyrinthe de tuyaux.
 export const MINUS2_OFFSET = { x: 400, z: 0 }
 const MINUS2_HUB_WIDTH = 7 // en X
 const MINUS2_HUB_DEPTH = 8 // en Z
@@ -311,7 +308,7 @@ const MINUS2_HUB_BOUNDS: ZoneBounds = {
 // Entrée du couloir, au milieu du mur Nord (+Z) du hub
 export const MINUS2_CORRIDOR_X = MINUS2_OFFSET.x
 export const MINUS2_CORRIDOR_WIDTH = 2.2
-const MINUS2_CORRIDOR_LENGTH = 24
+const MINUS2_CORRIDOR_LENGTH = 8
 const MINUS2_CORRIDOR_BOUNDS: ZoneBounds = {
   minX: MINUS2_CORRIDOR_X - MINUS2_CORRIDOR_WIDTH / 2,
   maxX: MINUS2_CORRIDOR_X + MINUS2_CORRIDOR_WIDTH / 2,
@@ -319,27 +316,32 @@ const MINUS2_CORRIDOR_BOUNDS: ZoneBounds = {
   maxZ: MINUS2_HUB_BOUNDS.maxZ + MINUS2_CORRIDOR_LENGTH,
 }
 
-// PROVISOIRE (test de l'entité du noir, remplacé par le labyrinthe) : deux
-// croisements sur le couloir, chacun avec un bout de couloir noir de chaque
-// côté (à mi-chemin, et en T au fond). L'entité traverse d'un côté à
-// l'autre quand le faisceau éclaire le croisement.
-const MINUS2_SIDE_LENGTH = 5
-export const MINUS2_CROSSING_ZS = [MINUS2_CORRIDOR_BOUNDS.minZ + 11, MINUS2_CORRIDOR_BOUNDS.maxZ - MINUS2_CORRIDOR_WIDTH / 2]
-function sideBounds(z: number, side: -1 | 1): ZoneBounds {
-  const near = side < 0 ? MINUS2_CORRIDOR_BOUNDS.minX : MINUS2_CORRIDOR_BOUNDS.maxX
-  return {
-    minX: side < 0 ? near - MINUS2_SIDE_LENGTH : near,
-    maxX: side < 0 ? near : near + MINUS2_SIDE_LENGTH,
-    minZ: z - MINUS2_CORRIDOR_WIDTH / 2,
-    maxZ: z + MINUS2_CORRIDOR_WIDTH / 2,
-  }
+// LABYRINTHE DU -2 : un rectangle de MAZE_COLS × MAZE_ROWS cases de
+// MAZE_CELL mètres, généré à chaque partie (voir gameplay/mazeConfig). Les
+// murs, épais de MAZE_WALL, sont centrés sur les lignes de la grille. La
+// case d'entrée (colonne MAZE_ENTRANCE_COL, rangée 0) est dans l'axe du
+// couloir : le mur Sud y est ouvert, juste à la largeur du couloir.
+// Murs épais (1,4 m) : vu de face, le bout d'un mur doit se lire comme un
+// bloc de béton, pas comme une cloison. Les couloirs gardent la largeur
+// du couloir d'entrée (2,2 m).
+export const MAZE_COLS = 10
+export const MAZE_ROWS = 8
+export const MAZE_WALL = 1.4
+export const MAZE_CELL = MINUS2_CORRIDOR_WIDTH + MAZE_WALL
+export const MAZE_ENTRANCE_COL = 4
+// Coin Sud-Ouest de la grille (centre des murs extérieurs) : la face
+// extérieure du mur Sud touche le bout du couloir
+export const MAZE_ORIGIN = {
+  x: MINUS2_CORRIDOR_X - MAZE_CELL / 2 - MAZE_ENTRANCE_COL * MAZE_CELL,
+  z: MINUS2_CORRIDOR_BOUNDS.maxZ + MAZE_WALL / 2,
 }
-export const MINUS2_TEST_SIDES: { id: ZoneId; bounds: ZoneBounds; side: -1 | 1 }[] = [
-  { id: 'minus2-side-a-west', bounds: sideBounds(MINUS2_CROSSING_ZS[0], -1), side: -1 },
-  { id: 'minus2-side-a-east', bounds: sideBounds(MINUS2_CROSSING_ZS[0], 1), side: 1 },
-  { id: 'minus2-side-b-west', bounds: sideBounds(MINUS2_CROSSING_ZS[1], -1), side: -1 },
-  { id: 'minus2-side-b-east', bounds: sideBounds(MINUS2_CROSSING_ZS[1], 1), side: 1 },
-]
+// La zone englobe aussi l'épaisseur du mur Sud (le seuil de l'entrée)
+const MINUS2_MAZE_BOUNDS: ZoneBounds = {
+  minX: MAZE_ORIGIN.x,
+  maxX: MAZE_ORIGIN.x + MAZE_COLS * MAZE_CELL,
+  minZ: MINUS2_CORRIDOR_BOUNDS.maxZ,
+  maxZ: MAZE_ORIGIN.z + MAZE_ROWS * MAZE_CELL,
+}
 
 // Arrivée au -2 (et réapparition après une mort au -2) : au pied de
 // l'escalier qui descend des poolrooms (mur Sud du hub), regard vers +Z
@@ -529,16 +531,12 @@ export const ZONES: ZoneDef[] = [
     bounds: MINUS2_CORRIDOR_BOUNDS,
     unlocksWhen: (pos) => isOnMinus2(pos.x) && pos.z >= MINUS2_HUB_BOUNDS.maxZ - ZONE_UNLOCK_MARGIN,
   },
-  // Bouts de couloir de test : depuis le couloir
-  ...MINUS2_TEST_SIDES.map(({ id, bounds }) => ({
-    id,
-    bounds,
-    unlocksWhen: (pos: { x: number; z: number }) =>
-      pos.x >= bounds.minX - ZONE_UNLOCK_MARGIN &&
-      pos.x <= bounds.maxX + ZONE_UNLOCK_MARGIN &&
-      pos.z >= bounds.minZ &&
-      pos.z <= bounds.maxZ,
-  })),
+  {
+    // Le labyrinthe, au bout du couloir
+    id: 'minus2-maze',
+    bounds: MINUS2_MAZE_BOUNDS,
+    unlocksWhen: (pos) => isOnMinus2(pos.x) && pos.z >= MINUS2_CORRIDOR_BOUNDS.maxZ - ZONE_UNLOCK_MARGIN,
+  },
   {
     // Jamais débloquée en jeu : seulement par le départ ?start=anims
     id: 'anim-test',

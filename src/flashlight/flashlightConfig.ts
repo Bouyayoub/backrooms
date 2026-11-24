@@ -19,8 +19,16 @@ export const BEAM_ANGLE = 0.38
 export const BEAM_PENUMBRA = 0.5
 // Portée (m) : au-delà, plus aucune lumière
 export const BEAM_DISTANCE = 22
-// Intensité (candelas, éclairage physique de Three.js : chute en 1/d²)
-export const BEAM_INTENSITY = 120
+// Intensité, et chute avec la distance (1/d^BEAM_DECAY). Une chute plus
+// douce que la physique (2) : dans les couloirs de 2,2 m du labyrinthe, les
+// murs proches ne sont plus éblouissants et le fond porte un peu plus loin
+export const BEAM_INTENSITY = 55
+export const BEAM_DECAY = 1.5
+// Mur très proche : le faisceau baisse (sinon un disque blanc aveuglant),
+// jusqu'à NEAR_DIM_MIN de sa force quand le mur visé est à moins de
+// NEAR_DIM_DISTANCE mètres (proportionnel entre les deux)
+export const NEAR_DIM_DISTANCE = 3
+export const NEAR_DIM_MIN = 0.3
 export const BEAM_COLOR = '#fff1dc'
 // Le faisceau vise le point regardé à cette distance devant la caméra
 // (3e personne : la lampe est sur la poitrine, pas à la caméra)

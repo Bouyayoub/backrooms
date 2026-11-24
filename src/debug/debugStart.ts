@@ -1,5 +1,5 @@
 import { SPAWN_POINT } from '../scene/dimensions'
-import { MINUS1_RESPAWN, MINUS2_ARRIVAL, ANIM_TEST_BOUNDS, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
+import { MINUS1_RESPAWN, MINUS2_ARRIVAL, ANIM_TEST_BOUNDS, MAZE_CELL, MAZE_ORIGIN, MINUS2_CORRIDOR_X, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 
 // TEMPORAIRE, dev uniquement : démarrer directement devant une énigme pour
 // enchaîner les tests, via un paramètre dans l'adresse :
@@ -18,6 +18,7 @@ import { MINUS1_RESPAWN, MINUS2_ARRIVAL, ANIM_TEST_BOUNDS, getZoneBounds, type Z
 //   http://localhost:5173/?start=b3      → salle B3 du -1 (miroirs), sous l'arche d'entrée
 //   http://localhost:5173/?start=final   → salle finale F du -1, quai d'entrée
 //   http://localhost:5173/?start=minus2  → hub du niveau -2, au pied de l'escalier
+//   http://localhost:5173/?start=maze    → entrée du labyrinthe du -2, lampe en main
 //   http://localhost:5173/?start=anims   → salle de test des animations (AnimationTestRoom)
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
@@ -145,6 +146,14 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
   minus2: {
     ...MINUS2_ARRIVAL,
     zones: ['minus2-hub'],
+  },
+  // Labyrinthe du -2 : dans la case d'entrée, face au labyrinthe, avec une
+  // lampe déjà en main (voir flashlightState)
+  maze: {
+    x: MINUS2_CORRIDOR_X,
+    z: MAZE_ORIGIN.z + MAZE_CELL / 2,
+    yaw: Math.PI, // vers +Z
+    zones: ['minus2-hub', 'minus2-corridor', 'minus2-maze'],
   },
   // Salle de test des animations : au milieu, face au mur des stations
   anims: {

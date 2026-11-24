@@ -16,7 +16,6 @@ import {
   CABINET,
   CORK_BOARD,
   CORRIDOR_BATTERY,
-  CORRIDOR_BOXES,
   HUB_LAMP_Y,
   HUB_LAMPS,
   MINUS2_HUB,
@@ -26,7 +25,6 @@ import {
 } from '../gameplay/minus2Config'
 import {
   debugGiveFlashlight,
-  debugSetBattery,
   getBattery,
   hasFlashlight,
   isBatteryPicked,
@@ -38,6 +36,7 @@ import {
 } from '../flashlight/flashlightState'
 import { FlashlightMesh, FLASHLIGHT_LENGTH, FLASHLIGHT_RADIUS } from '../flashlight/FlashlightModel'
 import { BATTERY_PICKUP_CHARGE } from '../flashlight/flashlightConfig'
+import { toggleMazeMap } from '../gameplay/mazeState'
 
 // HUB DU NIVEAU -2 (décor et objets ; plan dans minus2Config). Les murs,
 // le sol et le plafond de béton sont des RoomShell (voir Scene).
@@ -45,7 +44,7 @@ import { BATTERY_PICKUP_CHARGE } from '../flashlight/flashlightConfig'
 // Au hub seulement (dans le noir, voir DarkEntity)
 const MINUS2_ZONES = ['minus2-hub'] as const
 registerRoomDebug([...MINUS2_ZONES], 'A', 'Lampe torche en main, batterie pleine', debugGiveFlashlight)
-registerRoomDebug([...MINUS2_ZONES], 'B', 'Batterie de la lampe à 15 %', () => debugSetBattery(0.15))
+registerRoomDebug([...MINUS2_ZONES], 'B', 'Plan du labyrinthe vu de dessus (on/off)', toggleMazeMap)
 
 // --- Lampes murales -----------------------------------------------------------
 // Ampoules à incandescence sous grille (modèle des poolrooms), lumière
@@ -509,32 +508,6 @@ function Stairwell() {
   )
 }
 
-// --- Couloir de test -----------------------------------------------------------------------
-// Cartons posés contre les murs : des formes à découvrir dans le faisceau
-function CorridorBox({ x, z, yaw, size, index }: { x: number; z: number; yaw: number; size: number; index: number }) {
-  const { scene } = useGLTF(CARDBOARD_PATH)
-  const model = useMemo(() => {
-    const fitted = fitModel(scene, { height: size * 0.75, width: size, depth: size * 0.8 })
-    fitted.traverse((object) => {
-      const mesh = object as THREE.Mesh
-      if (!mesh.isMesh) return
-      mesh.castShadow = true
-      mesh.receiveShadow = true
-    })
-    return fitted
-  }, [scene, size])
-  useEffect(() => {
-    const half = size * 0.5
-    setCollider(`minus2-box-${index}`, { minX: x - half, maxX: x + half, minZ: z - half, maxZ: z + half, topY: FLOOR_Y + size * 0.75 })
-    return () => removeCollider(`minus2-box-${index}`)
-  }, [x, z, size, index])
-  return (
-    <group position={[x, FLOOR_Y, z]} rotation={[0, yaw, 0]}>
-      <primitive object={model} />
-    </group>
-  )
-}
-
 export function Minus2Hub() {
   return (
     <>
@@ -543,11 +516,6 @@ export function Minus2Hub() {
       <Workbench />
       <CorkBoard />
       <Stairwell />
-      <ModelBoundary name={CARDBOARD_PATH}>
-        {CORRIDOR_BOXES.map((box, i) => (
-          <CorridorBox key={i} index={i} {...box} />
-        ))}
-      </ModelBoundary>
       <BatteryPickup {...CORRIDOR_BATTERY} />
     </>
   )

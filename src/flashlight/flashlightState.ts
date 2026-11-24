@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { broadcastEvent } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { BATTERY_DURATION, BATTERY_LOW } from './flashlightConfig'
+import { START_POINT } from '../debug/debugStart'
 
 // LAMPE TORCHE du joueur local (niveau -2).
 //
@@ -15,7 +16,8 @@ import { BATTERY_DURATION, BATTERY_LOW } from './flashlightConfig'
 // que l'autre joueur doit voir (lampes prises dans l'armoire, piles
 // ramassées ; son faisceau passe par l'état réseau, voir useNetworkSync).
 
-let owned = false
+// Départ de debug dans le labyrinthe : la lampe est déjà en main
+let owned = START_POINT.zones.includes('minus2-maze')
 // Charge de 0 (vide) à 1 (pleine)
 let battery = 1
 // Allumée à cette image (calculé par stepFlashlight)

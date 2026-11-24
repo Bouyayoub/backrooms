@@ -28,6 +28,7 @@ import { DeathOverlay } from './death/DeathOverlay'
 import { DrownOverlay } from './death/DrownOverlay'
 import { FloorFade } from './scene/FloorFade'
 import { FlashlightHud } from './flashlight/FlashlightHud'
+import { MazeMap } from './debug/MazeMap'
 import { useDebugKeys } from './debug/debugKeys'
 import { zoneAtPoint } from './scene/zoneConfig'
 import { playerPosition } from './player/playerState'
@@ -97,6 +98,7 @@ function App() {
       <KeypadView />
       <InteractionPrompt />
       <FlashlightHud />
+      {import.meta.env.DEV && <MazeMap />}
       <FloorFade />
       <DrownOverlay />
       <DeathOverlay />

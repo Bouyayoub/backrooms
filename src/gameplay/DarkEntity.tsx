@@ -5,7 +5,11 @@ import * as THREE from 'three'
 import { FLOOR_Y, ROOM_HEIGHT } from '../scene/dimensions'
 import { ModelBoundary } from '../scene/ModelBoundary'
 import { castCameraRay } from '../scene/colliders'
-import { MINUS2_CORRIDOR_X, MINUS2_CROSSING_ZS, MINUS2_TEST_SIDES } from '../scene/zoneConfig'
+import { MAZE_COLS, MAZE_ROWS } from '../scene/zoneConfig'
+import { cellCenter, isOpen } from './mazeConfig'
+import { getMaze } from './mazeState'
+import { isCrouchPassage } from './mazePipes'
+import { DARK_ZONES } from '../flashlight/darkZones'
 import { playerPosition } from '../player/playerState'
 import { getLookState } from '../input/lookInput'
 import { getRemoteState } from '../network/remotePlayerState'
@@ -53,7 +57,7 @@ const DASH_MAX_DISTANCE = 19
 const DASH_CHANCE_PER_SECOND = 0.7
 const DASH_COOLDOWN = [12, 30] as const
 // Vitesse de course (m/s) et distance parcourue de part et d'autre du
-// croisement (elle part et finit cachée dans les couloirs latéraux)
+// croisement (elle part et finit cachée dans les cases voisines)
 const DASH_SPEED = 11
 const DASH_HALF_LENGTH = 3.6
 
@@ -81,9 +85,10 @@ const LUNGE_DISTANCE = 1.1
 const DASH_STEPS = 6
 
 // --- État ---------------------------------------------------------------------------
-type Crossing = { x: number; z: number }
-// Croisements de test (couloir de test) ; le labyrinthe donnera les siens
-const CROSSINGS: Crossing[] = MINUS2_CROSSING_ZS.map((z) => ({ x: MINUS2_CORRIDOR_X, z }))
+// Un croisement : une case du labyrinthe qu'elle traverse en courant, le
+// long de `axis` (perpendiculaire au regard du joueur)
+type Crossing = { x: number; z: number; axis: 'x' | 'z' }
+const crossing: Crossing = { x: 0, z: 0, axis: 'x' }
 const CEILING_Y = FLOOR_Y + ROOM_HEIGHT
 
 type Dash = { from: THREE.Vector3; to: THREE.Vector3; startedAt: number; duration: number; lastStep: number }
@@ -117,27 +122,44 @@ function clearLine(from: THREE.Vector3, to: THREE.Vector3) {
   return castCameraRay(from, to, 0.02, FLOOR_Y, CEILING_Y) > 0.97
 }
 
-// Croisement actuellement éclairé par sa lampe, s'il y en a un
+// Case du labyrinthe actuellement éclairée par sa lampe, où elle peut
+// traverser : ouverte des deux côtés, perpendiculairement au regard (le
+// joueur regarde le long d'un couloir : elle coupe ce couloir au loin)
 function litCrossing(): Crossing | null {
   if (!isFlashlightOn()) return null
   eye.copy(localBeam.lens)
-  for (const crossing of CROSSINGS) {
-    target.set(crossing.x, FLOOR_Y + 1.3, crossing.z)
-    toPoint.subVectors(target, eye)
-    const distance = toPoint.length()
-    if (distance < DASH_MIN_DISTANCE || distance > DASH_MAX_DISTANCE) continue
-    if (toPoint.normalize().angleTo(localBeam.dir) > BEAM_ANGLE * 0.9) continue
-    if (!clearLine(eye, target)) continue
-    return crossing
+  const maze = getMaze()
+  // Regard plutôt le long de X ou de Z : elle court le long de l'autre axe
+  const axis = Math.abs(localBeam.dir.x) > Math.abs(localBeam.dir.z) ? 'z' : 'x'
+  for (let r = 0; r < MAZE_ROWS; r++) {
+    for (let c = 0; c < MAZE_COLS; c++) {
+      const [d1, d2] = axis === 'x' ? (['e', 'w'] as const) : (['n', 's'] as const)
+      // Ouverte des deux côtés, et pas à travers un faisceau de tuyaux
+      const across = isOpen(maze, c, r, d1) && isOpen(maze, c, r, d2) && !isCrouchPassage(maze, c, r, d1) && !isCrouchPassage(maze, c, r, d2)
+      if (!across) continue
+      const center = cellCenter(c, r)
+      target.set(center.x, FLOOR_Y + 1.3, center.z)
+      toPoint.subVectors(target, eye)
+      const distance = toPoint.length()
+      if (distance < DASH_MIN_DISTANCE || distance > DASH_MAX_DISTANCE) continue
+      if (toPoint.normalize().angleTo(localBeam.dir) > BEAM_ANGLE * 0.9) continue
+      if (!clearLine(eye, target)) continue
+      crossing.x = center.x
+      crossing.z = center.z
+      crossing.axis = axis
+      return crossing
+    }
   }
   return null
 }
 
 function startDash(crossing: Crossing) {
   const side = Math.random() < 0.5 ? -1 : 1
+  const dx = crossing.axis === 'x' ? side * DASH_HALF_LENGTH : 0
+  const dz = crossing.axis === 'z' ? side * DASH_HALF_LENGTH : 0
   dash = {
-    from: new THREE.Vector3(crossing.x - side * DASH_HALF_LENGTH, FLOOR_Y, crossing.z),
-    to: new THREE.Vector3(crossing.x + side * DASH_HALF_LENGTH, FLOOR_Y, crossing.z),
+    from: new THREE.Vector3(crossing.x - dx, FLOOR_Y, crossing.z - dz),
+    to: new THREE.Vector3(crossing.x + dx, FLOOR_Y, crossing.z + dz),
     startedAt: performance.now() / 1000,
     duration: (2 * DASH_HALF_LENGTH) / DASH_SPEED,
     lastStep: -1,
@@ -448,7 +470,7 @@ export function DarkEntity() {
 
 // Debug (zones noires) : A = elle traverse au prochain croisement éclairé,
 // B = batterie vide (le noir, puis l'attaque)
-const DARK_DEBUG_ZONES = ['minus2-corridor' as const, ...MINUS2_TEST_SIDES.map(({ id }) => id)]
+const DARK_DEBUG_ZONES = DARK_ZONES
 registerRoomDebug(DARK_DEBUG_ZONES, 'A', 'Entité : traverse au prochain croisement éclairé', () => {
   forceNextDash = true
 })
