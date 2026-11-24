@@ -1,4 +1,5 @@
 import { resolveAssetUrl } from '../loading/assetLoader'
+import { applyMasterVolume, masterOutput } from './masterVolume'
 
 // Les sons sont créés au premier besoin plutôt qu'au chargement du fichier :
 // à ce moment-là, l'écran de chargement a déjà récupéré leur fichier
@@ -9,6 +10,7 @@ function lazyAudio(src: string, setup: (audio: HTMLAudioElement) => void) {
   return () => {
     if (!audio) {
       audio = new Audio(resolveAssetUrl(src))
+      applyMasterVolume(audio)
       setup(audio)
     }
     return audio
@@ -225,11 +227,54 @@ export function playPuzzleSolved() {
   playOnce(puzzleSolvedAudio, 0.6)
 }
 
+// BOUCLE CONTINUE : lue par la Web Audio API (tampon décodé), sans le petit
+// trou qu'un lecteur <audio> laisse à chaque tour de boucle d'un mp3. Les
+// bords du fichier (silence ajouté par l'encodeur) sont sautés. Le fichier
+// n'est décodé qu'à la première fois qu'on l'entend ; volume 0 = coupée.
+// `pan` de -1 (gauche) à 1 (droite). Tout est lissé pour ne pas craquer.
+const LOOP_EDGE = 0.06
+function bufferLoop(src: string, rate = 1) {
+  let nodes: { gain: GainNode; panner: StereoPannerNode } | null = null
+  let loading = false
+  const start = () => {
+    const context = getAudioContext()
+    if (!context) return
+    loading = true
+    fetch(resolveAssetUrl(src))
+      .then((response) => response.arrayBuffer())
+      .then((data) => context.decodeAudioData(data))
+      .then((buffer) => {
+        const source = context.createBufferSource()
+        source.buffer = buffer
+        source.loop = true
+        source.loopStart = LOOP_EDGE
+        source.loopEnd = buffer.duration - LOOP_EDGE
+        source.playbackRate.value = rate
+        const gain = context.createGain()
+        gain.gain.value = 0
+        const panner = context.createStereoPanner()
+        source.connect(gain).connect(panner).connect(masterOutput(context))
+        source.start(0, LOOP_EDGE)
+        nodes = { gain, panner }
+      })
+      .catch(() => {
+        // Sans ce son
+      })
+  }
+  return (volume: number, pan = 0) => {
+    if (!nodes) {
+      if (volume > 0.005 && !loading) start()
+      return
+    }
+    const now = nodes.gain.context.currentTime
+    nodes.gain.gain.setTargetAtTime(Math.min(1, Math.max(0, volume)), now, 0.12)
+    nodes.panner.pan.setTargetAtTime(Math.min(1, Math.max(-1, pan)), now, 0.12)
+  }
+}
+
 // Salle A2 du niveau -1 (cuve, vannes et pompe). Boucles dont le volume
 // suit la distance du joueur à la salle (0 = coupées, voir A2Logic)
-const waterFillAudio = lazyAudio('/audio/water_fill.mp3', (audio) => {
-  audio.loop = true
-})
+const waterFillLoop = bufferLoop('/audio/water_flow.mp3')
 const pumpMotorAudio = lazyAudio('/audio/pump_motor.mp3', (audio) => {
   audio.loop = true
 })
@@ -238,7 +283,7 @@ const valveSqueakAudio = lazyAudio('/audio/valve_squeak.mp3', () => {})
 
 // Eau qui coule dans la cuve (vanne d'arrivée ouverte)
 export function setWaterFill(volume: number) {
-  loop(waterFillAudio, volume > 0.01, 0.5 * volume)
+  waterFillLoop(0.5 * volume)
 }
 
 // Moteur de la pompe de vidange
@@ -329,11 +374,16 @@ const WATER_STEP_SEGMENTS: [number, number][] = [
 const waterStepAudios = [0, 1].map(() => lazyAudio('/audio/water_steps.mp3', () => {}))
 let waterStepIndex = 0
 
+// Tous les bruits d'un joueur dans l'eau (pas, brasses, plongeons) : baissés
+// ensemble pour rester au niveau des autres sons (l'enregistrement est bien
+// plus fort que celui des pas au sec). Ce que les créatures entendent ne
+// change pas (voir noiseState).
+const WATER_STEP_GAIN = 0.35
 // `who` : 0 = soi, 1 = l'autre joueur
 export function playWaterStep(volume: number, who: 0 | 1 = 0) {
   const [start, duration] = WATER_STEP_SEGMENTS[waterStepIndex]
   waterStepIndex = (waterStepIndex + 1 + Math.floor(Math.random() * 2)) % WATER_STEP_SEGMENTS.length
-  playSegment(waterStepAudios[who], start, duration, volume)
+  playSegment(waterStepAudios[who], start, duration, WATER_STEP_GAIN * volume)
 }
 
 // Gouttes qui tombent dans l'eau : ambiance de la salle, volume selon la
@@ -369,6 +419,7 @@ function lazyPannedAudio(src: string, setup: (audio: HTMLAudioElement) => void) 
   return () => {
     if (!sound) {
       const audio = new Audio(resolveAssetUrl(src))
+      applyMasterVolume(audio)
       setup(audio)
       sound = { audio, gain: null, panner: null }
       const context = getAudioContext()
@@ -464,11 +515,9 @@ export function playSluiceGate(volume: number) {
 
 // Le courant pousse l'eau dans une portion du canal (jet d'arrivée) :
 // même enregistrement que le remplissage de A2, sur un lecteur à part
-const canalFlowAudio = lazyAudio('/audio/water_fill.mp3', (audio) => {
-  audio.loop = true
-})
+const canalFlowLoop = bufferLoop('/audio/water_flow.mp3')
 export function setCanalFlow(volume: number) {
-  loop(canalFlowAudio, volume > 0.01, 0.6 * volume)
+  canalFlowLoop(0.6 * volume)
 }
 
 // Le flotteur aspiré par la grille d'un cul-de-sac
@@ -537,12 +586,9 @@ export function setFPumpMotor(volume: number) {
 }
 
 // Hélice du tunnel qui brasse l'eau
-const fPropellerAudio = lazyAudio('/audio/water_fill.mp3', (audio) => {
-  audio.loop = true
-  audio.playbackRate = 0.6
-})
+const fPropellerLoop = bufferLoop('/audio/water_flow.mp3', 0.6)
 export function setFPropellerChurn(volume: number) {
-  loop(fPropellerAudio, volume > 0.01, 0.6 * volume)
+  fPropellerLoop(0.2 * volume)
 }
 
 // Un joueur happé par l'hélice : grosse éclaboussure (début de
@@ -553,49 +599,9 @@ export function playWaterGrab(volume: number) {
 }
 
 // --- Labyrinthe du -2 : fuites de vapeur -------------------------------------
-// Souffle continu : lu en boucle par la Web Audio API (tampon décodé), sans
-// le petit trou qu'un lecteur <audio> laisse à chaque tour de boucle d'un
-// mp3. Les bords du fichier (silence ajouté par l'encodeur) sont sautés.
-type BufferLoop = { gain: GainNode; panner: StereoPannerNode }
-let steamHiss: BufferLoop | null = null
-let steamHissLoading = false
-const STEAM_HISS_EDGE = 0.06
-
-function startSteamHiss() {
-  const context = getAudioContext()
-  if (!context) return
-  steamHissLoading = true
-  fetch(resolveAssetUrl('/audio/steam_hiss.mp3'))
-    .then((response) => response.arrayBuffer())
-    .then((data) => context.decodeAudioData(data))
-    .then((buffer) => {
-      const source = context.createBufferSource()
-      source.buffer = buffer
-      source.loop = true
-      source.loopStart = STEAM_HISS_EDGE
-      source.loopEnd = buffer.duration - STEAM_HISS_EDGE
-      const gain = context.createGain()
-      gain.gain.value = 0
-      const panner = context.createStereoPanner()
-      source.connect(gain).connect(panner).connect(context.destination)
-      source.start(0, STEAM_HISS_EDGE)
-      steamHiss = { gain, panner }
-    })
-    .catch(() => {
-      // Sans son : la vapeur reste visible
-    })
-}
-
-// `volume` de 0 à 1, `pan` de -1 (gauche) à 1 (droite) ; lissés pour ne
-// pas craquer quand le joueur tourne la tête
+const steamHissLoop = bufferLoop('/audio/steam_hiss.mp3')
 export function setSteamHiss(volume: number, pan: number) {
-  if (!steamHiss) {
-    if (volume > 0.005 && !steamHissLoading) startSteamHiss()
-    return
-  }
-  const context = steamHiss.gain.context
-  steamHiss.gain.gain.setTargetAtTime(Math.min(1, Math.max(0, volume)), context.currentTime, 0.12)
-  steamHiss.panner.pan.setTargetAtTime(Math.min(1, Math.max(-1, pan)), context.currentTime, 0.12)
+  steamHissLoop(volume, pan)
 }
 
 // --- Labyrinthe du -2 : le nounours piégé ------------------------------------
