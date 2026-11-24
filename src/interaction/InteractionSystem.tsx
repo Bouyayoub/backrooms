@@ -1,10 +1,8 @@
 import { useFrame } from '@react-three/fiber'
 import { getLookState } from '../input/lookInput'
 import { playerPosition } from '../player/playerState'
-import { isGalleryOpen, isViewfinderOpen } from '../photo/photoState'
-import { isBoardOpen } from '../board/boardState'
-import { isPhoneMenuOpen } from '../network/phoneState'
-import { isKeypadOpen } from '../gameplay/elevatorState'
+import { isViewfinderOpen } from '../photo/photoState'
+import { isOverlayOpen } from '../ui/overlays'
 import { isPlayerDead } from '../death/deathState'
 import {
   forEachInteractable,
@@ -21,9 +19,9 @@ const COS_VIEW_HALF_ANGLE = Math.cos((40 * Math.PI) / 180)
 // accéder à useFrame).
 export function InteractionSystem() {
   useFrame(() => {
-    // Viseur, galerie, tableau, téléphone ou clavier de l'ascenseur ouverts :
-    // pas d'interaction avec le décor
-    if (isViewfinderOpen() || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen() || isKeypadOpen() || isPlayerDead()) {
+    // Viseur ou écran ouvert par-dessus le jeu : pas d'interaction avec le
+    // décor
+    if (isViewfinderOpen() || isOverlayOpen() || isPlayerDead()) {
       setFocusedInteractable(null)
       return
     }

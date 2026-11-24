@@ -8,6 +8,7 @@ import {
 } from './photoState'
 import { getPhotos, subscribePhotos } from './photoStore'
 import { FRAME_INSET, MAX_PHOTOS } from './photoConfig'
+import { useKeyLabel } from '../input/bindings'
 import './Viewfinder.css'
 
 export function Viewfinder() {
@@ -16,6 +17,8 @@ export function Viewfinder() {
   const shotCount = useSyncExternalStore(subscribePhoto, getShotCount)
   const fullWarningCount = useSyncExternalStore(subscribePhoto, getFullWarningCount)
   const photoCount = useSyncExternalStore(subscribePhotos, () => getPhotos().length)
+  const photoKey = useKeyLabel('camera')
+  const closeKey = useKeyLabel('closeCamera')
 
   return (
     <>
@@ -34,7 +37,7 @@ export function Viewfinder() {
           {photoCount} / {MAX_PHOTOS}
         </div>
         <div className="viewfinder-hint" style={{ bottom: `calc(${FRAME_INSET.y}% - 28px)` }}>
-          A : photo &nbsp;·&nbsp; Échap : fermer
+          {photoKey} : photo &nbsp;·&nbsp; {closeKey} : ranger
         </div>
         <button
           type="button"

@@ -17,14 +17,20 @@ export function DeathOverlay() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!e.repeat) requestRespawn()
     }
+    // Sur la fenêtre et pas sur l'écran noir : souris capturée, les clics
+    // ne lui arrivent pas
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener('pointerdown', requestRespawn)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('pointerdown', requestRespawn)
+    }
   }, [visible])
 
   if (!visible) return null
 
   return (
-    <div className="death-overlay" onPointerDown={requestRespawn}>
+    <div className="death-overlay">
       <p className="death-overlay__title">Une créature vous a tué</p>
       <p className="death-overlay__subtitle">Vos photos sont perdues.</p>
       <p className="death-overlay__respawn">[ cliquez ou appuyez sur une touche pour réapparaître ]</p>

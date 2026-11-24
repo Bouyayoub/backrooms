@@ -42,6 +42,13 @@ export function setLoadingPhase(phase: LoadingPhase) {
   update({ phase })
 }
 
+export function subscribeLoading(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
 export function getLoadingSnapshot() {
   return snapshot
 }

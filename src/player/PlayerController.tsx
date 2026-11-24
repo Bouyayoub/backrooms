@@ -48,11 +48,9 @@ import {
 } from './locomotionConfig'
 import { waterSurfaceAt, waterCurrentAt } from '../scene/water'
 import { buildLedgeClimb } from './climbLedgeMotion'
-import { isGalleryOpen, isViewfinderOpen, isViewfinderReady } from '../photo/photoState'
+import { isViewfinderOpen, isViewfinderReady } from '../photo/photoState'
+import { isOverlayOpen } from '../ui/overlays'
 import { isDarkZoneAt } from '../flashlight/darkZones'
-import { isBoardOpen } from '../board/boardState'
-import { isPhoneMenuOpen } from '../network/phoneState'
-import { isKeypadOpen } from '../gameplay/elevatorState'
 import { CharacterModel } from './CharacterModel'
 import { FLOOR_Y } from '../scene/dimensions'
 import { groundHeightAt, isGroundBlocking, ceilingHeightAt } from '../scene/ground'
@@ -264,8 +262,8 @@ export function PlayerController() {
       group.position.x = teleport.x
       group.position.z = teleport.z
       eyeHeight.current = STANDING_EYE_HEIGHT
-      // Posé sur le sol le plus haut à cet endroit
-      const ground = supportHeight(teleport.x, teleport.z, Infinity)
+      // Posé sur le sol le plus haut à cet endroit (sous la hauteur voulue)
+      const ground = supportHeight(teleport.x, teleport.z, teleport.feetY === undefined ? Infinity : teleport.feetY + STEP_UP)
       feetY.current = Number.isFinite(ground) ? ground : FLOOR_Y
       displayFeetY.current = feetY.current
       grounded.current = true
@@ -304,11 +302,11 @@ export function PlayerController() {
     // Rapprochement de la caméra : le plus avancé des deux (viseur, noir)
     const eyeBlend = Math.max(blend, firstPersonBlend.current)
 
-    // La galerie, le tableau et le téléphone couvrent l'écran : le joueur
-    // doit rester en place derrière
+    // Un écran (galerie, tableau, téléphone, pause...) couvre le jeu : le
+    // joueur doit rester en place derrière
     // Pendant un déplacement scripté (échelle) aussi
     const uiLocked =
-      viewfinder || isGalleryOpen() || isBoardOpen() || isPhoneMenuOpen() || isKeypadOpen() || isPlayerLocked()
+      viewfinder || isOverlayOpen() || isPlayerLocked()
     // Un objet qui a pris la main (caisse poussée, banc) gère lui-même les
     // déplacements (plus bas)
     const override = getControlOverride()
