@@ -8,13 +8,14 @@ import { START_POINT } from '../debug/debugStart'
 //
 // - On la prend dans l'armoire technique du hub (2 lampes, une par joueur).
 // - Elle s'allume toute seule dès qu'on entre dans le noir (le couloir, plus
-//   tard le labyrinthe de tuyaux) et s'éteint en revenant au hub, éclairé.
+//   le labyrinthe de tuyaux) et s'éteint en revenant au hub, éclairé.
 // - Allumée, sa batterie se vide (BATTERY_DURATION secondes) ; on la
-//   recharge au carton de piles du hub, ou avec une pile trouvée en route.
+//   recharge au carton de piles du hub, ou avec des piles trouvées dans le
+//   labyrinthe (voir gameplay/mazeBatteries).
 //
 // Chacun a sa lampe et sa batterie : rien de tout ça n'est partagé, sauf ce
-// que l'autre joueur doit voir (lampes prises dans l'armoire, piles
-// ramassées ; son faisceau passe par l'état réseau, voir useNetworkSync).
+// que l'autre joueur doit voir (lampes prises dans l'armoire ; son
+// faisceau passe par l'état réseau, voir useNetworkSync).
 
 // Départ de debug dans le labyrinthe : la lampe est déjà en main
 let owned = START_POINT.zones.includes('minus2-maze')
@@ -24,8 +25,6 @@ let battery = 1
 let on = false
 // Lampes de l'armoire déjà prises (par soi ou par l'autre joueur)
 const takenLamps = new Set<number>()
-// Piles du labyrinthe déjà ramassées
-const pickedBatteries = new Set<string>()
 
 const listeners = new Set<() => void>()
 function notify() {
@@ -76,23 +75,14 @@ export function refillBattery() {
   notify()
 }
 
-export function isBatteryPicked(id: string) {
-  return pickedBatteries.has(id)
-}
-// Pile trouvée en route : ajoute `charge` (une seule fois par pile, pour
-// les deux joueurs)
-export function pickBattery(id: string, charge: number) {
-  if (!owned || pickedBatteries.has(id)) return false
-  pickedBatteries.add(id)
+// Piles trouvées dans le labyrinthe (voir gameplay/mazeBatteries) : ajoute
+// `charge` à la batterie
+export function addBatteryCharge(charge: number) {
+  if (!owned) return false
   battery = Math.min(1, battery + charge)
-  broadcastEvent('battery-picked', { id })
   notify()
   return true
 }
-onSharedEvent('battery-picked', (payload) => {
-  pickedBatteries.add(String(payload.id))
-  notify()
-})
 
 // --- Chaque image -----------------------------------------------------------
 // `inDarkZone` : le joueur est dans une zone sans lumière (couloir,

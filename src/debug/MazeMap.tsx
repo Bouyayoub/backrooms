@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { MAZE_CELL, MAZE_COLS, MAZE_ENTRANCE_COL, MAZE_ORIGIN, MAZE_ROWS, MAZE_WALL } from '../scene/zoneConfig'
 import { mazeWallBoxes } from '../gameplay/mazeConfig'
 import { getMazePipes } from '../gameplay/mazePipes'
+import { getBatterySpots } from '../gameplay/mazeBatteries'
 import { useMaze, useMazeMapShown } from '../gameplay/mazeState'
 import { playerPosition } from '../player/playerState'
 import { getLookState } from '../input/lookInput'
@@ -10,7 +11,7 @@ import { getLookState } from '../input/lookInput'
 // au hub), pour vérifier qu'il couvre tout le rectangle. Le Nord (+Z) est
 // en haut, l'entrée en bas. Le joueur est le point rouge, avec son regard ;
 // les passages accroupis (tuyaux en travers) sont en orange, les fuites
-// de vapeur en bleu.
+// de vapeur en bleu, les points de piles en jaune.
 
 const PIXELS_PER_METER = 9
 const MARGIN = 10
@@ -46,6 +47,9 @@ export function MazeMap() {
           ctx.arc(px(at[0]), pz(at[2]), 3.5, 0, Math.PI * 2)
           ctx.fill()
         }
+        // Points de piles
+        ctx.fillStyle = '#f2c94c'
+        for (const spot of getBatterySpots(maze)) ctx.fillRect(px(spot.x) - 4, pz(spot.z) - 4, 8, 8)
         // Entrée
         ctx.fillStyle = '#4caf50'
         const entranceX = MAZE_ORIGIN.x + (MAZE_ENTRANCE_COL + 0.5) * MAZE_CELL

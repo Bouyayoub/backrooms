@@ -75,5 +75,3 @@ export const HUB_LAMPS = [
   { x: HUB_FACE.east, z: MINUS2_HUB.maxZ - LAMP_END_GAP, yaw: -Math.PI / 2, flicker: false },
 ]
 
-// Piles au bout du couloir d'entrée (en attendant les piles du labyrinthe)
-export const CORRIDOR_BATTERY = { id: 'corridor-end', x: MINUS2_CORRIDOR_X + 0.3, z: MINUS2_CORRIDOR.maxZ - 1.2 }

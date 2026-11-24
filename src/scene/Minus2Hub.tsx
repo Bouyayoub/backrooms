@@ -15,7 +15,6 @@ import { playFlapLatch } from '../audio/soundManager'
 import {
   CABINET,
   CORK_BOARD,
-  CORRIDOR_BATTERY,
   HUB_LAMP_Y,
   HUB_LAMPS,
   MINUS2_HUB,
@@ -27,15 +26,13 @@ import {
   debugGiveFlashlight,
   getBattery,
   hasFlashlight,
-  isBatteryPicked,
   isLampTaken,
-  pickBattery,
   refillBattery,
   takeFlashlight,
   useFlashlightVersion,
 } from '../flashlight/flashlightState'
 import { FlashlightMesh, FLASHLIGHT_LENGTH, FLASHLIGHT_RADIUS } from '../flashlight/FlashlightModel'
-import { BATTERY_PICKUP_CHARGE } from '../flashlight/flashlightConfig'
+import { LooseBattery } from '../flashlight/LooseBattery'
 import { toggleMazeMap } from '../gameplay/mazeState'
 
 // HUB DU NIVEAU -2 (décor et objets ; plan dans minus2Config). Les murs,
@@ -307,56 +304,6 @@ function Workbench() {
   )
 }
 
-// --- Pile (grosse pile ronde, type LR20) -----------------------------------------------
-const batteryBodyMaterial = new THREE.MeshStandardMaterial({ color: '#1c1c1e', roughness: 0.4, metalness: 0.3 })
-const batteryBandMaterial = new THREE.MeshStandardMaterial({ color: '#c9862a', roughness: 0.35, metalness: 0.6 })
-const batteryTipMaterial = new THREE.MeshStandardMaterial({ color: '#b8b8b0', roughness: 0.25, metalness: 0.9 })
-const BATTERY_RADIUS = 0.017
-const BATTERY_LENGTH = 0.06
-
-function LooseBattery(props: { position: [number, number, number]; rotation?: [number, number, number] }) {
-  return (
-    <group {...props}>
-      <mesh material={batteryBodyMaterial} castShadow>
-        <cylinderGeometry args={[BATTERY_RADIUS, BATTERY_RADIUS, BATTERY_LENGTH * 0.62, 16]} />
-      </mesh>
-      <mesh position={[0, BATTERY_LENGTH * 0.4, 0]} material={batteryBandMaterial} castShadow>
-        <cylinderGeometry args={[BATTERY_RADIUS, BATTERY_RADIUS, BATTERY_LENGTH * 0.2, 16]} />
-      </mesh>
-      <mesh position={[0, BATTERY_LENGTH * 0.53, 0]} material={batteryTipMaterial}>
-        <cylinderGeometry args={[BATTERY_RADIUS * 0.35, BATTERY_RADIUS * 0.35, 0.006, 10]} />
-      </mesh>
-    </group>
-  )
-}
-
-// Piles à ramasser en route : redonnent BATTERY_PICKUP_CHARGE (une fois)
-function BatteryPickup({ id, x, z }: { id: string; x: number; z: number }) {
-  useFlashlightVersion()
-  const picked = isBatteryPicked(id)
-  const owned = hasFlashlight()
-  useEffect(() => {
-    if (picked || !owned) return
-    return registerInteractable({
-      id: `minus2-battery-${id}`,
-      x,
-      z,
-      maxDistance: 1.5,
-      label: 'Ramasser les piles',
-      onInteract: () => {
-        if (pickBattery(id, BATTERY_PICKUP_CHARGE)) playFlapLatch(0.6)
-      },
-    })
-  }, [id, x, z, picked, owned])
-  if (picked) return null
-  return (
-    <group position={[x, FLOOR_Y + BATTERY_RADIUS, z]}>
-      <LooseBattery position={[0, 0, 0]} rotation={[0, 0.4, Math.PI / 2]} />
-      <LooseBattery position={[0.05, 0, 0.04]} rotation={[0, -0.9, Math.PI / 2]} />
-    </group>
-  )
-}
-
 // --- Tableau en liège --------------------------------------------------------------------
 // Liège dessiné une fois (grains clairs et sombres sur fond brun) ; les
 // objets à retrouver y seront épinglés plus tard
@@ -516,7 +463,6 @@ export function Minus2Hub() {
       <Workbench />
       <CorkBoard />
       <Stairwell />
-      <BatteryPickup {...CORRIDOR_BATTERY} />
     </>
   )
 }

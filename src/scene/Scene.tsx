@@ -32,6 +32,7 @@ import { DarkEntity } from '../gameplay/DarkEntity'
 import { Maze } from './Maze'
 import { MazePipes } from './MazePipes'
 import { MazeSteam } from './MazeSteam'
+import { MazeBatteries } from './MazeBatteries'
 import { FloorAmbientLight } from './FloorAmbientLight'
 import { PoolBasin } from './PoolBasin'
 import {
@@ -432,6 +433,7 @@ export function Scene() {
       <Maze />
       <MazePipes />
       <MazeSteam />
+      <MazeBatteries />
       <DarkEntity />
       <Minus2Hub />
       {/* Faisceaux des lampes torches (la sienne, celle de l'autre joueur) :

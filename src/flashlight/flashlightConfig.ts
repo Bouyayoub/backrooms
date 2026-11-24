@@ -8,7 +8,9 @@ export const FLASHLIGHT_PATH = '/models/props/flashlight.glb'
 export const BATTERY_DURATION = 180
 // En dessous : la lumière faiblit et vacille, la jauge passe au rouge
 export const BATTERY_LOW = 0.2
-// Charge rendue par une pile trouvée dans le labyrinthe
+// Charge rendue par les piles trouvées dans le labyrinthe : 40 % (72 s).
+// Pas une batterie pleine : il resterait trop facile d'en avoir toujours
+// (seul le carton du hub la remplit)
 export const BATTERY_PICKUP_CHARGE = 0.4
 
 // Le faisceau (vraie lumière SpotLight, voir FlashlightRig)
