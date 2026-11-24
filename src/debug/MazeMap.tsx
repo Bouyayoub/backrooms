@@ -9,7 +9,8 @@ import { getLookState } from '../input/lookInput'
 // OUTIL DE DÉVELOPPEMENT : plan du labyrinthe du -2 vu de dessus (touche B
 // au hub), pour vérifier qu'il couvre tout le rectangle. Le Nord (+Z) est
 // en haut, l'entrée en bas. Le joueur est le point rouge, avec son regard ;
-// les passages accroupis (tuyaux en travers) sont en orange.
+// les passages accroupis (tuyaux en travers) sont en orange, les fuites
+// de vapeur en bleu.
 
 const PIXELS_PER_METER = 9
 const MARGIN = 10
@@ -38,6 +39,13 @@ export function MazeMap() {
         // Passages accroupis (tuyaux en travers)
         ctx.fillStyle = '#c9783a'
         for (const { box: b } of getMazePipes(maze).crouch) ctx.fillRect(px(b.minX), pz(b.maxZ), (b.maxX - b.minX) * PIXELS_PER_METER, (b.maxZ - b.minZ) * PIXELS_PER_METER)
+        // Fuites de vapeur
+        ctx.fillStyle = '#6fb7ff'
+        for (const { at } of getMazePipes(maze).leaks) {
+          ctx.beginPath()
+          ctx.arc(px(at[0]), pz(at[2]), 3.5, 0, Math.PI * 2)
+          ctx.fill()
+        }
         // Entrée
         ctx.fillStyle = '#4caf50'
         const entranceX = MAZE_ORIGIN.x + (MAZE_ENTRANCE_COL + 0.5) * MAZE_CELL

@@ -551,3 +551,49 @@ const waterGrabAudio = lazyAudio('/audio/shadow_grab_splash.mp3', () => {})
 export function playWaterGrab(volume: number) {
   playSegment(waterGrabAudio, 0, 4, volume)
 }
+
+// --- Labyrinthe du -2 : fuites de vapeur -------------------------------------
+// Souffle continu : lu en boucle par la Web Audio API (tampon décodé), sans
+// le petit trou qu'un lecteur <audio> laisse à chaque tour de boucle d'un
+// mp3. Les bords du fichier (silence ajouté par l'encodeur) sont sautés.
+type BufferLoop = { gain: GainNode; panner: StereoPannerNode }
+let steamHiss: BufferLoop | null = null
+let steamHissLoading = false
+const STEAM_HISS_EDGE = 0.06
+
+function startSteamHiss() {
+  const context = getAudioContext()
+  if (!context) return
+  steamHissLoading = true
+  fetch(resolveAssetUrl('/audio/steam_hiss.mp3'))
+    .then((response) => response.arrayBuffer())
+    .then((data) => context.decodeAudioData(data))
+    .then((buffer) => {
+      const source = context.createBufferSource()
+      source.buffer = buffer
+      source.loop = true
+      source.loopStart = STEAM_HISS_EDGE
+      source.loopEnd = buffer.duration - STEAM_HISS_EDGE
+      const gain = context.createGain()
+      gain.gain.value = 0
+      const panner = context.createStereoPanner()
+      source.connect(gain).connect(panner).connect(context.destination)
+      source.start(0, STEAM_HISS_EDGE)
+      steamHiss = { gain, panner }
+    })
+    .catch(() => {
+      // Sans son : la vapeur reste visible
+    })
+}
+
+// `volume` de 0 à 1, `pan` de -1 (gauche) à 1 (droite) ; lissés pour ne
+// pas craquer quand le joueur tourne la tête
+export function setSteamHiss(volume: number, pan: number) {
+  if (!steamHiss) {
+    if (volume > 0.005 && !steamHissLoading) startSteamHiss()
+    return
+  }
+  const context = steamHiss.gain.context
+  steamHiss.gain.gain.setTargetAtTime(Math.min(1, Math.max(0, volume)), context.currentTime, 0.12)
+  steamHiss.panner.pan.setTargetAtTime(Math.min(1, Math.max(-1, pan)), context.currentTime, 0.12)
+}

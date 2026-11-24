@@ -81,6 +81,7 @@ export function FlashlightRig() {
     if (local) {
       localDim.current = THREE.MathUtils.damp(localDim.current, nearDimFactor(localBeam.lens, localBeam.dir), 10, delta)
       local.intensity = BEAM_INTENSITY * beamPower(clock.elapsedTime) * localDim.current
+      localBeam.intensity = local.intensity
       // Un peu en retrait de la vitre : le cône ne commence pas dans le verre
       local.position.copy(localBeam.lens).addScaledVector(localBeam.dir, -0.05)
       local.target.position.copy(local.position).add(localBeam.dir)
@@ -97,11 +98,13 @@ export function FlashlightRig() {
         remoteBeam.dir.set(-Math.sin(beam.yaw) * cos, Math.sin(beam.pitch), -Math.cos(beam.yaw) * cos)
         remoteDim.current = THREE.MathUtils.damp(remoteDim.current, nearDimFactor(remoteBeam.lens, remoteBeam.dir), 10, delta)
         remote.intensity = BEAM_INTENSITY * beam.power * remoteDim.current
+        remoteBeam.intensity = remote.intensity
         remote.position.copy(remoteBeam.lens).addScaledVector(remoteBeam.dir, -0.05)
         remote.target.position.copy(remote.position).add(remoteBeam.dir)
         remote.target.updateMatrixWorld()
       } else {
         remote.intensity = 0
+        remoteBeam.intensity = 0
       }
     }
   })

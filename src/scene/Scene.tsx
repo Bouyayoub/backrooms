@@ -31,6 +31,7 @@ import { FlashlightRig } from '../flashlight/FlashlightRig'
 import { DarkEntity } from '../gameplay/DarkEntity'
 import { Maze } from './Maze'
 import { MazePipes } from './MazePipes'
+import { MazeSteam } from './MazeSteam'
 import { FloorAmbientLight } from './FloorAmbientLight'
 import { PoolBasin } from './PoolBasin'
 import {
@@ -430,6 +431,7 @@ export function Scene() {
       <CeilingGrid bounds={MINUS2_MAZE_BOUNDS} withLights={false} skin={MINUS2_THEME.ceiling} />
       <Maze />
       <MazePipes />
+      <MazeSteam />
       <DarkEntity />
       <Minus2Hub />
       {/* Faisceaux des lampes torches (la sienne, celle de l'autre joueur) :

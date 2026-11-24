@@ -27,6 +27,10 @@ const CROUCH_MIN_GAP = 2
 
 const CEILING_ROWS = 3
 const CEILING_COLS = 2
+// Fuites de vapeur : nombre visé (moins si le labyrinthe manque de colliers
+// bien espacés) et écart minimal entre deux fuites
+const LEAK_COUNT = 8
+const LEAK_MIN_GAP = 6
 const WALL_PIPE_SHARE = 0.18 // part des faces de murs qui portent un tuyau
 
 const CEILING_Y = FLOOR_Y + ROOM_HEIGHT
@@ -41,6 +45,10 @@ export type PipeCollar = { at: Vec3; axis: 'x' | 'y' | 'z'; radius: number; leng
 // tuyau en `stemFrom`)
 export type PipeValve = { at: Vec3; stemFrom: Vec3; facing: 'x' | 'z'; color: number }
 
+// Fuite de vapeur : à un collier (là où un tuyau sort d'un mur), un jet
+// qui part dans la direction `dir` (unitaire)
+export type PipeLeak = { at: Vec3; dir: Vec3 }
+
 // Passage accroupi : entre la case (c, r) et sa voisine dans `direction`
 export type CrouchPassage = { c: number; r: number; direction: Direction; box: WallBox }
 
@@ -50,6 +58,7 @@ export type MazePipes = {
   collars: PipeCollar[]
   valves: PipeValve[]
   crouch: CrouchPassage[]
+  leaks: PipeLeak[]
 }
 
 // Teintes posées sur la texture d'acier rouillé (gris, peinture verte
@@ -102,9 +111,14 @@ function generatePipes(maze: Maze): MazePipes {
   const joints: PipeJoint[] = []
   const collars: PipeCollar[] = []
   const valves: PipeValve[] = []
+  // Colliers où une fuite est possible : côté (+1 / -1 le long du tuyau)
+  // où le tuyau sort du mur, et face de mur que longe le tuyau (tuyaux
+  // muraux : la vapeur part vers le couloir)
+  type LeakCandidate = { at: Vec3; axis: 'x' | 'z'; side: 1 | -1; wallNormal?: [number, number] }
+  const leakCandidates: LeakCandidate[] = []
 
   // Colliers aux traversées de murs d'un tuyau droit le long de X ou de Z
-  const addWallCollars = (seg: PipeSegment, axis: 'x' | 'z') => {
+  const addWallCollars = (seg: PipeSegment, axis: 'x' | 'z', wallNormal?: [number, number]) => {
     const other = axis === 'x' ? 2 : 0
     const along = axis === 'x' ? 0 : 2
     const from = Math.min(seg.a[along], seg.b[along])
@@ -119,6 +133,7 @@ function generatePipes(maze: Maze): MazePipes {
         const at: Vec3 = [...seg.a]
         at[along] = face
         collars.push({ at, axis, radius: seg.radius * 1.35, length: 0.08, color: COLLAR_COLOR })
+        leakCandidates.push({ at, axis, side: face === maxA ? 1 : -1, wallNormal })
       }
     }
   }
@@ -178,7 +193,8 @@ function generatePipes(maze: Maze): MazePipes {
       seg.a = [ax, y, az]
       seg.b = [bx, y, bz]
       segments.push(seg)
-      addWallCollars(seg, alongX ? 'x' : 'z')
+      const normal: [number, number] = alongX ? [0, side] : [side, 0]
+      addWallCollars(seg, alongX ? 'x' : 'z', normal)
       // Bouts : dans un mur voisin, sinon coude vers le plafond ou le sol
       for (const end of [seg.a, seg.b]) {
         const outward = end === seg.a ? -0.05 : 0.05
@@ -226,7 +242,34 @@ function generatePipes(maze: Maze): MazePipes {
     crouch.push(passage)
   }
 
-  return { segments, joints, collars, valves, crouch }
+  // --- 4. Fuites de vapeur -----------------------------------------------------
+  // Tirage à part (le reste du labyrinthe ne change pas). Seulement aux
+  // colliers visibles : du côté où le tuyau sort dans un couloir.
+  const leakRandom = seededRandom((maze.seed ^ 0x51ed270b) >>> 0)
+  const leaks: PipeLeak[] = []
+  for (const cand of shuffled(leakCandidates, leakRandom)) {
+    if (leaks.length >= LEAK_COUNT) break
+    const along = cand.axis === 'x' ? 0 : 2
+    const at: Vec3 = [...cand.at]
+    at[along] += cand.side * 0.07
+    if (insideWall(at[0], at[2]) || !insideMaze(at[0], at[2])) continue
+    if (leaks.some((l) => Math.hypot(l.at[0] - at[0], l.at[2] - at[2]) < LEAK_MIN_GAP)) continue
+    // Jet perpendiculaire au tuyau : vers le couloir pour un tuyau mural,
+    // d'un côté ou de l'autre pour un tuyau de plafond, un peu vers le bas
+    let [hx, hz] = cand.wallNormal ?? (cand.axis === 'x' ? [0, leakRandom() < 0.5 ? -1 : 1] : [leakRandom() < 0.5 ? -1 : 1, 0])
+    // Et le long du tuyau, en s'écartant du mur d'où il sort : collée à ce
+    // mur, la moitié de chaque bouffée y serait coupée net
+    const away = cand.side * (0.5 + leakRandom() * 0.4)
+    if (cand.axis === 'x') hx += away
+    else hz += away
+    // Près du sol (tuyau mural bas), jamais vers le bas
+    const low = cand.at[1] < FLOOR_Y + 0.6
+    const vy = cand.wallNormal ? (low ? leakRandom() * 0.4 : (leakRandom() - 0.4) * 0.8) : -0.2 - leakRandom() * 0.5
+    const length = Math.hypot(hx, vy, hz)
+    leaks.push({ at, dir: [hx / length, vy / length, hz / length] })
+  }
+
+  return { segments, joints, collars, valves, crouch, leaks }
 }
 
 // Faisceau de tuyaux en travers du passage, scellé dans les murs des deux

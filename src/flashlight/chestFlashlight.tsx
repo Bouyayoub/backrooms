@@ -19,9 +19,12 @@ export type ChestBeam = {
   dir: THREE.Vector3
   // La position de la vitre a été calculée (personnage présent)
   placed: boolean
+  // Intensité actuelle de la vraie lumière (0 = éteinte), écrite par
+  // FlashlightRig : sert aux effets éclairés « à la main » (fumée)
+  intensity: number
 }
-export const localBeam: ChestBeam = { lens: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), placed: false }
-export const remoteBeam: ChestBeam = { lens: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), placed: false }
+export const localBeam: ChestBeam = { lens: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), placed: false, intensity: 0 }
+export const remoteBeam: ChestBeam = { lens: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), placed: false, intensity: 0 }
 
 // Position sur la poitrine, dans le repère du torse (mètres) : vers
 // l'avant, vers le haut, vers la gauche du personnage
