@@ -1,4 +1,4 @@
-import { FLOOR_Y } from '../scene/dimensions'
+import { FLOOR_Y, WALL_THICKNESS } from '../scene/dimensions'
 import { MAZE_CELL, MAZE_COLS, MAZE_ENTRANCE_COL, MAZE_ROWS, MAZE_WALL, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 import type { Floor } from '../board/objectives'
 import { seededRandom } from '../gameplay/mirrorState'
@@ -9,20 +9,22 @@ import { getDecoySpots } from '../gameplay/mazeDecoys'
 // EMPLACEMENTS DES OBJETS. Aux niveaux 0 et -1 ils sont fixes : sol plat et
 // atteignable, près d'un mur, loin des passages, des énigmes et des
 // commandes. Il y en a un peu plus que d'objets : certains restent vides. Au
-// -2, ils dépendent du labyrinthe de la partie. Aucun dans les hubs. Quel
-// objet est où : objectLayout.
+// -2, ils dépendent du labyrinthe de la partie. Aucun dans la salle où
+// l'on arrive : 'spawn' au niveau 0, le hub aux autres étages. Quel objet est
+// où : objectLayout.
 
 export type Spot = { x: number; y: number; z: number; yaw: number }
 
 // [salle, distance au mur minX, distance au mur minZ, hauteur du sol]
 const GROUND: Record<0 | -1, [ZoneId, number, number, number?][]> = {
   0: [
-    ['spawn', 0.7, 0.7],
-    ['spawn', 7.1, 7.3],
-    ['spawn', 0.7, 7.1],
+    ['hub', 15.1, 0.7],
+    ['hub', 0.7, 15.1],
+    ['hub', 15.1, 15.1],
+    ['hub', 0.7, 0.9],
+    ['hub', 10.7, 7.9],
     ['second-room', 0.7, 7.3],
     ['second-room', 7.1, 0.7],
-    ['spawn', 7.1, 0.7],
     ['sync-buttons-room', 0.9, 0.7],
     ['sync-buttons-room', 11.3, 13.1],
     ['sync-buttons-room', 0.9, 11.3],
@@ -89,14 +91,17 @@ function groundSpots(floor: 0 | -1): Spot[] {
   })
 }
 
-// Sur les murs (tags) : face au +Z, juste devant le mur minZ de la salle (un
-// mur plein, donc un simple plan)
+// Sur les murs (tags) : face au +Z, juste devant le mur minZ de la salle. Un
+// mur percé (hub) est épais (WALL_THICKNESS), un mur plein est un simple plan
+const HUB = getZoneBounds('hub')
 const SYNC = getZoneBounds('sync-buttons-room')
 const VENT = getZoneBounds('vent-room')
 const CODE_B = getZoneBounds('code-b-room')
 const VENT_EXIT = getZoneBounds('vent-exit-room')
 const WALL_Y = FLOOR_Y + 1.55
 const WALL_SPOTS: Spot[] = [
+  { x: 5.6, y: WALL_Y, z: HUB.minZ + WALL_THICKNESS / 2 + 0.012, yaw: 0 },
+  { x: -5.6, y: WALL_Y, z: HUB.minZ + WALL_THICKNESS / 2 + 0.012, yaw: 0 },
   { x: (CODE_B.minX + CODE_B.maxX) / 2, y: WALL_Y, z: CODE_B.minZ + 0.012, yaw: 0 },
   { x: (VENT_EXIT.minX + VENT_EXIT.maxX) / 2, y: WALL_Y, z: VENT_EXIT.minZ + 0.012, yaw: 0 },
   { x: (SYNC.minX + SYNC.maxX) / 2, y: WALL_Y, z: SYNC.minZ + 0.012, yaw: 0 },
