@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { useGLTF, useTexture } from '@react-three/drei'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { buildTiledBoxes, type TiledBox } from './tiledGeometry'
 import { setGroundSurface, removeGroundSurface } from './ground'
 import { setCollider, removeCollider } from './colliders'
 import { POOL_THEME } from './roomThemes'
-import { useSkinMaterial, getEnvironmentMap } from './skinMaterial'
+import { useSkinMaterial } from './skinMaterial'
+import { addRoomFill } from './roomFill'
 import { tileTexture } from './textureUtils'
 import { TileStairs, type TileStairsDef } from './TileStairs'
 import { ModelBoundary } from './ModelBoundary'
@@ -530,14 +531,14 @@ const GENERATOR_PATH = '/models/props/pump_motor.glb'
 const GENERATOR_HEIGHT = 0.95
 // Démarrage : secousses fortes et hachées, puis régime stable
 const GENERATOR_START_TIME = 1.6
-// Reflets de la pièce d'environnement : sans eux, ses parties métalliques
-// paraissent noires (comme le métal de l'ascenseur, voir skinMaterial)
-const GENERATOR_ENV_INTENSITY = 0.8
+// Lumière de la salle sur le générateur (voir roomFill) : ses parties
+// métalliques paraissaient noires, ou grises avec la carte de reflets
+const GENERATOR_FILL_TINT = '#f1ead9'
+const GENERATOR_FILL = 0.4
 
 // Copie du modèle avec ses propres matériaux (ceux de la pompe de A2 ne
 // changent pas)
 function GeneratorModel() {
-  const gl = useThree((state) => state.gl)
   const { scene } = useGLTF(GENERATOR_PATH)
   const { model, materials } = useMemo(() => {
     const model = fitModel(scene, { height: GENERATOR_HEIGHT })
@@ -546,13 +547,13 @@ function GeneratorModel() {
       const mesh = object as THREE.Mesh
       if (!mesh.isMesh) return
       const material = (mesh.material as THREE.MeshStandardMaterial).clone()
-      material.envMap = getEnvironmentMap(gl)
-      material.envMapIntensity = GENERATOR_ENV_INTENSITY
+      addRoomFill(material, GENERATOR_FILL_TINT)
+      material.emissiveIntensity = GENERATOR_FILL
       mesh.material = material
       materials.push(material)
     })
     return { model, materials }
-  }, [scene, gl])
+  }, [scene])
   useEffect(() => () => materials.forEach((material) => material.dispose()), [materials])
   return <primitive object={model} />
 }

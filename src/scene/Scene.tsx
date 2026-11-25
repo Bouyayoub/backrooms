@@ -4,7 +4,6 @@ import { CeilingLightPool } from './CeilingLightPool'
 import { FULLY_LIT_SINGLE_FLICKER, DIM_WITH_OUTAGES } from './ceilingPresets'
 import { SecretWall } from '../gameplay/SecretWall'
 import { SightBaffleWalls } from '../gameplay/SightBaffleWalls'
-import { TeddyBear } from '../gameplay/TeddyBear'
 import { DividerWall } from '../gameplay/DividerWall'
 import { Door } from '../gameplay/Door'
 import { PressurePlates } from '../gameplay/PressurePlate'
@@ -35,7 +34,7 @@ import { MazePipes } from './MazePipes'
 import { MazeSteam } from './MazeSteam'
 import { MazeBatteries } from './MazeBatteries'
 import { TeddyDecoy } from '../gameplay/TeddyDecoy'
-import { Level0Objects } from '../gameplay/Level0Objects'
+import { WorldObjects } from '../objects/WorldObjects'
 import { FloorAmbientLight } from './FloorAmbientLight'
 import { PoolBasin } from './PoolBasin'
 import {
@@ -218,7 +217,6 @@ const MINUS2_MAZE_OPENINGS: WallOpenings = {
 export function Scene() {
   const showSecondRoomShell = useDebugFlag('secondRoomShell')
   const showSightBaffleWalls = useDebugFlag('sightBaffleWalls')
-  const showTeddyBear = useDebugFlag('teddyBear')
 
   return (
     <>
@@ -244,7 +242,7 @@ export function Scene() {
       <ObjectiveBoard />
       <TelephoneBooth />
       <SecretWall />
-      <Level0Objects />
+      <WorldObjects />
 
       {/* Deuxième salle, derrière le mur secret */}
       {showSecondRoomShell && (
@@ -252,7 +250,6 @@ export function Scene() {
       )}
       <CeilingGrid preset={FULLY_LIT_SINGLE_FLICKER} bounds={SECOND_ROOM_BOUNDS} />
       {showSightBaffleWalls && <SightBaffleWalls />}
-      {showTeddyBear && <TeddyBear />}
       {/* Frontière avec le hub : un sas, un mur avec une porte au centre,
           ouverte seulement tant qu'une des deux plaques (une de chaque
           côté) est pressée. */}

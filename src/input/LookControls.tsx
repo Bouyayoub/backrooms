@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import { applyLookDelta } from './lookInput'
-import { HAS_MOUSE, isPointerLocked, lockPointer, subscribePointerLock, unlockPointer } from './pointerLock'
+import { HAS_MOUSE, isPointerLocked, lockPointer, relockDelay, subscribePointerLock, unlockPointer } from './pointerLock'
 import { getCameraBlend } from '../player/playerState'
 import { getSettings } from '../settings/settings'
 import { isOverlayOpen, subscribeOverlays } from '../ui/overlays'
@@ -65,13 +65,31 @@ export function LookControls() {
       applyLookDelta(e.movementX * scale, e.movementY * scale)
     }
 
+    // Souris pas capturée en pleine partie (Échap a rangé l'appareil photo, ou
+    // le navigateur a refusé) : reprise au premier geste, sans devoir cliquer.
+    // Trop tôt après une capture perdue, le navigateur refuse : on réessaie
+    // dès que possible.
+    let retry: number | undefined
+    const recapture = () => {
+      window.clearTimeout(retry)
+      if (!capture || isPointerLocked() || isOverlayOpen() || isPlayerDead()) return
+      const delay = relockDelay()
+      if (delay === 0) lockPointer(element)
+      else retry = window.setTimeout(recapture, delay + 30)
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' && !(e.target instanceof HTMLInputElement)) recapture()
+    }
+
     // Capture perdue sans qu'un écran se soit ouvert : le joueur a appuyé
     // sur Échap (ou changé de fenêtre)
     const stopLock = subscribePointerLock(() => {
       activePointerId.current = null
       if (isPointerLocked() || isOverlayOpen() || isPlayerDead()) return
-      if (isViewfinderOpen()) closeViewfinder()
-      else openPause()
+      if (isViewfinderOpen()) {
+        closeViewfinder()
+        recapture()
+      } else openPause()
     })
 
     // Un écran s'ouvre : le curseur revient. Il se ferme : on le reprend
@@ -82,7 +100,7 @@ export function LookControls() {
       wasOpen = open
       if (!capture) return
       if (open) unlockPointer()
-      else lockPointer(element)
+      else recapture()
     })
 
     // Clic droit : action du jeu, pas le menu du navigateur
@@ -94,6 +112,7 @@ export function LookControls() {
     element.addEventListener('pointercancel', onPointerUp)
     element.addEventListener('contextmenu', onContextMenu)
     document.addEventListener('mousemove', onMouseMove)
+    window.addEventListener('keydown', onKeyDown)
 
     return () => {
       stopLock()
@@ -104,6 +123,8 @@ export function LookControls() {
       element.removeEventListener('pointercancel', onPointerUp)
       element.removeEventListener('contextmenu', onContextMenu)
       document.removeEventListener('mousemove', onMouseMove)
+      window.removeEventListener('keydown', onKeyDown)
+      window.clearTimeout(retry)
     }
   }, [gl])
 

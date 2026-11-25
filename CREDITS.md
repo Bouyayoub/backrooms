@@ -82,6 +82,61 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `props/mirror.glb` | Mirror B (miroirs de la salle B3) | DudleyLong / Dumokan Art (Sketchfab) | https://sketchfab.com/3d-models/mirror-b-cc2cc732368a44e8b3ad17d0ae0d86d0 | CC BY 4.0 |
 | `props/security_light.glb` | Security Light (capteur de la salle B3) | Maximilian Schuster (Poly Haven) | https://polyhaven.com/a/security_light | CC0 |
 | `props/laser_emitter.glb` | Security Camera 02 (boîtier du laser de la salle B3) | Garrison Gager, Yann Kervran (Poly Haven) | https://polyhaven.com/a/security_camera_02 | CC0 |
+| `objects/WetFloorSign_01.glb` | Wet Floor Sign 01 | Fran Calvente (Poly Haven) | https://polyhaven.com/a/WetFloorSign_01 | CC0 |
+| `objects/SchoolChair_01.glb` | School Chair 01 | Ethan Place (Poly Haven) | https://polyhaven.com/a/SchoolChair_01 | CC0 |
+| `objects/WoodenChair_01.glb` | Wooden Chair 01 | Jake Mobley (Poly Haven) | https://polyhaven.com/a/WoodenChair_01 | CC0 |
+| `objects/carved_wooden_elephant.glb` | Carved Wooden Elephant | Greg Zaal (Poly Haven) | https://polyhaven.com/a/carved_wooden_elephant | CC0 |
+| `objects/wheelchair_01.glb` | Wheelchair 01 | Garreth Dean (Poly Haven) | https://polyhaven.com/a/wheelchair_01 | CC0 |
+| `objects/industrial_storage_cart.glb` | Industrial Storage Cart | Jule Bielitz (Poly Haven) | https://polyhaven.com/a/industrial_storage_cart | CC0 |
+| `objects/Television_01.glb` | Television 01 | Gabriel Radić (Poly Haven) | https://polyhaven.com/a/Television_01 | CC0 |
+| `objects/television_02.glb` | Television 02 | Benny Weimer (Poly Haven) | https://polyhaven.com/a/television_02 | CC0 |
+| `objects/vintage_microwave.glb` | Vintage Microwave | Adam Nekola (Poly Haven) | https://polyhaven.com/a/vintage_microwave | CC0 |
+| `objects/vintage_grandfather_clock_01.glb` | Vintage Grandfather Clock 01 | Yann Kervran, James Ray Cock (Poly Haven) | https://polyhaven.com/a/vintage_grandfather_clock_01 | CC0 |
+| `objects/mantel_clock_01.glb` | Mantel Clock 01 | Yann Kervran, Rico Cilliers (Poly Haven) | https://polyhaven.com/a/mantel_clock_01 | CC0 |
+| `objects/vintage_suitcase.glb` | Vintage Suitcase | Maximilian Schuster (Poly Haven) | https://polyhaven.com/a/vintage_suitcase | CC0 |
+| `objects/wooden_crate_01.glb` | Wooden Crate 01 | James Ray Cock (Poly Haven) | https://polyhaven.com/a/wooden_crate_01 | CC0 |
+| `objects/boombox.glb` | Boombox | Thomas Paul Mouilleron (Poly Haven) | https://polyhaven.com/a/boombox | CC0 |
+| `objects/cassette_player.glb` | Cassette Player | Oday Abuzaeed (Poly Haven) | https://polyhaven.com/a/cassette_player | CC0 |
+| `objects/Ukulele_01.glb` | Ukulele 01 | Joseph Burgan (Poly Haven) | https://polyhaven.com/a/Ukulele_01 | CC0 |
+| `objects/baseball_bat.glb` | Baseball Bat | Enrique Martín (Poly Haven) | https://polyhaven.com/a/baseball_bat | CC0 |
+| `objects/rubber_duck_toy.glb` | Rubber Duck Toy | Plat251 (Poly Haven) | https://polyhaven.com/a/rubber_duck_toy | CC0 |
+| `objects/football.glb` | Football | Amal Kumar (Poly Haven) | https://polyhaven.com/a/football | CC0 |
+| `objects/lifebuoy.glb` | Lifebuoy | Hank Kaamura (Poly Haven) | https://polyhaven.com/a/lifebuoy | CC0 |
+| `objects/ocean_buoy.glb` | Ocean Buoy | Mateusz Sadek (Poly Haven) | https://polyhaven.com/a/ocean_buoy | CC0 |
+| `objects/life_jacket.glb` | Life Jacket | PierreB3D (Poly Haven) | https://polyhaven.com/a/life_jacket | CC0 |
+| `objects/fishermans_hat.glb` | Fishermans Hat | PierreB3D (Poly Haven) | https://polyhaven.com/a/fishermans_hat | CC0 |
+| `objects/bronze_shark_statue.glb` | Bronze Shark Statue | Tina (Poly Haven) | https://polyhaven.com/a/bronze_shark_statue | CC0 |
+| `objects/bronze_whale_statue.glb` | Bronze Whale Statue | Tina (Poly Haven) | https://polyhaven.com/a/bronze_whale_statue | CC0 |
+| `objects/bronze_ray_statue.glb` | Bronze Ray Statue | Tina (Poly Haven) | https://polyhaven.com/a/bronze_ray_statue | CC0 |
+| `objects/garden_gnome.glb` | Garden Gnome | Bhargav Kubal (Poly Haven) | https://polyhaven.com/a/garden_gnome | CC0 |
+| `objects/concrete_cat_statue.glb` | Concrete Cat Statue | Rico Cilliers, Riley Queen (Poly Haven) | https://polyhaven.com/a/concrete_cat_statue | CC0 |
+| `objects/rubber_boots.glb` | Rubber Boots | L (Poly Haven) | https://polyhaven.com/a/rubber_boots | CC0 |
+| `objects/garden_gloves_01.glb` | Garden Gloves 01 | Satyaki Mandal (Poly Haven) | https://polyhaven.com/a/garden_gloves_01 | CC0 |
+| `objects/plastic_monobloc_chair_01.glb` | Plastic Monobloc Chair 01 | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/plastic_monobloc_chair_01 | CC0 |
+| `objects/metal_stool_01.glb` | Metal Stool 01 | Ulan Cabanilla (Poly Haven) | https://polyhaven.com/a/metal_stool_01 | CC0 |
+| `objects/dutch_ship_medium.glb` | Dutch Ship Medium | James Ray Cock, Rico Cilliers, Nicolò Zubbini (Poly Haven) | https://polyhaven.com/a/dutch_ship_medium | CC0 |
+| `objects/treasure_chest.glb` | Treasure Chest | Rico Cilliers (Poly Haven) | https://polyhaven.com/a/treasure_chest | CC0 |
+| `objects/watering_can_metal_01.glb` | Watering Can Metal 01 | Charles Nderitu (Poly Haven) | https://polyhaven.com/a/watering_can_metal_01 | CC0 |
+| `objects/wooden_bucket_01.glb` | Wooden Bucket 01 | James Ray Cock (Poly Haven) | https://polyhaven.com/a/wooden_bucket_01 | CC0 |
+| `objects/old_tyre.glb` | Old Tyre | MP (Poly Haven) | https://polyhaven.com/a/old_tyre | CC0 |
+| `objects/rusted_wheel_rim_01.glb` | Rusted Wheel Rim 01 | John Hutcheson (Poly Haven) | https://polyhaven.com/a/rusted_wheel_rim_01 | CC0 |
+| `objects/old_gas_mask.glb` | Old Gas Mask | Michał Wiśniewski (Poly Haven) | https://polyhaven.com/a/old_gas_mask | CC0 |
+| `objects/marble_bust_01.glb` | Marble Bust 01 | Rico Cilliers (Poly Haven) | https://polyhaven.com/a/marble_bust_01 | CC0 |
+| `objects/vintage_video_camera.glb` | Vintage Video Camera | James Ray Cock, Jenelle van Heerden (Poly Haven) | https://polyhaven.com/a/vintage_video_camera | CC0 |
+| `objects/vintage_binocular.glb` | Vintage Binoculars | Luke (Poly Haven) | https://polyhaven.com/a/vintage_binocular | CC0 |
+| `objects/bull_head.glb` | Bull Head | Tina (Poly Haven) | https://polyhaven.com/a/bull_head | CC0 |
+| `objects/horse_head.glb` | Horse Head | Tina (Poly Haven) | https://polyhaven.com/a/horse_head | CC0 |
+| `objects/lion_head.glb` | Lion Head | Tina (Poly Haven) | https://polyhaven.com/a/lion_head | CC0 |
+| `objects/industrial_microscope.glb` | Industrial Microscope | Lukas Walzer (Poly Haven) | https://polyhaven.com/a/industrial_microscope | CC0 |
+| `objects/vintage_microscope.glb` | Vintage Microscope | Luis José Fernández Rodríguez (Poly Haven) | https://polyhaven.com/a/vintage_microscope | CC0 |
+| `objects/metal_jerrycan.glb` | Metal Jerrycan | Sean Buckley (Poly Haven) | https://polyhaven.com/a/metal_jerrycan | CC0 |
+| `objects/metal_jerrycan_green.glb` | Metal Jerrycan Green | Ulan Cabanilla (Poly Haven) | https://polyhaven.com/a/metal_jerrycan_green | CC0 |
+| `objects/metal_toolbox.glb` | Metal Toolbox | Mateusz Sadek (Poly Haven) | https://polyhaven.com/a/metal_toolbox | CC0 |
+| `objects/medical_box.glb` | Medical Box | Ulan Cabanilla (Poly Haven) | https://polyhaven.com/a/medical_box | CC0 |
+| `objects/vintage_oil_lamp.glb` | Vintage Oil Lamp | Monsta3D (Poly Haven) | https://polyhaven.com/a/vintage_oil_lamp | CC0 |
+| `objects/Lantern_01.glb` | Lantern 01 | Rajil Jose Macatangay (Poly Haven) | https://polyhaven.com/a/Lantern_01 | CC0 |
+| `objects/metal_detector.glb` | Metal Detector | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/metal_detector | CC0 |
+| `objects/rusted_spade_01.glb` | Rusted Spade 01 | Blemonade (Poly Haven) | https://polyhaven.com/a/rusted_spade_01 | CC0 |
 | `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
 
 ## Textures (`public/textures/`)

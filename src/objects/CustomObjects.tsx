@@ -1,39 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { FLOOR_Y, WALL_THICKNESS } from '../scene/dimensions'
-import { FittedModel } from '../scene/FittedModel'
-import { setCollider, removeCollider } from '../scene/colliders'
-import { registerDetectable } from '../photo/objectDetection'
-import { getZoneBounds } from '../scene/zoneConfig'
 
-// OBJETS À PHOTOGRAPHIER DU NIVEAU 0 (liste : board/objectives ; l'ours en
-// peluche est à part, voir TeddyBear) : deux panneaux stop, une chaise à
-// l'envers, un tag. Le panneau et le tag sont faits en code, faute de modèle
-// libre de droits.
-
-const MAX_PHOTO_DISTANCE = 8
-
-// Rend un objet photographiable : sphère de `radius` m autour de (x, y, z)
-function useDetectable(instanceId: string, objectiveId: string, x: number, y: number, z: number, radius: number) {
-  useEffect(
-    () =>
-      registerDetectable({
-        instanceId,
-        objectiveId,
-        center: new THREE.Vector3(x, y, z),
-        radius,
-        maxDistance: MAX_PHOTO_DISTANCE,
-      }),
-    [instanceId, objectiveId, x, y, z, radius],
-  )
-}
-
-function useObstacle(id: string, x: number, z: number, half: number, height: number) {
-  useEffect(() => {
-    setCollider(id, { minX: x - half, maxX: x + half, minZ: z - half, maxZ: z + half, topY: FLOOR_Y + height, blocksCamera: false })
-    return () => removeCollider(id)
-  }, [id, x, z, half, height])
-}
+// OBJETS FAITS EN CODE, faute de modèle libre de droits : le panneau stop
+// (posé au sol) et les tags (sur un mur). Placement : WorldObjects.
 
 // --- Panneau stop -------------------------------------------------------------
 const SIGN_RADIUS = 0.38 // du centre aux coins
@@ -90,9 +59,7 @@ function makeStopTexture() {
   return texture
 }
 
-function StopSign({ id, x, z, yaw, lean = 0 }: { id: string; x: number; z: number; yaw: number; lean?: number }) {
-  useDetectable(id, 'stop-sign', x, FLOOR_Y + SIGN_Y, z, SIGN_RADIUS)
-  useObstacle(id, x, z, 0.22, SIGN_Y)
+export function StopSign() {
   const { plate, material } = useMemo(() => {
     const plate = new THREE.ShapeGeometry(octagon(SIGN_RADIUS))
     // Coordonnées de texture : le carré qui contient l'octogone
@@ -112,7 +79,7 @@ function StopSign({ id, x, z, yaw, lean = 0 }: { id: string; x: number; z: numbe
     [plate, material],
   )
   return (
-    <group position={[x, FLOOR_Y, z]} rotation={[0, yaw, lean]}>
+    <group rotation={[0, 0, 0.05]}>
       <mesh position={[0, 0.06, 0]} material={baseMaterial} receiveShadow>
         <cylinderGeometry args={[0.2, 0.24, 0.12, 16]} />
       </mesh>
@@ -125,34 +92,13 @@ function StopSign({ id, x, z, yaw, lean = 0 }: { id: string; x: number; z: numbe
   )
 }
 
-// --- Chaise à l'envers -----------------------------------------------------------
-const CHAIR_PATH = '/models/props/chair.glb'
-const CHAIR_HEIGHT = 0.95
-
-function UpsideDownChair({ x, z, yaw }: { x: number; z: number; yaw: number }) {
-  useDetectable('upside-down-chair-1', 'upside-down-chair', x, FLOOR_Y + CHAIR_HEIGHT / 2, z, 0.5)
-  useObstacle('upside-down-chair', x, z, 0.28, CHAIR_HEIGHT)
-  return (
-    <group position={[x, FLOOR_Y + CHAIR_HEIGHT, z]} rotation={[0, yaw, Math.PI]}>
-      <FittedModel path={CHAIR_PATH} height={CHAIR_HEIGHT} />
-    </group>
-  )
-}
-
-// --- Tag (bombe de peinture sur le papier peint) -------------------------------------
+// --- Tags (bombe de peinture sur le papier peint) -------------------------------------
 const TAG_WIDTH = 1.9
 const TAG_HEIGHT = 1.1
 
-function makeTagTexture() {
-  const w = 768
-  const h = Math.round((w * TAG_HEIGHT) / TAG_WIDTH)
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  const c = canvas.getContext('2d')!
-  c.lineCap = c.lineJoin = 'round'
-  // Lettrage rapide « NO EXIT » : traits épais, bord flou, coulures
-  const strokes: [number, number][][] = [
+// Lettres tracées à la bombe : des traits, repère de 768 px de large
+const LETTERS: Record<'no-exit' | 'exit', [number, number][][]> = {
+  'no-exit': [
     [[60, 250], [60, 90], [140, 250], [140, 90]],
     [[230, 170], [215, 100], [180, 100], [168, 170], [180, 245], [215, 245], [230, 170]],
     [[400, 95], [310, 95], [310, 250], [405, 250]],
@@ -162,13 +108,34 @@ function makeTagTexture() {
     [[565, 90], [565, 250]],
     [[600, 95], [710, 95]],
     [[655, 95], [655, 250]],
-  ]
+  ],
+  exit: [
+    [[150, 95], [60, 95], [60, 250], [155, 250]],
+    [[60, 170], [135, 168]],
+    [[185, 90], [270, 250]],
+    [[270, 90], [185, 250]],
+    [[315, 90], [315, 250]],
+    [[350, 95], [460, 95]],
+    [[405, 95], [405, 250]],
+    [[520, 172], [710, 172]],
+    [[640, 110], [710, 172], [640, 236]],
+  ],
+}
+
+function makeTagTexture(text: 'no-exit' | 'exit') {
+  const w = 768
+  const h = Math.round((w * TAG_HEIGHT) / TAG_WIDTH)
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const c = canvas.getContext('2d')!
+  c.lineCap = c.lineJoin = 'round'
   const draw = (color: string, width: number, blur: number) => {
     c.strokeStyle = color
     c.lineWidth = width
     c.shadowColor = color
     c.shadowBlur = blur
-    for (const points of strokes) {
+    for (const points of LETTERS[text]) {
       c.beginPath()
       points.forEach(([x, y], i) => (i === 0 ? c.moveTo(x, y) : c.lineTo(x, y)))
       c.stroke()
@@ -178,7 +145,7 @@ function makeTagTexture() {
   draw('rgba(126, 22, 26, 0.95)', 14, 4)
   c.shadowBlur = 0
   c.fillStyle = 'rgba(126, 22, 26, 0.85)'
-  for (const x of [62, 140, 312, 565, 655]) c.fillRect(x - 3, 250, 6, 30 + ((x * 37) % 90))
+  for (const x of text === 'exit' ? [62, 187, 315, 405] : [62, 140, 312, 565, 655]) c.fillRect(x - 3, 250, 6, 30 + ((x * 37) % 90))
   c.strokeStyle = 'rgba(20, 16, 14, 0.85)'
   c.lineWidth = 10
   c.beginPath()
@@ -191,36 +158,13 @@ function makeTagTexture() {
   return texture
 }
 
-function GraffitiTag({ x, z }: { x: number; z: number }) {
-  const y = FLOOR_Y + 1.55
-  useDetectable('graffiti-tag-1', 'graffiti-tag', x, y, z, TAG_WIDTH * 0.35)
-  const texture = useMemo(() => makeTagTexture(), [])
+export function Tag({ text }: { text: 'no-exit' | 'exit' }) {
+  const texture = useMemo(() => makeTagTexture(text), [text])
   useEffect(() => () => texture.dispose(), [texture])
   return (
-    <mesh position={[x, y, z]} rotation={[0, 0, 0.04]}>
+    <mesh rotation={[0, 0, 0.04]}>
       <planeGeometry args={[TAG_WIDTH, TAG_HEIGHT]} />
       <meshLambertMaterial map={texture} transparent depthWrite={false} />
     </mesh>
-  )
-}
-
-// --- Emplacements ----------------------------------------------------------------
-const HUB = getZoneBounds('hub')
-const SYNC = getZoneBounds('sync-buttons-room')
-const VENT_EXIT = getZoneBounds('vent-exit-room')
-const CODE_B = getZoneBounds('code-b-room')
-
-export function Level0Objects() {
-  return (
-    <>
-      {/* Salle des boutons synchronisés : dans le coin de la porte */}
-      <StopSign id="stop-sign-1" x={SYNC.maxX - 1.1} z={SYNC.maxZ - 1.1} yaw={-Math.PI * 0.75} lean={0.05} />
-      {/* Salle B, derrière le conduit */}
-      <StopSign id="stop-sign-2" x={VENT_EXIT.minX + 1} z={VENT_EXIT.maxZ - 1} yaw={Math.PI * 0.75} lean={-0.08} />
-      {/* Salle du circuit : coin du fond */}
-      <UpsideDownChair x={CODE_B.maxX - 0.9} z={CODE_B.minZ + 0.9} yaw={0.6} />
-      {/* Hub : au fond, derrière la rangée de piliers, à côté de l'ascenseur */}
-      <GraffitiTag x={5.6} z={HUB.minZ + WALL_THICKNESS / 2 + 0.012} />
-    </>
   )
 }

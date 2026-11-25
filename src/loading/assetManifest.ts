@@ -1,3 +1,5 @@
+import { OBJECT_MODELS } from '../objects/objectCatalog'
+
 // Liste de TOUS les fichiers de public/ dont le jeu a besoin, téléchargés
 // d'un coup derrière l'écran de chargement (voir assetLoader). Un fichier
 // oublié ici fonctionne quand même — il sera simplement téléchargé à
@@ -7,6 +9,8 @@ export const ASSET_PATHS = [
   // Modèles 3D
   '/models/character/character.glb',
   '/models/props/teddy_bear.glb',
+  // Objets à photographier et leurres des trois étages
+  ...OBJECT_MODELS,
   '/models/props/telephone_booth.glb',
   '/models/monster/monster.glb',
   '/models/monster/smiler.glb',

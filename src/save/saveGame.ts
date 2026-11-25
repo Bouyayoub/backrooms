@@ -40,6 +40,7 @@ const WORLD_EVENTS = new Set([
   'f-level',
   'maze-seed',
   'maze-battery-taken',
+  'objects-seed',
 ])
 
 // Pas de sauvegarde pendant un départ de debug ou un tournage : elle

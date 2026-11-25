@@ -4,6 +4,8 @@ import { mazeWallBoxes } from '../gameplay/mazeConfig'
 import { getMazePipes } from '../gameplay/mazePipes'
 import { getBatterySpots } from '../gameplay/mazeBatteries'
 import { getDecoySpots } from '../gameplay/mazeDecoys'
+import { getLayout } from '../objects/objectLayout'
+import { objectsOf } from '../objects/objectCatalog'
 import { useMaze, useMazeMapShown } from '../gameplay/mazeState'
 import { playerPosition } from '../player/playerState'
 import { getLookState } from '../input/lookInput'
@@ -12,7 +14,7 @@ import { getLookState } from '../input/lookInput'
 // au hub), pour vérifier qu'il couvre tout le rectangle. Le Nord (+Z) est
 // en haut, l'entrée en bas. Le joueur est le point rouge, avec son regard ;
 // les passages accroupis (tuyaux en travers) sont en orange, les fuites
-// de vapeur en bleu, les points de piles en jaune, le nounours piégé en rose
+// de vapeur en bleu, les objets en blanc (leurres en gris), les points de piles en jaune, le nounours piégé en rose
 // (console : __goToTeddy() pour se placer devant lui).
 
 const PIXELS_PER_METER = 9
@@ -52,6 +54,13 @@ export function MazeMap() {
         // Points de piles
         ctx.fillStyle = '#f2c94c'
         for (const spot of getBatterySpots(maze)) ctx.fillRect(px(spot.x) - 4, pz(spot.z) - 4, 8, 8)
+        // Objets : à photographier en blanc, leurres en gris
+        for (const object of objectsOf(-2)) {
+          const spot = getLayout().get(object.id)
+          if (!spot) continue
+          ctx.fillStyle = object.objective ? '#ffffff' : '#5e5e5e'
+          ctx.fillRect(px(spot.x) - 3, pz(spot.z) - 3, 6, 6)
+        }
         // Leurres (nounours piégé)
         ctx.fillStyle = '#e255c8'
         for (const spot of getDecoySpots(maze)) {

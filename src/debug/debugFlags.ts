@@ -8,14 +8,12 @@ export type DebugFlagKey =
   | 'ceilingPlane' // le plan texturé du plafond (ceiling_color.jpg)
   | 'ceilingLights' // les cadres lumineux + pointLights du plafond
   | 'sightBaffleWalls' // les deux murets
-  | 'teddyBear' // le modèle 3D de l'ours en peluche
 
 const flags: Record<DebugFlagKey, boolean> = {
   secondRoomShell: true,
   ceilingPlane: true,
   ceilingLights: true,
   sightBaffleWalls: true,
-  teddyBear: true,
 }
 
 const listeners = new Set<() => void>()

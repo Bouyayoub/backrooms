@@ -38,11 +38,15 @@ export function detectInPhoto(camera: THREE.Camera, scene: THREE.Scene): Detecte
   camera.updateMatrixWorld()
   camera.getWorldPosition(cameraPosition)
 
-  // Seuls les objets visibles peuvent cacher quelque chose : le modèle du
-  // joueur, masqué pendant le viseur, ne bloque donc pas la vue.
+  // Seuls les objets visibles et opaques peuvent cacher quelque chose : ni le
+  // modèle du joueur, masqué pendant le viseur, ni l'eau, une vitre ou la
+  // vapeur, à travers lesquelles on voit.
   const blockers: THREE.Object3D[] = []
   scene.traverseVisible((object) => {
-    if ((object as THREE.Mesh).isMesh) blockers.push(object)
+    const mesh = object as THREE.Mesh
+    if (!mesh.isMesh) return
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+    if (materials.every((material) => !material.transparent)) blockers.push(object)
   })
 
   // Le cadre du viseur en coordonnées normalisées de l'écran (-1 à +1)
