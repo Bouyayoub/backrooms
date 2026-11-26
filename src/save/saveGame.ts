@@ -10,6 +10,7 @@ import { setLook } from '../input/lookInput'
 import { setSoundMuted } from '../audio/masterVolume'
 import { TRAILER_MODE } from '../trailer/trailerMode'
 import { getSafeSpot } from './safeSpot'
+import { DEV_MODE } from '../debug/devFlag'
 import { writeSave, type SaveData, type SavedPhoto } from './saveStore'
 
 // SAUVEGARDE DE LA PARTIE : la sienne, jamais celle de l'hôte qu'on a
@@ -43,10 +44,10 @@ const WORLD_EVENTS = new Set([
   'objects-seed',
 ])
 
-// Pas de sauvegarde pendant un départ de debug ou un tournage : elle
-// écraserait la vraie partie. (?start=...&save pour la tester quand même.)
+// Pas de sauvegarde pendant un départ de debug, un tournage ou le mode dev :
+// elle écraserait la vraie partie. (?start=...&save pour la tester quand même.)
 const params = new URLSearchParams(window.location.search)
-const SAVE_ENABLED = !TRAILER_MODE && !(import.meta.env.DEV && params.has('start') && !params.has('save'))
+const SAVE_ENABLED = !TRAILER_MODE && !DEV_MODE && !(import.meta.env.DEV && params.has('start') && !params.has('save'))
 
 export function canSave() {
   return SAVE_ENABLED && !hasJoinedOther() && getSafeSpot() !== null

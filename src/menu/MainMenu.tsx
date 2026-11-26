@@ -111,7 +111,7 @@ export function MainMenu({ onEnter, skipConfirm }: { onEnter: () => void; skipCo
     onEnter()
   }
 
-  if (view === 'options') return <SettingsPanel onBack={back} onControls={() => setView('controls')} />
+  if (view === 'options') return <SettingsPanel onBack={back} onControls={() => setView('controls')} devToggle />
   if (view === 'controls') return <ControlsPanel onBack={() => setView('options')} />
   if (view === 'credits') return <CreditsPanel onBack={back} />
   if (view === 'join') return <JoinPanel initialCode={pendingCode} onEnter={onEnter} onBack={back} />

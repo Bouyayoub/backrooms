@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { setLoadingPhase, useLoadingState, type LoadingSnapshot } from './loadingState'
+import { applyDevWorld } from '../debug/devWorld'
 import { ensureAmbientStarted } from '../audio/soundManager'
 import { TRAILER_MODE } from '../trailer/trailerMode'
 import { MainMenu } from '../menu/MainMenu'
@@ -30,6 +31,7 @@ const DEBUG_START = import.meta.env.DEV && new URLSearchParams(window.location.s
 // moment où le navigateur autorise à démarrer un son — d'où le démarrage
 // de l'ambiance ici même.
 function enterGame() {
+  applyDevWorld() // mode dev seulement (TEMPORAIRE)
   setLoadingPhase('entered')
   ensureAmbientStarted()
 }

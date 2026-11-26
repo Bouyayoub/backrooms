@@ -1,4 +1,5 @@
 import { SPAWN_POINT } from '../scene/dimensions'
+import { DEV_MODE } from './devFlag'
 import { MINUS1_RESPAWN, MINUS2_ARRIVAL, ANIM_TEST_BOUNDS, MAZE_CELL, MAZE_ORIGIN, MINUS2_CORRIDOR_X, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 
 // TEMPORAIRE, dev uniquement : démarrer directement devant une énigme pour
@@ -174,7 +175,8 @@ if (requested) {
   )
 }
 
-export const START_POINT: StartPoint = debugStart ?? {
+// Mode dev (TEMPORAIRE, voir devFlag.ts) : départ devant l'ascenseur du hub
+export const START_POINT: StartPoint = debugStart ?? (DEV_MODE ? DEBUG_STARTS.elevator : undefined) ?? {
   x: SPAWN_POINT.x,
   z: SPAWN_POINT.z,
   yaw: 0,

@@ -19,6 +19,7 @@ import { VirtualJoystick } from './input/VirtualJoystick'
 import { ActionButtons } from './input/ActionButtons'
 import { PauseButton } from './input/PauseButton'
 import { RotateHint } from './ui/RotateHint'
+import { DevBadge } from './debug/DevBadge'
 import { LookControls } from './input/LookControls'
 import { useGameControls } from './input/useGameControls'
 import { LockHint } from './input/LockHint'
@@ -110,6 +111,7 @@ function App() {
       <PauseMenu />
       <LoadingScreen />
       <RotateHint />
+      <DevBadge />
       {TRAILER_MODE && (
         <Suspense fallback={null}>
           <TrailerOverlay />

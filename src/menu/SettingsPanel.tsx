@@ -1,9 +1,11 @@
 import { updateSettings, useSettings } from '../settings/settings'
 import { HAS_MOUSE } from '../input/pointerLock'
+import { DEV_MODE, setDevMode } from '../debug/devFlag'
 
 // OPTIONS : volume général, vitesse du regard, et les touches (depuis
-// l'accueil ; le menu pause y va directement)
-export function SettingsPanel({ onBack, onControls }: { onBack: () => void; onControls?: () => void }) {
+// l'accueil ; le menu pause y va directement). `devToggle` : bouton du mode
+// dev (TEMPORAIRE, accueil seulement : il recharge la page)
+export function SettingsPanel({ onBack, onControls, devToggle }: { onBack: () => void; onControls?: () => void; devToggle?: boolean }) {
   const { volume, sensitivity } = useSettings()
   return (
     <>
@@ -34,6 +36,14 @@ export function SettingsPanel({ onBack, onControls }: { onBack: () => void; onCo
       {onControls && (
         <button type="button" className="menu-button" onClick={onControls}>
           Commandes
+        </button>
+      )}
+      {devToggle && (
+        <button type="button" className="menu-button" onClick={() => setDevMode(!DEV_MODE)}>
+          Mode dev : {DEV_MODE ? 'activé' : 'désactivé'}
+          <span className="menu-button-detail">
+            {DEV_MODE ? 'Énigmes à deux réussies, départ à l’ascenseur, pas de sauvegarde' : 'Pour tester les étages -1 et -2 (à activer chez les deux joueurs)'}
+          </span>
         </button>
       )}
       <button type="button" className="menu-button" onClick={onBack}>
