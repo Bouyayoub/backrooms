@@ -140,6 +140,9 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `objects/Lantern_01.glb` | Lantern 01 | Rajil Jose Macatangay (Poly Haven) | https://polyhaven.com/a/Lantern_01 | CC0 |
 | `objects/metal_detector.glb` | Metal Detector | Kuutti Siitonen (Poly Haven) | https://polyhaven.com/a/metal_detector | CC0 |
 | `objects/rusted_spade_01.glb` | Rusted Spade 01 | Blemonade (Poly Haven) | https://polyhaven.com/a/rusted_spade_01 | CC0 |
+| `character/character.glb` (animations Mixamo ajoutées, voir plus bas) | Guy in hazmat suit | josef.stein00 | https://sketchfab.com/3d-models/guy-in-hazmat-suit-17833243ba804fc6a2bd48f75f2aaad2 | Sketchfab Free Standard |
+| `props/teddy_bear.glb` | Teddy Bear (nounours piégé du -2) | sharkie3D | https://sketchfab.com/3d-models/teddy-bear-c3f268884cd84f8db2b9245a5a2245e5 | Sketchfab Free Standard |
+| `props/telephone_booth.glb` | Low-Poly Telephone Booth – Game Asset | Ram Surya | https://sketchfab.com/3d-models/low-poly-telephone-booth-game-asset-882c63624795458d82a37af8e1341a11 | Sketchfab Free Standard |
 | `monster/monster.glb` | personnage « WhiteClown » et animations (Mutant / Zombie) | Adobe Mixamo | https://www.mixamo.com | Licence Mixamo (utilisation libre de droits dans un jeu) |
 
 ## Textures (`public/textures/`)
@@ -152,19 +155,18 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `elevator/ceiling_*` | MetalPlates004 | ambientCG | https://ambientcg.com/a/MetalPlates004 | CC0 |
 | `duct/metal_color.jpg` | MetalPlates001 | ambientCG | https://ambientcg.com/a/MetalPlates001 | CC0 |
 | `grate/rusty_metal_*` | Metal041B | ambientCG | https://ambientcg.com/a/Metal041B | CC0 |
-| `pool/pool_tiles_*` | pool_tiles (pack « backrooms » : textures backrooms et poolrooms) | — | (source non notée) | CC0 |
+| `pool/pool_tiles_*` | pool_tiles (Backrooms PBR texture pack) | methodical pixel | https://opengameart.org/content/backrooms-pbr-texture-pack | CC0 |
 | `pool/water_normal.jpg` | Water_1_M_Normal (exemples three.js) | three.js authors | https://github.com/mrdoob/three.js/blob/r170/examples/textures/water/Water_1_M_Normal.jpg | MIT |
 | `glass/smear_color.jpg` | Smear004 (traces sur les vitres de la cabine) | ambientCG | https://ambientcg.com/a/Smear004 | CC0 |
 | `concrete/concrete_color.jpg` | Concrete034 (tunnel et escalier de la salle finale F) | ambientCG | https://ambientcg.com/a/Concrete034 | CC0 |
 
-## À compléter
+## Source non retrouvée (CC0)
 
-Assets dont la source n'a pas encore été notée :
+Assets en CC0 dont l'auteur et le lien n'ont pas pu être retrouvés :
 
 - Sons : `footstep1.wav`, `footstep2.wav`, `footstep3.wav`, `door_open.wav`,
-  `camera_shutter.wav`, `light-crackle.wav`
-- Modèles : `character/character.glb`, `props/teddy_bear.glb`,
-  `props/telephone_booth.glb`
+  `camera_shutter.wav`, `light-crackle.wav` (et `alarm.wav`, `keypad_error.mp3`,
+  `elevator_*`, voir le tableau des sons)
 - Textures : `wall/wall_color.jpg`, `floor/carpet_color.jpg`,
   `ceiling/ceiling_color.jpg`, `door/door_color.jpg`, `board/cork.jpg`
 
