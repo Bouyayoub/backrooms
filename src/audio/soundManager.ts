@@ -23,7 +23,7 @@ const FOOTSTEP_SOURCES = ['/audio/footstep1.wav', '/audio/footstep2.wav', '/audi
 
 const footstepAudios = FOOTSTEP_SOURCES.map((src) =>
   lazyAudio(src, (audio) => {
-    audio.volume = 0.05
+    audio.volume = 0.1
   }),
 )
 let footstepIndex = 0
@@ -33,7 +33,7 @@ const landingAudio = lazyAudio('/audio/landing.mp3', (audio) => {
 })
 
 const doorOpenAudio = lazyAudio('/audio/door_open.wav', (audio) => {
-  audio.volume = 0.6
+  audio.volume = 0.4
 })
 
 const cameraShutterAudio = lazyAudio('/audio/camera_shutter.wav', (audio) => {
@@ -206,12 +206,12 @@ const puzzleSolvedAudio = lazyAudio('/audio/puzzle_solved.mp3', () => {})
 
 // Porte du sas (énigme 1) qui se referme d'un coup
 export function playDoorClose() {
-  playOnce(doorCloseAudio, 0.6)
+  playOnce(doorCloseAudio, 0.4)
 }
 
 // Porte lourde qui s'enfonce dans le sol (énigmes 2 et 3)
 export function playHeavyDoorOpen() {
-  playOnce(heavyDoorOpenAudio, 0.7)
+  playOnce(heavyDoorOpenAudio, 0.6)
 }
 
 // Grille du conduit qui se lève ou commence à redescendre (énigme 3)
