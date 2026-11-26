@@ -1,0 +1,53 @@
+/* Caché partout, sauf sur écran tactile tenu en portrait */
+.rotate-hint {
+  display: none;
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .rotate-hint {
+    position: fixed;
+    inset: 0;
+    z-index: 1000; /* au-dessus de tout, écran de chargement compris */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    background: #0a0803;
+    color: #e8dfa8;
+    font-family: ui-monospace, Consolas, monospace;
+    text-align: center;
+  }
+
+  .rotate-hint svg {
+    animation: rotate-hint-turn 2.4s ease-in-out infinite;
+  }
+
+  .rotate-hint p {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .rotate-hint span {
+    font-size: 13px;
+    opacity: 0.6;
+  }
+}
+
+/* Le téléphone dessiné se couche, puis se redresse */
+@keyframes rotate-hint-turn {
+  0%,
+  20% {
+    transform: rotate(0deg);
+  }
+  50%,
+  80% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}

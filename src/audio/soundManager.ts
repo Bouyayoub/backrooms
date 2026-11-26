@@ -1,16 +1,18 @@
 import { resolveAssetUrl } from '../loading/assetLoader'
-import { applyMasterVolume, masterOutput } from './masterVolume'
+import { masterOutput } from './masterVolume'
+import { BufferPlayer, getAudioContext } from './bufferPlayer'
 
 // Les sons sont créés au premier besoin plutôt qu'au chargement du fichier :
 // à ce moment-là, l'écran de chargement a déjà récupéré leur fichier
 // (resolveAssetUrl renvoie la copie en mémoire), alors qu'un `new Audio()`
 // immédiat lancerait un deuxième téléchargement en parallèle.
-function lazyAudio(src: string, setup: (audio: HTMLAudioElement) => void) {
-  let audio: HTMLAudioElement | null = null
+// Chaque "lecteur" est un BufferPlayer (Web Audio, voir bufferPlayer.ts) qui
+// se manipule comme un <audio>.
+function lazyAudio(src: string, setup: (audio: BufferPlayer) => void) {
+  let audio: BufferPlayer | null = null
   return () => {
     if (!audio) {
-      audio = new Audio(resolveAssetUrl(src))
-      applyMasterVolume(audio)
+      audio = new BufferPlayer(src)
       setup(audio)
     }
     return audio
@@ -84,7 +86,7 @@ export function ensureAmbientStarted() {
 // --- Boutons, néons (énigme 8) et mort --------------------------------------
 // L'ambiance des néons reste celle de light-crackle (pas de sons dédiés).
 
-function playOnce(getAudio: () => HTMLAudioElement, volume = 1) {
+function playOnce(getAudio: () => BufferPlayer, volume = 1) {
   const audio = getAudio()
   audio.volume = Math.min(1, Math.max(0, volume))
   audio.currentTime = 0
@@ -92,7 +94,7 @@ function playOnce(getAudio: () => HTMLAudioElement, volume = 1) {
 }
 
 // Son en boucle qu'on démarre/arrête (respiration, battements de cœur...)
-function loop(getAudio: () => HTMLAudioElement, playing: boolean, volume = 1) {
+function loop(getAudio: () => BufferPlayer, playing: boolean, volume = 1) {
   const audio = getAudio()
   audio.volume = Math.min(1, Math.max(0, volume))
   if (playing && audio.paused) audio.play().catch(() => {})
@@ -303,18 +305,18 @@ export function playValveSqueak(volume = 1) {
 
 // Joue seulement un extrait d'un son plus long (`start`, `duration` en
 // secondes), avec un court fondu à la fin
-function playSegment(getAudio: () => HTMLAudioElement, start: number, duration: number, volume: number) {
+function playSegment(getAudio: () => BufferPlayer, start: number, duration: number, volume: number) {
   const audio = getAudio()
   const target = Math.min(1, Math.max(0, volume))
   audio.volume = target
   audio.currentTime = start
   audio.play().catch(() => {})
   const token = Symbol()
-  ;(audio as HTMLAudioElement & { segmentToken?: symbol }).segmentToken = token
+  ;(audio as BufferPlayer & { segmentToken?: symbol }).segmentToken = token
   const fade = Math.min(0.4, duration / 3)
   const begin = performance.now()
   const tick = () => {
-    if ((audio as HTMLAudioElement & { segmentToken?: symbol }).segmentToken !== token) return
+    if ((audio as BufferPlayer & { segmentToken?: symbol }).segmentToken !== token) return
     const elapsed = (performance.now() - begin) / 1000
     if (elapsed >= duration) {
       audio.pause()
@@ -398,42 +400,15 @@ export function setWaterDrip(volume: number) {
 // SONS PLACÉS À GAUCHE OU À DROITE : le lecteur passe par la Web Audio API
 // (gain + panoramique stéréo). Le contexte audio n'est créé qu'au premier
 // son, une fois que le joueur a cliqué pour entrer (sinon il serait bloqué).
-let audioContext: AudioContext | null = null
-function getAudioContext() {
-  if (!audioContext) {
-    try {
-      audioContext = new AudioContext()
-    } catch {
-      return null
-    }
-  }
-  if (audioContext.state === 'suspended') audioContext.resume().catch(() => {})
-  return audioContext
-}
+type PannedSound = { audio: BufferPlayer }
 
-type PannedSound = { audio: HTMLAudioElement; gain: GainNode | null; panner: StereoPannerNode | null }
-
-function lazyPannedAudio(src: string, setup: (audio: HTMLAudioElement) => void) {
+function lazyPannedAudio(src: string, setup: (audio: BufferPlayer) => void) {
   let sound: PannedSound | null = null
   return () => {
     if (!sound) {
-      const audio = new Audio(resolveAssetUrl(src))
-      applyMasterVolume(audio)
+      const audio = new BufferPlayer(src, { panner: true })
       setup(audio)
-      sound = { audio, gain: null, panner: null }
-      const context = getAudioContext()
-      if (context) {
-        try {
-          const source = context.createMediaElementSource(audio)
-          const gain = context.createGain()
-          const panner = context.createStereoPanner()
-          source.connect(gain).connect(panner).connect(context.destination)
-          sound.gain = gain
-          sound.panner = panner
-        } catch {
-          // Sans Web Audio : son centré, volume du lecteur
-        }
-      }
+      sound = { audio }
     }
     return sound
   }
@@ -444,12 +419,8 @@ function pannedLoop(getSound: () => PannedSound, volume: number, pan: number) {
   const sound = getSound()
   const playing = volume > 0.01
   const level = Math.min(1, Math.max(0, volume))
-  if (sound.gain && sound.panner) {
-    sound.gain.gain.value = level
-    sound.panner.pan.value = Math.min(1, Math.max(-1, pan))
-  } else {
-    sound.audio.volume = level
-  }
+  sound.audio.volume = level
+  if (sound.audio.panner) sound.audio.panner.pan.value = Math.min(1, Math.max(-1, pan))
   if (playing && sound.audio.paused) sound.audio.play().catch(() => {})
   else if (!playing && !sound.audio.paused) sound.audio.pause()
 }
