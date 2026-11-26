@@ -11,7 +11,7 @@ import { CONCRETE_SKIN } from './roomThemes'
 import { registerLightSources, type LightSource } from './lightPanelRegistry'
 import { registerInteractable } from '../interaction/interactionState'
 import { registerRoomDebug } from '../debug/debugKeys'
-import { playFlapLatch } from '../audio/soundManager'
+import { playBatteryInsert, playFlapLatch } from '../audio/soundManager'
 import {
   CABINET,
   CORK_BOARD,
@@ -267,7 +267,7 @@ function Workbench() {
       onInteract: () => {
         if (getBattery() >= 1) return
         refillBattery()
-        playFlapLatch(0.8)
+        playBatteryInsert()
       },
     })
   }, [owned, d])

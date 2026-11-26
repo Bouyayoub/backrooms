@@ -1,4 +1,4 @@
-import { playDoorOpen } from '../audio/soundManager'
+import { playHeavyDoorOpen } from '../audio/soundManager'
 import { broadcastEvent, getConnectionRole, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 
@@ -191,8 +191,8 @@ function applyAnswer(roundId: number, kind: number, now: number) {
   if (solved || roundId !== round.id) return
   if (kind === round.intruder) {
     solved = true
-    // Son provisoire, comme pour les portes des énigmes 2 et 3
-    playDoorOpen()
+    // Même porte coulissante (et même son) que les énigmes 2 et 3
+    playHeavyDoorOpen()
     answerProgress.fill(0)
     notify()
     return

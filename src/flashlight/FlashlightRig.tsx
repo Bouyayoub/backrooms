@@ -6,7 +6,7 @@ import { getRemoteState } from '../network/remotePlayerState'
 import { isDarkZoneAt } from './darkZones'
 import { isPlayerDead } from '../death/deathState'
 import { FLOOR_Y } from '../scene/dimensions'
-import { playButtonClick } from '../audio/soundManager'
+import { playFlashlightClick } from '../audio/soundManager'
 import { beamPower, stepFlashlight } from './flashlightState'
 import { localBeam, remoteBeam } from './chestFlashlight'
 import {
@@ -63,7 +63,7 @@ export function FlashlightRig() {
   useFrame(({ camera, clock }, delta) => {
     // --- Sa propre lampe
     const changed = stepFlashlight(Math.min(delta, 0.1), isDarkZoneAt(playerPosition.x, playerPosition.z) && !isPlayerDead())
-    if (changed) playButtonClick()
+    if (changed) playFlashlightClick()
 
     // Direction : de la vitre vers le point regardé (au centre de l'écran,
     // AIM_DISTANCE devant la caméra)

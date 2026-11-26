@@ -6,7 +6,7 @@ import { setCollider, removeCollider } from './colliders'
 import { fitModel } from './fitModel'
 import { ModelBoundary } from './ModelBoundary'
 import { registerInteractable } from '../interaction/interactionState'
-import { playFlapLatch } from '../audio/soundManager'
+import { playBatteryInsert } from '../audio/soundManager'
 import { addBatteryCharge, hasFlashlight, useFlashlightVersion } from '../flashlight/flashlightState'
 import { BATTERY_PICKUP_CHARGE } from '../flashlight/flashlightConfig'
 import { BATTERY_RADIUS, LooseBattery } from '../flashlight/LooseBattery'
@@ -66,7 +66,7 @@ function Spot({ spot }: { spot: BatterySpot }) {
       onInteract: () => {
         if (takeBatteries(spot.id)) {
           addBatteryCharge(BATTERY_PICKUP_CHARGE)
-          playFlapLatch(0.6)
+          playBatteryInsert()
         }
       },
     })

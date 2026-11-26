@@ -53,6 +53,9 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `screen_crack.mp3` | Hard Glass Impact (écran qui se fend) | deleted_user_3656686 | https://freesound.org/s/418194/ | CC0 |
 | `steam_hiss.mp3` (boucle de 12 s, extrait 4,5 s → 16,5 s) | Gas Line Hiss.wav (fuites de vapeur du labyrinthe du -2) | doom.blu | https://freesound.org/s/636032/ | CC0 |
 | `teddy_laugh.mp3` | Joker Laugh 2 (rire du nounours piégé du -2) | BrainClaim | https://freesound.org/s/427573/ | CC0 |
+| `flashlight_click.mp3` (volume relevé) | Flashlight Switch Click (interrupteur de la lampe torche du -2) | Ralph0o7 | https://freesound.org/s/690300/ | CC0 |
+| `battery_insert.mp3` (extrait 0,25 s → 0,85 s) | Calculator_Insert_Batteries_02.wav (piles du -2) | nodzSound | https://freesound.org/s/506531/ | CC0 |
+| `generator_hum.mp3` | generator 02 (seamless) (générateur de la salle A3) | msx2plus | https://freesound.org/s/678347/ | CC0 |
 
 ## Modèles 3D (`public/models/`)
 

@@ -347,11 +347,10 @@ export function playSystemStart(volume: number) {
   playSegment(systemStartAudio, 9.6, 7, 0.8 * volume)
 }
 
-// Générateur de la salle A3 reparti : moteur en continu (même enregistrement
-// que la pompe de A2, sur un lecteur à part)
-const generatorHumAudio = lazyAudio('/audio/pump_motor.mp3', (audio) => {
+// Générateur de la salle A3 reparti : groupe électrogène en continu (boucle
+// sans couture de 10 s)
+const generatorHumAudio = lazyAudio('/audio/generator_hum.mp3', (audio) => {
   audio.loop = true
-  audio.playbackRate = 0.85
 })
 
 export function setGeneratorHum(volume: number) {
@@ -613,4 +612,18 @@ export function playTeddyLaugh() {
   const audio = teddyLaughAudio()
   audio.currentTime = 0
   audio.play().catch(() => {})
+}
+
+// --- Niveau -2 : lampe torche et piles -------------------------
+const flashlightClickAudio = lazyAudio('/audio/flashlight_click.mp3', () => {})
+const batteryInsertAudio = lazyAudio('/audio/battery_insert.mp3', () => {})
+
+// Interrupteur de la lampe (allumage, extinction, batterie à plat)
+export function playFlashlightClick() {
+  playOnce(flashlightClickAudio, 0.5)
+}
+
+// Piles prises dans un carton ou glissées dans la lampe
+export function playBatteryInsert(volume = 1) {
+  playOnce(batteryInsertAudio, 0.8 * volume)
 }

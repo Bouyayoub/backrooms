@@ -139,6 +139,10 @@ export const ASSET_PATHS = [
   '/audio/screen_crack.mp3',
   '/audio/steam_hiss.mp3',
   '/audio/teddy_laugh.mp3',
+  '/audio/flashlight_click.mp3',
+  '/audio/battery_insert.mp3',
+  // Générateur de la salle A3 du niveau -1
+  '/audio/generator_hum.mp3',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est
