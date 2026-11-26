@@ -19,4 +19,3 @@ export const HeldCameraMesh = forwardRef<THREE.Group>(function HeldCameraMesh(_,
   )
 })
 
-useGLTF.preload(HELD_CAMERA_PATH)

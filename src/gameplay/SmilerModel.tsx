@@ -103,4 +103,3 @@ export function SmilerModel({ clipTime, headOut }: { clipTime: () => number; hea
   return <primitive object={root} />
 }
 
-useGLTF.preload(SMILER_PATH)

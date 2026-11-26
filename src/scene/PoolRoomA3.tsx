@@ -713,7 +713,6 @@ export function PoolRoomA3() {
   )
 }
 
-useGLTF.preload(LAMP_PATH)
 
 // Debug salle A3 : un fantôme glisse dans l'autre tuyau en même temps que
 // soi (le circuit se ferme en solo)

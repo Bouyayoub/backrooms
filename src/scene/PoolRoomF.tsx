@@ -1146,8 +1146,6 @@ export function PoolRoomF() {
   )
 }
 
-useGLTF.preload(PUMP_MOTOR_PATH)
-useGLTF.preload(INDICATOR_PATH)
 
 // --- Debug ------------------------------------------------------------------------------
 registerRoomDebug(['minus1-final'], 'A', 'Salle F : branches A et B considérées réussies (pompe alimentée, passerelle) (on/off)', () => {

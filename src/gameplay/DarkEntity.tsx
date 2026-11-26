@@ -476,4 +476,3 @@ registerRoomDebug(DARK_DEBUG_ZONES, 'A', 'Entité : traverse au prochain croisem
 })
 registerRoomDebug(DARK_DEBUG_ZONES, 'B', 'Batterie vide : le noir, puis l’attaque', () => debugSetBattery(0))
 
-useGLTF.preload(MODEL_PATH)

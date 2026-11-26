@@ -172,4 +172,3 @@ export function WallCable(props: Props) {
   )
 }
 
-useGLTF.preload(CABLE_PATH)

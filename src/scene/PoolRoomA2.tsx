@@ -698,6 +698,4 @@ registerRoomDebug(['minus1-a2'], 'A', 'Salle A2 : grille ouverte + eau au niveau
   console.log(`[debug] A2 : niveau ${on ? 'imposé' : 'libre'}`)
 })
 
-useGLTF.preload(PIPES_PATH)
-useGLTF.preload(PUMP_MOTOR_PATH)
 

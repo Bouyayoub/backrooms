@@ -853,9 +853,6 @@ export function PoolRoomB2() {
   )
 }
 
-useGLTF.preload(VALVE_PATH)
-useGLTF.preload(FLOAT_PATH)
-useGLTF.preload(INDICATOR_PATH)
 
 // --- Debug : jouer un côté, un fantôme joue l'autre --------------------------------
 registerRoomDebug(['minus1-b2'], 'A', 'Salle B2 : jouer côté A (vannes) — un fantôme tient les portes-écluses au passage du flotteur (on/off)', () => {

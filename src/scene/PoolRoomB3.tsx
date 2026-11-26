@@ -406,9 +406,6 @@ export function PoolRoomB3() {
   )
 }
 
-useGLTF.preload(MIRROR_PATH)
-useGLTF.preload(SENSOR_PATH)
-useGLTF.preload(LASER_PATH)
 
 // --- Debug ------------------------------------------------------------------------------
 registerRoomDebug(['minus1-b3'], 'A', 'Salle B3 : chaîne de miroirs orientée sauf le dernier (un tour à faire)', () => debugAlmostSolve())

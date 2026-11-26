@@ -9,6 +9,15 @@ import './debug/playerProbe'
 const ANIM_PREVIEW = import.meta.env.DEV && new URLSearchParams(window.location.search).has('animpreview')
 const AnimationPreview = lazy(() => import('./debug/AnimationPreview').then((m) => ({ default: m.AnimationPreview })))
 
+// Application installable (PWA) : le service worker (public/sw.js) garde le
+// code du jeu sur l'appareil. Seulement en version publiée : en
+// développement, il servirait d'anciennes copies pendant qu'on code.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {})
+  })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {ANIM_PREVIEW ? (

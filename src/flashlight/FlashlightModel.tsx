@@ -67,4 +67,3 @@ export const FlashlightMesh = forwardRef<THREE.Group, Props>(function Flashlight
   )
 })
 
-useGLTF.preload(FLASHLIGHT_PATH)

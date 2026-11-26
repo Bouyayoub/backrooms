@@ -297,6 +297,3 @@ export function PoolRoomB1() {
   )
 }
 
-useGLTF.preload(PIPES_PATH)
-useGLTF.preload(LAMP_PATH)
-useGLTF.preload(POWER_BOX_PATH)
