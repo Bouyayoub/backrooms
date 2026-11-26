@@ -3,15 +3,17 @@ import { HAS_MOUSE } from './pointerLock'
 import { openPause } from '../menu/pauseState'
 import { isOverlayOpen, subscribeOverlays } from '../ui/overlays'
 import { isPlayerDead, subscribeDeath } from '../death/deathState'
+import { isViewfinderOpen, subscribePhoto } from '../photo/photoState'
 import './PauseButton.css'
 
 // BOUTON ROUAGE (téléphone seulement) : ouvre le menu pause, que le clavier
-// ouvre avec Échap. Caché par-dessus un autre écran et pendant la mort,
-// comme Échap (voir useGameControls).
+// ouvre avec Échap. Caché par-dessus un autre écran, pendant la mort, et
+// dans le viseur de l'appareil photo (sa croix de sortie est au même coin).
 export function PauseButton() {
   const overlay = useSyncExternalStore(subscribeOverlays, isOverlayOpen)
   const dead = useSyncExternalStore(subscribeDeath, isPlayerDead)
-  if (HAS_MOUSE || overlay || dead) return null
+  const viewfinder = useSyncExternalStore(subscribePhoto, isViewfinderOpen)
+  if (HAS_MOUSE || overlay || dead || viewfinder) return null
 
   return (
     <button type="button" className="pause-button" aria-label="Menu pause" onPointerDown={() => openPause()}>
