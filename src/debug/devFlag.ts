@@ -21,6 +21,14 @@ function readStored() {
 
 export const DEV_MODE = readStored() || new URLSearchParams(window.location.search).has('dev')
 
+// Code demandé pour l'activer depuis les Options (le désactiver n'en
+// demande pas). Une simple barrière pour la démo : il est lisible dans le
+// code du jeu, ce n'est pas une protection
+const DEV_CODE = 'dev2000'
+export function isDevCode(code: string) {
+  return code.trim().toLowerCase() === DEV_CODE
+}
+
 // Le départ se décide au chargement du jeu : on recharge la page
 export function setDevMode(on: boolean) {
   try {
