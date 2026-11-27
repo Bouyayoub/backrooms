@@ -273,7 +273,7 @@ function B1Ambience() {
       const dz = Math.max(0, room.minZ - playerPosition.z, playerPosition.z - room.maxZ)
       outside = Math.min(outside, Math.hypot(dx, dz))
     }
-    setWaterDrip(0.9 * THREE.MathUtils.clamp(1 - outside / 8, 0, 1))
+    setWaterDrip(0.7 * THREE.MathUtils.clamp(1 - outside / 8, 0, 1))
   })
   return null
 }

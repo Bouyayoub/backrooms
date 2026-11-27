@@ -356,7 +356,7 @@ const generatorHumAudio = lazyAudio('/audio/generator_hum.mp3', (audio) => {
 })
 
 export function setGeneratorHum(volume: number) {
-  loop(generatorHumAudio, volume > 0.01, 0.45 * volume)
+  loop(generatorHumAudio, volume > 0.01, 0.25 * volume)
 }
 
 // --- Salle B1 du niveau -1 (sol inondé, Entité 66 dans les conduits) --------
@@ -379,7 +379,7 @@ let waterStepIndex = 0
 // ensemble pour rester au niveau des autres sons (l'enregistrement est bien
 // plus fort que celui des pas au sec). Ce que les créatures entendent ne
 // change pas (voir noiseState).
-const WATER_STEP_GAIN = 0.35
+const WATER_STEP_GAIN = 0.2
 // `who` : 0 = soi, 1 = l'autre joueur
 export function playWaterStep(volume: number, who: 0 | 1 = 0) {
   const [start, duration] = WATER_STEP_SEGMENTS[waterStepIndex]
@@ -430,7 +430,7 @@ const ventCrawlAudio = lazyPannedAudio('/audio/vent_crawl.mp3', (audio) => {
   audio.loop = true
 })
 export function setVentCrawl(volume: number, pan: number) {
-  pannedLoop(ventCrawlAudio, volume, pan)
+  pannedLoop(ventCrawlAudio, 0.8 * volume, pan)
 }
 
 // Elle secoue une grille
