@@ -1,5 +1,6 @@
 import { resolveAssetUrl } from '../loading/assetLoader'
 import { masterOutput, worldOutput } from './masterVolume'
+import { logSound, soundLogId } from './trailerAudioLog'
 
 // LECTEUR DE SONS PAR LA WEB AUDIO API, qui se manipule comme un lecteur
 // <audio> (volume, currentTime, play, pause, loop, playbackRate) : le reste
@@ -128,9 +129,11 @@ export class BufferPlayer {
   private startOffset = 0 // position (s) au démarrage de la source
   private duration = 0
   private request = 0 // annule un démarrage en attente du décodage
+  private readonly logId: string // journal du mode tournage (trailerAudioLog)
 
   constructor(src: string, options: { panner?: boolean; ui?: boolean } = {}) {
     this.src = src
+    this.logId = soundLogId(src)
     this.wantsPanner = options.panner ?? false
     this.ui = options.ui ?? false
   }
@@ -143,8 +146,12 @@ export class BufferPlayer {
     return this.ownVolume
   }
   set volume(value: number) {
+    const before = this.ownVolume
     this.ownVolume = Math.min(1, Math.max(0, value))
     if (this.gain) this.gain.gain.value = this.ownVolume
+    if (this.wanted && Math.abs(before - this.ownVolume) > 0.002) {
+      logSound({ type: 'vol', id: this.logId, src: this.src, volume: this.ownVolume })
+    }
   }
 
   get loop() {
@@ -172,19 +179,28 @@ export class BufferPlayer {
   }
   set currentTime(value: number) {
     this.offset = Math.max(0, value)
-    if (this.wanted) this.start()
+    if (this.wanted) {
+      this.logPlay()
+      this.start()
+    }
   }
 
   play() {
     if (!this.wanted) {
       this.wanted = true
+      this.logPlay()
       this.start()
     }
     return Promise.resolve()
   }
 
+  private logPlay() {
+    logSound({ type: 'play', id: this.logId, src: this.src, volume: this.ownVolume, loop: this.looping, offset: this.offset, rate: this.rate })
+  }
+
   pause() {
     if (!this.wanted) return
+    logSound({ type: 'pause', id: this.logId, src: this.src })
     this.offset = this.currentTime
     this.wanted = false
     this.stopSource()

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { getBattery, hasFlashlight, isBatteryLow, isFlashlightOn, useFlashlightVersion } from './flashlightState'
 import { playerPosition } from '../player/playerState'
 import { isOnMinus2 } from '../scene/zoneConfig'
+import { TRAILER_MODE } from '../trailer/trailerMode'
 import './FlashlightHud.css'
 
 // JAUGE DE BATTERIE de la lampe torche, en haut à gauche, dès qu'on a une
@@ -29,6 +30,12 @@ export function FlashlightHud() {
         root.classList.toggle('flashlight-hud--low', isBatteryLow())
         root.classList.toggle('flashlight-hud--empty', battery <= 0)
         root.classList.toggle('flashlight-hud--on', isFlashlightOn())
+        // Mode tournage : le clignotement (animation CSS, en temps réel) est
+        // rejoué sur l'horloge du trailer, même rythme
+        if (TRAILER_MODE) {
+          const blinking = isBatteryLow() && isFlashlightOn()
+          root.style.opacity = blinking && Math.floor(performance.now() / 450) % 2 === 1 ? '0.45' : ''
+        }
       }
       if (percentRef.current) percentRef.current.textContent = `${Math.ceil(battery * 100)} %`
       segmentRefs.current.forEach((segment, i) => {

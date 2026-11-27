@@ -12,6 +12,7 @@ import {
   applyAnimation,
 } from '../player/characterModelShared'
 import { ROOM_HEIGHT } from '../scene/dimensions'
+import { ChestFlashlightMesh, placeChestFlashlight, useChestFlashlight, type ChestBeam } from '../flashlight/chestFlashlight'
 
 // Les "acteurs" du trailer : deux personnages et le monstre, placés à
 // chaque image par TrailerRig (via les refs de pose), sans aucune logique
@@ -22,12 +23,29 @@ const MONSTER_PATH = '/models/monster/monster.glb'
 
 // Même convention que le joueur : yaw = 0 regarde vers -Z
 // y : hauteur des pieds (sol du niveau 0 par défaut) ; hidden : caché
-// (dans un tuyau) ; timeScale : vitesse de lecture imposée de l'animation
-export type ActorPose = { x: number; z: number; yaw: number; anim: AnimationName; y?: number; hidden?: boolean; timeScale?: number }
+// (dans un tuyau) ; timeScale : vitesse de lecture imposée de l'animation ;
+// lamp : lampe torche sur la poitrine (niveau -2) ; beam : force de son
+// faisceau, 0 à 1 (B seulement : celui de A suit la vraie batterie) ;
+// beamPitch : inclinaison du faisceau de B (radians, négatif = vers le bas)
+export type ActorPose = {
+  x: number
+  z: number
+  yaw: number
+  anim: AnimationName
+  y?: number
+  hidden?: boolean
+  timeScale?: number
+  lamp?: boolean
+  beam?: number
+  beamPitch?: number
+}
 export type PoseRef = { current: ActorPose | null }
 
-export function TrailerActor({ poseRef }: { poseRef: PoseRef }) {
+// `beam` : faisceau que ce personnage porte (localBeam pour A, remoteBeam
+// pour B), `lens` : éclat de la vitre de sa lampe (0 à 1)
+export function TrailerActor({ poseRef, beam, lens }: { poseRef: PoseRef; beam: ChestBeam; lens: () => number }) {
   const groupRef = useRef<THREE.Group>(null)
+  const chestLamp = useChestFlashlight()
   const { scene, animations } = useGLTF(MODEL_PATH)
   // Deux personnages : chacun son squelette (voir RemotePlayer)
   const model = useMemo(() => cloneSkinned(scene), [scene])
@@ -43,15 +61,27 @@ export function TrailerActor({ poseRef }: { poseRef: PoseRef }) {
     if (!group) return
     const pose = poseRef.current
     group.visible = pose !== null && !pose.hidden
-    if (!pose) return
+    if (!pose) {
+      // Pas de personnage : la lampe part de la caméra (FlashlightRig)
+      beam.placed = false
+      return
+    }
     group.position.set(pose.x, pose.y ?? FLOOR_Y, pose.z)
     group.rotation.y = pose.yaw
     applyAnimation(actions, pose.anim, current, pose.timeScale)
+    if (pose.lamp) {
+      placeChestFlashlight(chestLamp.ref.current, model, true, beam)
+    } else {
+      placeChestFlashlight(chestLamp.ref.current, model, false, beam)
+      beam.placed = false
+    }
+    if (chestLamp.material.current) chestLamp.material.current.emissiveIntensity = pose.lamp ? 3 * lens() : 0
   })
 
   return (
     <group ref={groupRef}>
       <primitive object={model} scale={MODEL_SCALE} rotation={[0, MODEL_ROTATION_Y, 0]} />
+      <ChestFlashlightMesh ref={chestLamp.ref} onMaterial={chestLamp.onMaterial} />
     </group>
   )
 }

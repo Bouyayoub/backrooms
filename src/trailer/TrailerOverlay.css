@@ -3,15 +3,40 @@
    scénario. Même police et mêmes couleurs que l'écran de chargement. */
 /* Le vrai écran de chargement (enfant direct de #root) est caché : le
    trailer en rejoue une copie dans .trailer-loading */
-.trailer-mode .interaction-prompt,
+.trailer-mode:not(.trailer-prompt) .interaction-prompt,
+.trailer-mode .pause-button,
 .trailer-mode .action-buttons,
 .trailer-mode .joystick-base,
 .trailer-mode #root > .loading-screen {
   display: none !important;
 }
 
+.trailer-mode .interaction-prompt {
+  zoom: 1.5;
+}
+
 .trailer-mode .keypad-panel {
   zoom: 1.7;
+}
+
+/* Jauge de la lampe (niveau -2) : seulement dans les plans qui la
+   demandent (classe trailer-hud posée par le scénario), agrandie ; son
+   clignotement est rejoué sur l'horloge du trailer (FlashlightHud) */
+.trailer-mode:not(.trailer-hud) .flashlight-hud {
+  display: none !important;
+}
+.trailer-mode .flashlight-hud {
+  zoom: 1.6;
+  animation: none !important;
+}
+
+/* Viseur de l'appareil photo : ni aide des touches ni bouton fermer ; le
+   flash blanc de l'écran (animation CSS, hors de l'horloge du trailer) est
+   remplacé par la vraie lumière du flash dans la scène */
+.trailer-mode .viewfinder-hint,
+.trailer-mode .viewfinder-close,
+.trailer-mode .photo-flash {
+  display: none !important;
 }
 
 /* Agrandi sans toucher à la mise en page : reste centré */

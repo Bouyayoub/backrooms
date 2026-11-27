@@ -12,6 +12,8 @@ import { ROOM_HEIGHT } from '../scene/dimensions'
 import { TrailerActor, TrailerMonster, type MonsterPoseRef, type PoseRef, type ActorPose } from './TrailerActors'
 import { setTrailerLoading, setTrailerOverlay } from './TrailerOverlay'
 import { CAPTIONS, SHOTS, TRAILER_DURATION, type Cue, type Shot } from './shots'
+import { localBeam, localBeamAim, remoteBeam } from '../flashlight/chestFlashlight'
+import { beamPower } from '../flashlight/flashlightState'
 
 // Le "réalisateur" du trailer, à la place de PlayerController (voir
 // trailerMode.ts). À chaque image : trouve le shot en cours, déclenche ses
@@ -151,6 +153,12 @@ export function TrailerRig() {
     else playerPosition.set(FAR_AWAY, FLOOR_Y + eyeA, FAR_AWAY)
     setEyeHeight(eyeA)
     setPlayerGrounded(true)
+    // Lampe de A vu de l'extérieur : dans l'axe de son corps
+    localBeamAim.active = Boolean(a?.lamp)
+    if (a?.lamp) {
+      const pitch = a.beamPitch ?? -0.08
+      localBeamAim.dir.set(-Math.sin(a.yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(a.yaw) * Math.cos(pitch))
+    }
     // B = le coéquipier connecté
     const eyeB = b ? eyeOf(b) : STANDING_EYE
     setRemoteState({
@@ -161,6 +169,9 @@ export function TrailerRig() {
       eyeHeight: eyeB,
       animation: b?.anim ?? 'idle',
       hidden: b?.hidden,
+      // Sa lampe (niveau -2) : faisceau dans la direction où il regarde
+      torch: b?.lamp,
+      beam: b?.lamp && b.beam ? { yaw: b.yaw, pitch: b.beamPitch ?? -0.08, power: b.beam } : undefined,
     })
 
     camera.position.set(...pose.pos)
@@ -192,6 +203,10 @@ export function TrailerRig() {
       }),
     )
     const started = t0.current !== null
+    // Jauge de la lampe : seulement dans les plans qui la demandent
+    document.body.classList.toggle('trailer-hud', started && Boolean(shot.hud))
+    // Invite d'interaction du jeu : seulement dans les plans qui la demandent
+    document.body.classList.toggle('trailer-prompt', started && Boolean(shot.prompt))
     // Texte du shot, sinon de la piste globale (sur plusieurs shots courts)
     const globalCaption = CAPTIONS.find((c) => time >= c.from && time <= c.to)
     const caption: { text: string; from: number; to: number; global?: boolean; fade?: number } | null =
@@ -218,8 +233,8 @@ export function TrailerRig() {
   return (
     <>
       <PerspectiveCamera ref={cameraRef} makeDefault fov={60} near={0.05} far={30} />
-      <TrailerActor poseRef={poseA} />
-      <TrailerActor poseRef={poseB} />
+      <TrailerActor poseRef={poseA} beam={localBeam} lens={() => beamPower(performance.now() / 1000)} />
+      <TrailerActor poseRef={poseB} beam={remoteBeam} lens={() => poseB.current?.beam ?? 0} />
       <TrailerMonster poseRef={monsterPose} />
     </>
   )

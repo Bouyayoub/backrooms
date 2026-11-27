@@ -1,6 +1,7 @@
 import { resolveAssetUrl } from '../loading/assetLoader'
 import { worldOutput } from './masterVolume'
 import { BufferPlayer, getAudioContext } from './bufferPlayer'
+import { logSound, soundLogId } from './trailerAudioLog'
 
 // Les sons sont créés au premier besoin plutôt qu'au chargement du fichier :
 // à ce moment-là, l'écran de chargement a déjà récupéré leur fichier
@@ -238,6 +239,17 @@ const LOOP_EDGE = 0.06
 function bufferLoop(src: string, rate = 1) {
   let nodes: { gain: GainNode; panner: StereoPannerNode } | null = null
   let loading = false
+  // Journal du mode tournage : volume noté (la boucle « joue » au-dessus de 0)
+  const logId = soundLogId(src)
+  let logged = 0
+  const log = (volume: number) => {
+    const v = Math.min(1, Math.max(0, volume))
+    if (v > 0.005 && logged <= 0.005) logSound({ type: 'play', id: logId, src, volume: v, loop: true, offset: LOOP_EDGE, rate })
+    else if (v <= 0.005 && logged > 0.005) logSound({ type: 'pause', id: logId, src })
+    else if (v > 0.005 && Math.abs(v - logged) > 0.01) logSound({ type: 'vol', id: logId, src, volume: v })
+    else return
+    logged = v
+  }
   const start = () => {
     const context = getAudioContext()
     if (!context) return
@@ -264,6 +276,7 @@ function bufferLoop(src: string, rate = 1) {
       })
   }
   return (volume: number, pan = 0) => {
+    log(volume)
     if (!nodes) {
       if (volume > 0.005 && !loading) start()
       return

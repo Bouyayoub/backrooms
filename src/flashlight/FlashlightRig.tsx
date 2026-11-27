@@ -8,7 +8,7 @@ import { isPlayerDead } from '../death/deathState'
 import { FLOOR_Y } from '../scene/dimensions'
 import { playFlashlightClick } from '../audio/soundManager'
 import { beamPower, stepFlashlight } from './flashlightState'
-import { localBeam, remoteBeam } from './chestFlashlight'
+import { localBeam, localBeamAim, remoteBeam } from './chestFlashlight'
 import {
   AIM_DISTANCE,
   BEAM_ANGLE,
@@ -75,7 +75,8 @@ export function FlashlightRig() {
     if (cameraDirection.y < -0.01) aimDistance = Math.min(aimDistance, (FLOOR_Y - cameraPosition.y) / cameraDirection.y)
     aimPoint.copy(cameraPosition).addScaledVector(cameraDirection, aimDistance)
     if (!localBeam.placed) localBeam.lens.copy(playerPosition).y -= 0.35
-    localBeam.dir.subVectors(aimPoint, localBeam.lens).normalize()
+    if (localBeamAim.active) localBeam.dir.copy(localBeamAim.dir)
+    else localBeam.dir.subVectors(aimPoint, localBeam.lens).normalize()
 
     const local = localRef.current
     if (local) {

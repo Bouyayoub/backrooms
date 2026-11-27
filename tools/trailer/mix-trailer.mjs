@@ -13,18 +13,22 @@ import ff from 'ffmpeg-static'
 // Les volumes du jeu sont réglés pour jouer, pas pour une bande-annonce :
 // gain par fichier
 const GAIN = {
-  'footstep1.wav': 4,
-  'footstep2.wav': 4,
-  'footstep3.wav': 4,
+  'footstep1.wav': 2,
+  'footstep2.wav': 2,
+  'footstep3.wav': 2,
   'light-crackle.wav': 0.45,
   'monster_scream.wav': 5,
   'entity_scream.mp3': 1.6,
   'elevator_ding.wav': 1.4,
   'water_steps.mp3': 1.6,
   'vent_rattle.mp3': 1.8,
+  // Devlog #4 : le cœur, seul sous le noir et le carton de fin
+  'heartbeat.wav': 2.5,
+  'steam_hiss.mp3': 0.5,
+  'flashlight_click.mp3': 2,
 }
 // Shots du scénario (src/trailer/shots.ts) pendant lesquels tout se tait
-const SILENT_SHOTS = ['noir']
+const SILENT_SHOTS = []
 // Niveau final (LUFS) et crête max (dB)
 const LOUDNESS = 'loudnorm=I=-15:TP=-1.5:LRA=11'
 
@@ -53,20 +57,22 @@ function decode(name) {
 }
 
 // Place un son de `start` à `end` (s), avec un volume par paliers
-// `steps` = [[instant, volume], ...], en boucle ou non, depuis `offset` (s)
-function place(name, start, end, steps, loop, offset = 0) {
+// `steps` = [[instant, volume], ...], en boucle ou non, depuis `offset` (s),
+// à la vitesse `rate` (plus lent = plus grave, comme dans le jeu)
+function place(name, start, end, steps, loop, offset = 0, rate = 1) {
   const pcm = decode(name)
   const frames = pcm.length / 2
   const gain = GAIN[name] ?? 1
   const s0 = Math.max(0, Math.round(start * SR))
   const s1 = Math.min(N, Math.round(end * SR))
-  let src = Math.round(offset * SR) + Math.max(0, -Math.round(start * SR))
+  let pos = offset * SR + Math.max(0, -Math.round(start * SR)) * rate
   let k = 0
-  for (let i = s0; i < s1; i++, src++) {
-    if (src >= frames) {
+  for (let i = s0; i < s1; i++, pos += rate) {
+    if (pos >= frames) {
       if (!loop) break
-      src %= frames
+      pos %= frames
     }
+    const src = Math.floor(pos)
     const t = i / SR
     while (k < steps.length - 1 && steps[k + 1][0] <= t) k++
     // Fondu de 5 ms à chaque bout : pas de clic
@@ -80,9 +86,11 @@ function place(name, start, end, steps, loop, offset = 0) {
 // --- Sons du jeu ----------------------------------------------------------------------
 const events = log.audio.map((e) => ({ ...e, time: (e.t - log.t0) / 1000 - log.from }))
 const bySrc = {}
-events.forEach((e) => (bySrc[e.src] ||= []).push(e))
+// Un lecteur = un identifiant (journal Web Audio du jeu), sinon le fichier
+events.forEach((e) => (bySrc[e.id ?? e.src] ||= []).push(e))
 const used = {}
-for (const [src, list] of Object.entries(bySrc)) {
+for (const list of Object.values(bySrc)) {
+  const src = list[0].src
   const file = fileOf(src)
   if (!file) {
     console.log('son inconnu', src)
@@ -95,8 +103,11 @@ for (const [src, list] of Object.entries(bySrc)) {
     const next = rest.find((n) => n.type === 'pause' || n.type === 'play')
     const end = next ? next.time : DURATION
     if (end <= 0) return
+    // Boucle coupée aussitôt lancée (une image, le temps qu'un état se mette
+    // à jour) : pas un vrai son
+    if (e.loop && end - e.time < 0.12) return
     const steps = [[e.time, e.volume], ...rest.filter((n) => n.type === 'vol' && n.time < end).map((n) => [n.time, n.volume])]
-    place(file.name, e.time, end, steps, e.loop, e.offset)
+    place(file.name, e.time, end, steps, e.loop, e.offset, e.rate ?? 1)
     used[file.name] = (used[file.name] ?? 0) + 1
   })
 }

@@ -18,6 +18,11 @@ function setMaze(seed: number) {
   listeners.forEach((listener) => listener())
 }
 
+// Mode tournage (trailer) : labyrinthe imposé, choisi pour ses plans
+export function trailerSetMaze(seed: number) {
+  if (maze.seed !== seed) setMaze(seed)
+}
+
 export function getMaze() {
   return maze
 }

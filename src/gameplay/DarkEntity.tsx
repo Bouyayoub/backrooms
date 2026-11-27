@@ -95,6 +95,16 @@ type Dash = { from: THREE.Vector3; to: THREE.Vector3; startedAt: number; duratio
 let dash: Dash | null = null
 let cooldown = 3
 let forceNextDash = false
+// Mode tournage (trailer) : `manual` = aucune apparition au hasard et pas
+// d'attaque dans le noir (le cœur bat quand même) ; les traversées sont
+// lancées par le scénario (trailerDash)
+export const DARK_ENTITY_TRAILER = { manual: false }
+export function trailerDash(x: number, z: number, axis: 'x' | 'z', side: 1 | -1) {
+  crossing.x = x
+  crossing.z = z
+  crossing.axis = axis
+  startDash(crossing, side)
+}
 // Développement : pose fixe pour régler le modèle (window.__darkEntityPose)
 let debugPose: { x: number; z: number; yaw: number; arms?: number; lean?: number } | null = null
 if (import.meta.env.DEV) {
@@ -153,8 +163,8 @@ function litCrossing(): Crossing | null {
   return null
 }
 
-function startDash(crossing: Crossing) {
-  const side = Math.random() < 0.5 ? -1 : 1
+function startDash(crossing: Crossing, forcedSide?: 1 | -1) {
+  const side = forcedSide ?? (Math.random() < 0.5 ? -1 : 1)
   const dx = crossing.axis === 'x' ? side * DASH_HALF_LENGTH : 0
   const dz = crossing.axis === 'z' ? side * DASH_HALF_LENGTH : 0
   dash = {
@@ -436,7 +446,7 @@ function DarkEntityLogic() {
 
     // Apparitions
     cooldown = Math.max(0, cooldown - delta)
-    if (!dash && !dead && inDarkZone && (cooldown === 0 || forceNextDash)) {
+    if (!dash && !dead && inDarkZone && !DARK_ENTITY_TRAILER.manual && (cooldown === 0 || forceNextDash)) {
       const crossing = litCrossing()
       if (crossing && (forceNextDash || Math.random() < DASH_CHANCE_PER_SECOND * delta)) {
         forceNextDash = false
@@ -448,7 +458,7 @@ function DarkEntityLogic() {
     const inDarkness = inDarkZone && !dead && !isFlashlightOn() && !litByAlly()
     darkTime.current = inDarkness ? darkTime.current + delta : 0
     setHeartbeat(inDarkness, 'minus2-dark')
-    if (darkTime.current > DARK_GRACE) {
+    if (darkTime.current > DARK_GRACE && !DARK_ENTITY_TRAILER.manual) {
       darkTime.current = 0
       setHeartbeat(false, 'minus2-dark')
       catchInDarkness()

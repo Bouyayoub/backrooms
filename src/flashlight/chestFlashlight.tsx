@@ -25,6 +25,9 @@ export type ChestBeam = {
 }
 export const localBeam: ChestBeam = { lens: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), placed: false, intensity: 0 }
 export const remoteBeam: ChestBeam = { lens: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), placed: false, intensity: 0 }
+// Mode tournage : direction imposée de sa propre lampe (personnage vu de
+// l'extérieur : elle suit son corps, pas le regard de la caméra)
+export const localBeamAim = { active: false, dir: new THREE.Vector3(0, 0, -1) }
 
 // Position sur la poitrine, dans le repère du torse (mètres) : vers
 // l'avant, vers le haut, vers la gauche du personnage

@@ -18,6 +18,7 @@ import { setCollider, removeCollider } from '../scene/colliders'
 import { HeldCameraMesh } from '../photo/HeldCamera'
 import { updateHeldCamera } from '../photo/heldCameraPose'
 import { ChestFlashlightMesh, placeChestFlashlight, remoteBeam, useChestFlashlight } from '../flashlight/chestFlashlight'
+import { TRAILER_MODE } from '../trailer/trailerMode'
 
 const COLLIDER_ID = 'remote-player'
 
@@ -60,6 +61,9 @@ export function RemotePlayer() {
   useFrame((_, delta) => {
     const group = groupRef.current
     if (!group) return
+    // Mode tournage : le coéquipier est un acteur du trailer (TrailerActor),
+    // qui place lui-même sa lampe (remoteBeam)
+    if (TRAILER_MODE) return
 
     const remote = getRemoteState()
     const visible =
