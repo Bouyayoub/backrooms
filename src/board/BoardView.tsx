@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { closeBoard, getBoardFloor, subscribeBoard } from './boardState'
 import {
   getFoundCount,
@@ -9,6 +9,7 @@ import {
 import { FLOOR_NAMES, objectivesOf, type Floor, type ObjectiveDefinition } from './objectives'
 import { depositPhotos } from './deposit'
 import { getPhotos, subscribePhotos } from '../photo/photoStore'
+import { getEnding, subscribeEnding } from '../ending/endingState'
 import './BoardView.css'
 
 // L'emplacement à gauche de chaque objectif : "?" tant que rien n'a été
@@ -44,9 +45,17 @@ function BoardScreen({ floor }: { floor: Floor }) {
   const completedCount = objectives.filter(
     (o) => getFoundCount(progress[o.id]) >= o.required,
   ).length
+  // Fin du jeu : la dernière photo se punaise, puis le tableau complet
+  // recule (voir ending/endingState)
+  const ending = useSyncExternalStore(subscribeEnding, getEnding)
+  const endingOn = ending.phase !== 'idle'
+  const finalRow = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    if (ending.phase === 'pin') finalRow.current?.scrollIntoView({ block: 'center' })
+  }, [ending.phase])
 
   return (
-    <div className="board-view">
+    <div className={`board-view${endingOn ? ' board-view--ending' : ''}`}>
       <header className="board-header">
         <h2 className="board-title">{FLOOR_NAMES[floor]}</h2>
         <span className="board-summary">
@@ -62,8 +71,13 @@ function BoardScreen({ floor }: { floor: Floor }) {
         {objectives.map((objective) => {
           const objectiveProgress = progress[objective.id]
           const complete = getFoundCount(objectiveProgress) >= objective.required
+          const final = endingOn && ending.lastObjectives.includes(objective.id)
           return (
-            <li key={objective.id} className={`board-row${complete ? ' board-row--complete' : ''}`}>
+            <li
+              key={objective.id}
+              ref={final ? finalRow : undefined}
+              className={`board-row${complete ? ' board-row--complete' : ''}${final ? ' board-row--final' : ''}`}
+            >
               <div className="board-slot">
                 <ObjectiveSlot objective={objective} progress={objectiveProgress} />
               </div>

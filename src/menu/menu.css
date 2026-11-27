@@ -226,3 +226,9 @@
 .credits-license {
   opacity: 0.55;
 }
+
+/* Pause, après la fin du jeu : « Exploration terminée » */
+.menu-button--done {
+  border-color: rgba(159, 216, 160, 0.6);
+  color: #b9e6b9;
+}

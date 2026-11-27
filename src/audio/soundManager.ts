@@ -1,5 +1,5 @@
 import { resolveAssetUrl } from '../loading/assetLoader'
-import { masterOutput } from './masterVolume'
+import { worldOutput } from './masterVolume'
 import { BufferPlayer, getAudioContext } from './bufferPlayer'
 
 // Les sons sont créés au premier besoin plutôt qu'au chargement du fichier :
@@ -255,7 +255,7 @@ function bufferLoop(src: string, rate = 1) {
         const gain = context.createGain()
         gain.gain.value = 0
         const panner = context.createStereoPanner()
-        source.connect(gain).connect(panner).connect(masterOutput(context))
+        source.connect(gain).connect(panner).connect(worldOutput(context))
         source.start(0, LOOP_EDGE)
         nodes = { gain, panner }
       })
@@ -597,4 +597,53 @@ export function playFlashlightClick() {
 // Piles prises dans un carton ou glissées dans la lampe
 export function playBatteryInsert(volume = 1) {
   playOnce(batteryInsertAudio, 0.8 * volume)
+}
+
+// --- Fin du jeu (cinématique et dossier) -------------------------------------
+// Sons de l'interface : ils sortent hors du canal du monde, qui est coupé
+// au moment du noir (voir masterVolume, setWorldSilenced)
+function lazyUiAudio(src: string) {
+  let audio: BufferPlayer | null = null
+  return () => (audio ??= new BufferPlayer(src, { ui: true }))
+}
+const boardPinAudio = lazyUiAudio('/audio/board_pin.mp3')
+const neonHumAudio = lazyUiAudio('/audio/neon_hum.mp3')
+const stampThudAudio = lazyUiAudio('/audio/stamp_thud.mp3')
+const radioStaticAudio = lazyUiAudio('/audio/radio_static.mp3')
+
+// Dernière photo punaisée sur le tableau (aussi les lignes du dossier, plus bas)
+export function playBoardPin(volume = 1) {
+  playOnce(boardPinAudio, volume)
+}
+
+// Bourdonnement de néon qui monte pendant `duration` secondes, jusqu'à la
+// coupure nette (stopEndingHum)
+let humToken = 0
+export function startEndingHum(duration: number) {
+  const audio = neonHumAudio()
+  const token = ++humToken
+  audio.volume = 0
+  audio.currentTime = 0
+  audio.play().catch(() => {})
+  const begin = performance.now()
+  const tick = () => {
+    if (token !== humToken) return
+    const t = Math.min(1, (performance.now() - begin) / 1000 / duration)
+    audio.volume = 0.04 + 0.96 * t * t // lent au début, puis de plus en plus fort
+    if (t < 1) requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+export function stopEndingHum() {
+  humToken++
+  neonHumAudio().pause()
+}
+
+export function playStampThud() {
+  playOnce(stampThudAudio, 1)
+}
+
+// Grésillement de la transmission radio. duration : secondes avant la coupure
+export function playRadioStatic(volume: number, duration: number) {
+  playSegment(radioStaticAudio, 0, duration, volume)
 }

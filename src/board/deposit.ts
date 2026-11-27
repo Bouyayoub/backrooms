@@ -17,8 +17,9 @@ type Listener = () => void
 // Le résultat reste affiché à l'écran jusqu'à ce que le joueur le ferme : les
 // photos ne sont détruites qu'à ce moment-là, pour pouvoir les lui montrer.
 let result: DepositItem[] | null = null
-// Ce dépôt a validé le tout dernier objet : la fin du jeu suit l'écran
-let completed = false
+// Ce dépôt a validé le tout dernier objet : la fin du jeu suit l'écran.
+// On retient les objectifs qu'il a validés, mis en avant sur le tableau.
+let completed: string[] | null = null
 const listeners = new Set<Listener>()
 
 function notify() {
@@ -59,6 +60,8 @@ export function depositPhotos(floor: Floor) {
     return { photo, validated, duplicates }
   })
   completed = !wasComplete && isGameComplete()
+    ? [...new Set(result.flatMap((item) => item.validated.map(({ objectiveId }) => objectiveId)))]
+    : null
   notify()
 }
 
@@ -77,7 +80,8 @@ export function closeDepositResult() {
   })
 
   if (completed) {
-    completed = false
-    finishGame()
+    const lastObjectives = completed
+    completed = null
+    finishGame(lastObjectives)
   }
 }

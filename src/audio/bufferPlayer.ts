@@ -1,5 +1,5 @@
 import { resolveAssetUrl } from '../loading/assetLoader'
-import { masterOutput } from './masterVolume'
+import { masterOutput, worldOutput } from './masterVolume'
 
 // LECTEUR DE SONS PAR LA WEB AUDIO API, qui se manipule comme un lecteur
 // <audio> (volume, currentTime, play, pause, loop, playbackRate) : le reste
@@ -115,6 +115,8 @@ export class BufferPlayer {
 
   private readonly src: string
   private readonly wantsPanner: boolean
+  // Son de l'interface (écran de fin) : pas coupé avec ceux du monde
+  private readonly ui: boolean
   private gain: GainNode | null = null
   private source: AudioBufferSourceNode | null = null
   private ownVolume = 1
@@ -127,9 +129,10 @@ export class BufferPlayer {
   private duration = 0
   private request = 0 // annule un démarrage en attente du décodage
 
-  constructor(src: string, options: { panner?: boolean } = {}) {
+  constructor(src: string, options: { panner?: boolean; ui?: boolean } = {}) {
     this.src = src
     this.wantsPanner = options.panner ?? false
+    this.ui = options.ui ?? false
   }
 
   get paused() {
@@ -201,7 +204,7 @@ export class BufferPlayer {
         this.panner = ctx.createStereoPanner()
         last = last.connect(this.panner)
       }
-      last.connect(masterOutput(ctx))
+      last.connect(this.ui ? masterOutput(ctx) : worldOutput(ctx))
     }
     return this.gain
   }

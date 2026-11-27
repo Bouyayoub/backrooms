@@ -1,5 +1,6 @@
 import { SPAWN_POINT } from '../scene/dimensions'
 import { DEV_MODE } from './devFlag'
+import { CORK_BOARD } from '../gameplay/minus2Config'
 import { MINUS1_RESPAWN, MINUS2_ARRIVAL, ANIM_TEST_BOUNDS, MAZE_CELL, MAZE_ORIGIN, MINUS2_CORRIDOR_X, getZoneBounds, type ZoneId } from '../scene/zoneConfig'
 
 // TEMPORAIRE, dev uniquement : démarrer directement devant une énigme pour
@@ -21,6 +22,8 @@ import { MINUS1_RESPAWN, MINUS2_ARRIVAL, ANIM_TEST_BOUNDS, MAZE_CELL, MAZE_ORIGI
 //   http://localhost:5173/?start=minus2  → hub du niveau -2, au pied de l'escalier
 //   http://localhost:5173/?start=maze    → entrée du labyrinthe du -2, lampe en main
 //   http://localhost:5173/?start=anims   → salle de test des animations (AnimationTestRoom)
+//   http://localhost:5173/?start=ending  → devant le tableau du -2, une seule photo manquante
+//                                          (déjà dans l'appareil) : tester la fin du jeu
 //
 // Sans paramètre (ou en production), départ normal au spawn. Les
 // réapparitions après une mort se font au même point de départ.
@@ -156,6 +159,15 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
     yaw: Math.PI, // vers +Z
     zones: ['minus2-hub', 'minus2-corridor', 'minus2-maze'],
   },
+  // Fin du jeu : face au tableau de liège du hub du -2, à portée. Tous les
+  // tableaux sont remplis sauf un objet, dont la photo attend dans
+  // l'appareil (voir endingTest.ts) : il suffit de la déposer
+  ending: {
+    x: CORK_BOARD.x - 1.5,
+    z: CORK_BOARD.z,
+    yaw: -Math.PI / 2, // vers +X, le tableau
+    zones: ['minus2-hub'],
+  },
   // Salle de test des animations : au milieu, face au mur des stations
   anims: {
     x: ANIM_TEST_BOUNDS.minX + 14,
@@ -167,6 +179,8 @@ const DEBUG_STARTS: Record<string, StartPoint> = {
 
 const requested = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('start') : null
 const debugStart = requested ? DEBUG_STARTS[requested] : undefined
+// Nom du départ de debug demandé (null sans ?start=)
+export const DEBUG_START_NAME = debugStart ? requested : null
 if (requested) {
   console.log(
     debugStart

@@ -1,0 +1,341 @@
+/* ÉCRAN DE FIN : cinématique puis dossier d'expédition (voir EndScreen.tsx) */
+
+/* --- Cinématique --------------------------------------------------------- */
+
+/* Le bourdonnement monte : l'image s'assombrit par les bords et vacille de
+   plus en plus, comme un néon qui lâche */
+.ending-flicker {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.92) 100%);
+  animation: ending-close-in 4s ease-in both;
+}
+
+.ending-flicker::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  animation: ending-flicker 4s linear both;
+}
+
+@keyframes ending-close-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Coupures de plus en plus fréquentes vers la fin */
+@keyframes ending-flicker {
+  0%, 30%, 33%, 55%, 57%, 61%, 72%, 74%, 80%, 83%, 86%, 90%, 92%, 95%, 97%, 100% {
+    opacity: 0;
+  }
+  31%, 56%, 60%, 73%, 81%, 84%, 91%, 93%, 96%, 98% {
+    opacity: 0.85;
+  }
+  62% {
+    opacity: 0.4;
+  }
+}
+
+.ending-black {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: #000;
+  color: #e8dfa8;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+/* --- Dossier --------------------------------------------------------------- */
+
+.ending-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: max(14px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
+    max(14px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  overflow: hidden;
+  animation: ending-fade 0.6s ease-out both;
+}
+
+@keyframes ending-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Transmission radio, tapée lettre par lettre */
+.ending-radio {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: clamp(12px, 1.6vw, 16px);
+  letter-spacing: 0.12em;
+  color: #9fd8a0;
+  text-shadow: 0 0 6px rgba(120, 220, 130, 0.45);
+}
+
+.ending-caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: ending-caret 1s steps(1) infinite;
+}
+
+@keyframes ending-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.ending-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 4vw, 56px);
+}
+
+/* Le bureau : la fiche au centre, les photos posées autour */
+.ending-desk {
+  position: relative;
+  flex: none;
+  width: clamp(250px, 44vw, 560px);
+  height: clamp(220px, 70vh, 460px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ending-file {
+  position: relative;
+  z-index: 2;
+  width: 72%;
+  padding: clamp(10px, 2vh, 20px) clamp(12px, 2vw, 22px);
+  background: #e9e1c6;
+  background-image: repeating-linear-gradient(transparent 0 23px, rgba(70, 90, 140, 0.12) 23px 24px);
+  color: #2b2617;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  transform: rotate(-1.5deg);
+  animation: ending-file-in 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes ending-file-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) rotate(-5deg);
+  }
+}
+
+.ending-file-header {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  margin-bottom: clamp(6px, 1.6vh, 14px);
+  border-bottom: 2px solid #2b2617;
+  font-size: clamp(10px, 1.3vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ending-file-floors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 1.4vh, 12px);
+}
+
+.ending-file-floors li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: clamp(11px, 1.4vw, 15px);
+  opacity: 0;
+}
+
+.ending-file-floors li.is-shown {
+  animation: ending-line-in 0.3s ease-out both;
+}
+
+@keyframes ending-line-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ending-file-dots {
+  flex: 1;
+  border-bottom: 1px dotted rgba(43, 38, 23, 0.5);
+}
+
+.ending-file-check {
+  color: #1f5d2c;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ending-file-footer {
+  margin-top: clamp(8px, 2vh, 18px);
+  padding-right: 40%;
+  font-size: clamp(10px, 1.2vw, 12px);
+  opacity: 0.7;
+}
+
+/* Tampon : tombe de haut, de travers */
+.ending-stamp {
+  position: absolute;
+  right: -5%;
+  bottom: -9%;
+  padding: 4px 12px;
+  border: 3px solid #b3261e;
+  border-radius: 4px;
+  color: #b3261e;
+  font-size: clamp(18px, 2.8vw, 30px);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+  transform: rotate(-14deg);
+  animation: ending-stamp 0.22s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+
+@keyframes ending-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(2.6);
+  }
+  to {
+    opacity: 0.85;
+    transform: rotate(-14deg) scale(1);
+  }
+}
+
+/* Photos du joueur, posées autour de la fiche */
+.ending-polaroid {
+  position: absolute;
+  z-index: 1;
+  width: clamp(64px, 11vw, 140px);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: clamp(3px, 0.5vw, 6px) solid #f2efe6;
+  border-bottom-width: clamp(10px, 1.6vw, 20px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7);
+  animation: ending-polaroid-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.ending-polaroid--0 {
+  top: 0;
+  right: 0;
+  rotate: 7deg;
+}
+.ending-polaroid--1 {
+  top: 2%;
+  left: 0;
+  rotate: -9deg;
+}
+.ending-polaroid--2 {
+  bottom: 0;
+  left: 3%;
+  rotate: 5deg;
+}
+.ending-polaroid--3 {
+  bottom: 2%;
+  right: 4%;
+  rotate: -6deg;
+}
+.ending-polaroid--4 {
+  top: -3%;
+  left: 37%;
+  rotate: -3deg;
+}
+
+@keyframes ending-polaroid-in {
+  from {
+    opacity: 0;
+    transform: scale(1.25) translateY(-10px);
+  }
+}
+
+/* Message et boutons, à droite */
+.ending-side {
+  flex: 0 1 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ending-message {
+  animation: ending-fade 1s ease-out both;
+}
+
+.ending-message h2 {
+  margin: 0 0 6px;
+  font-size: clamp(16px, 2.2vw, 24px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.ending-message p {
+  margin: 0;
+  font-size: clamp(13px, 1.6vw, 17px);
+  opacity: 0.7;
+}
+
+.ending-actions,
+.ending-join {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: ending-fade 0.6s ease-out both;
+}
+
+.ending-join-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.75;
+}
+
+.ending-join-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.ending-actions .menu-button,
+.ending-join .menu-button {
+  margin-top: 0;
+}
+
+/* Écran étroit (téléphone en portrait, petite fenêtre) : l'un sous l'autre */
+@media (max-aspect-ratio: 1/1) {
+  .ending-main {
+    flex-direction: column;
+  }
+  .ending-desk {
+    width: min(92vw, 480px);
+    height: min(48vh, 380px);
+  }
+  .ending-side {
+    flex: none;
+    width: min(92vw, 420px);
+  }
+}

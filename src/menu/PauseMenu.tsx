@@ -5,6 +5,7 @@ import { SettingsPanel } from './SettingsPanel'
 import { leaveToMenu } from './session'
 import { canSave, saveGame } from '../save/saveGame'
 import { hasJoinedOther } from '../network/connection'
+import { isExplorationComplete, reopenDossier } from '../ending/endingState'
 import './menu.css'
 
 type View = 'main' | 'settings' | 'controls'
@@ -26,6 +27,19 @@ function Pause() {
             <button type="button" className="menu-button" onClick={closePause}>
               Reprendre
             </button>
+            {/* Après la fin du jeu : rappel, et le dossier pour rejoindre une autre partie */}
+            {isExplorationComplete() && (
+              <button
+                type="button"
+                className="menu-button menu-button--done"
+                onClick={() => {
+                  closePause()
+                  reopenDossier()
+                }}
+              >
+                Exploration terminée ✓<span className="menu-button-detail">Revoir le dossier d'expédition</span>
+              </button>
+            )}
             {hasJoinedOther() ? (
               <p className="menu-text menu-text--small">
                 Vous êtes dans la partie d'un autre joueur : c'est chez lui qu'elle est sauvegardée.

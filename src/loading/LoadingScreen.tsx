@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { setLoadingPhase, useLoadingState, type LoadingSnapshot } from './loadingState'
 import { applyDevWorld } from '../debug/devWorld'
+import { applyEndingTest } from '../debug/endingTest'
 import { ensureAmbientStarted } from '../audio/soundManager'
 import { TRAILER_MODE } from '../trailer/trailerMode'
 import { MainMenu } from '../menu/MainMenu'
@@ -32,6 +33,7 @@ const DEBUG_START = import.meta.env.DEV && new URLSearchParams(window.location.s
 // de l'ambiance ici même.
 function enterGame() {
   applyDevWorld() // mode dev seulement (TEMPORAIRE)
+  void applyEndingTest() // ?start=ending seulement
   setLoadingPhase('entered')
   ensureAmbientStarted()
 }

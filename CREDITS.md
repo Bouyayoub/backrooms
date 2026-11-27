@@ -56,6 +56,10 @@ tard un écran de crédits dans le jeu). Les assets en **Creative Commons 0
 | `flashlight_click.mp3` (volume relevé) | Flashlight Switch Click (interrupteur de la lampe torche du -2) | Ralph0o7 | https://freesound.org/s/690300/ | CC0 |
 | `battery_insert.mp3` (extrait 0,25 s → 0,85 s) | Calculator_Insert_Batteries_02.wav (piles du -2) | nodzSound | https://freesound.org/s/506531/ | CC0 |
 | `generator_hum.mp3` | generator 02 (seamless) (générateur de la salle A3) | msx2plus | https://freesound.org/s/678347/ | CC0 |
+| `board_pin.mp3` (volume relevé) | ThumbTack (dernière photo punaisée sur le tableau, fin du jeu) | Nicolas4677 | https://freesound.org/s/446634/ | CC0 |
+| `neon_hum.mp3` (extrait 20 s → 27 s) | neon tube fluorescent light hum (bourdonnement de la cinématique de fin) | kyles | https://freesound.org/s/454098/ | CC0 |
+| `stamp_thud.mp3` (extrait 0,42 s → 1,3 s) | traditional stamp.wav (tampon « COMPLET » du dossier de fin) | I.fekry | https://freesound.org/s/470710/ | CC0 |
+| `radio_static.mp3` (volume relevé) | Radio Static (transmission de l'écran de fin) | stondi | https://freesound.org/s/235431/ | CC0 |
 
 ## Modèles 3D (`public/models/`)
 

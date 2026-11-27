@@ -143,6 +143,11 @@ export const ASSET_PATHS = [
   '/audio/battery_insert.mp3',
   // Générateur de la salle A3 du niveau -1
   '/audio/generator_hum.mp3',
+  // Cinématique et écran de fin
+  '/audio/board_pin.mp3',
+  '/audio/neon_hum.mp3',
+  '/audio/stamp_thud.mp3',
+  '/audio/radio_static.mp3',
 ]
 
 // À INCRÉMENTER à chaque fois qu'un fichier existant de la liste est
