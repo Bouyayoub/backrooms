@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { getDeathPhase, requestRespawn, subscribeDeath } from './deathState'
+import { DEV_MODE } from '../debug/devFlag'
 import './DeathOverlay.css'
 
 // Écran noir de la mort (phase "blackout"), par-dessus tout le reste. Le
@@ -32,7 +33,10 @@ export function DeathOverlay() {
   return (
     <div className="death-overlay">
       <p className="death-overlay__title">Une créature vous a tué</p>
-      <p className="death-overlay__subtitle">Vos photos sont perdues.</p>
+      <p className="death-overlay__subtitle">
+        {/* Mode dev (TEMPORAIRE) : les photos sont gardées (voir DeathDirector) */}
+        {DEV_MODE ? 'Mode dev : vos photos sont gardées.' : 'Vos photos sont perdues.'}
+      </p>
       <p className="death-overlay__respawn">[ cliquez ou appuyez sur une touche pour réapparaître ]</p>
     </div>
   )

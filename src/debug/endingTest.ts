@@ -1,18 +1,17 @@
-import { DEBUG_START_NAME } from './debugStart'
+import { DEV_MODE } from './devFlag'
 import { OBJECTIVES } from '../board/objectives'
 import { restoreProgress, type ObjectiveProgress } from '../board/objectiveProgress'
 import { restorePhotos } from '../photo/photoStore'
 
-// TEST DE LA FIN DU JEU (développement, ?start=ending) : le joueur démarre
-// devant le tableau du -2 avec tous les tableaux remplis, sauf un objet du
-// -2 dont la photo est déjà dans l'appareil. Il suffit de consulter le
-// tableau et de déposer ses photos pour lancer la cinématique de fin.
+// MODE DEV (TEMPORAIRE, voir devFlag.ts) : TEST DE LA FIN DU JEU. Tous les
+// tableaux sont remplis, sauf un objet du -2 dont la photo est déjà dans
+// l'appareil. Il faut descendre soi-même jusqu'au tableau du -2 et la
+// déposer pour lancer la cinématique de fin. En mode dev, la mort ne vide
+// pas l'appareil (voir DeathDirector) : la photo n'est jamais perdue.
 //
 // Les photos du tableau sont de vraies photos du jeu, prises une fois pour
-// toutes (public/images/ending-test/<objectif>.jpg). Rien n'est sauvegardé :
-// un départ de debug n'écrit jamais la sauvegarde.
-
-export const ENDING_TEST = DEBUG_START_NAME === 'ending'
+// toutes (public/images/ending-test/<objectif>.jpg). Rien n'est sauvegardé
+// en mode dev.
 
 // L'objet qui reste à déposer
 const LAST_OBJECTIVE = 'gas-mask'
@@ -47,7 +46,7 @@ async function loadPhoto(objectiveId: string, name: string) {
 }
 
 export async function applyEndingTest() {
-  if (!ENDING_TEST) return
+  if (!DEV_MODE) return
   const progress: Record<string, ObjectiveProgress> = {}
   let lastPhoto: string | null = null
   await Promise.all(
@@ -75,5 +74,5 @@ export async function applyEndingTest() {
       },
     ])
   }
-  console.log(`[debug] fin du jeu : tout est validé sauf « ${LAST_OBJECTIVE} », sa photo est dans l'appareil`)
+  console.log(`[dev] fin du jeu : tout est validé sauf « ${LAST_OBJECTIVE} », sa photo est dans l'appareil`)
 }

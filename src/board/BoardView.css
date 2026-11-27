@@ -245,3 +245,57 @@
     transform: scale(1);
   }
 }
+
+/* --- Étage terminé (pas le dernier) : punaise puis tampon « Cartographié » */
+.board-view--floor-done {
+  pointer-events: none;
+}
+
+.board-mapped {
+  margin-left: 12px;
+  color: #9fd8a0;
+  opacity: 1;
+}
+
+/* Le tampon, en travers du tableau */
+.board-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 26px;
+  border: 4px solid #d2453b;
+  border-radius: 6px;
+  background: rgba(10, 8, 3, 0.55);
+  color: #e0564b;
+  font-size: clamp(26px, 5vw, 48px);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-10deg);
+  animation:
+    board-stamp-in 0.22s cubic-bezier(0.5, 0, 0.9, 0.5) both,
+    board-stamp-out 0.4s 2s ease-in both;
+}
+
+.board-stamp span {
+  font-size: 0.32em;
+  letter-spacing: 0.2em;
+}
+
+@keyframes board-stamp-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-10deg) scale(2.6);
+  }
+}
+
+@keyframes board-stamp-out {
+  to {
+    opacity: 0;
+  }
+}

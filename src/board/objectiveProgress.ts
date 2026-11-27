@@ -1,4 +1,4 @@
-import { FLOORS, OBJECTIVES, objectivesOf } from './objectives'
+import { FLOORS, OBJECTIVES, objectivesOf, type Floor } from './objectives'
 import { broadcastEvent, isCapturingWorld, onPeerJoined } from '../network/connection'
 import { onSharedEvent } from '../network/sharedEvents'
 import { toTransferableImage } from '../network/blobTransfer'
@@ -77,13 +77,16 @@ export function recordFound(objectiveId: string, instanceId: string, photoUrl: s
   return added
 }
 
-// Tous les objets des trois étages sont-ils trouvés ? (Un étage dont la
-// liste est encore vide n'est pas terminé.)
+// Tous les objets d'un étage sont-ils trouvés ? (Un étage dont la liste est
+// encore vide n'est pas terminé.)
+export function isFloorComplete(floor: Floor) {
+  const objectives = objectivesOf(floor)
+  return objectives.length > 0 && objectives.every((objective) => getFoundCount(progress[objective.id]) >= objective.required)
+}
+
+// Tous les objets des trois étages sont-ils trouvés ?
 export function isGameComplete() {
-  return FLOORS.every((floor) => {
-    const objectives = objectivesOf(floor)
-    return objectives.length > 0 && objectives.every((objective) => getFoundCount(progress[objective.id]) >= objective.required)
-  })
+  return FLOORS.every(isFloorComplete)
 }
 
 // Sauvegarde remise en place (voir save/) : sans prévenir personne

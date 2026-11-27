@@ -1,8 +1,8 @@
 import { takeAllPhotos, type Photo } from '../photo/photoStore'
 import type { DetectedItem } from '../photo/objectDetection'
-import { getProgress, isGameComplete, recordFound } from './objectiveProgress'
+import { getProgress, isFloorComplete, isGameComplete, recordFound } from './objectiveProgress'
 import { objectivesOf, type Floor } from './objectives'
-import { finishGame } from '../ending/endingState'
+import { finishFloor, finishGame } from '../ending/endingState'
 
 // Ce qui est arrivé à une photo déposée : ses exemplaires nouvellement
 // validés, et ceux qui l'étaient déjà (doublons).
@@ -17,9 +17,10 @@ type Listener = () => void
 // Le résultat reste affiché à l'écran jusqu'à ce que le joueur le ferme : les
 // photos ne sont détruites qu'à ce moment-là, pour pouvoir les lui montrer.
 let result: DepositItem[] | null = null
-// Ce dépôt a validé le tout dernier objet : la fin du jeu suit l'écran.
-// On retient les objectifs qu'il a validés, mis en avant sur le tableau.
-let completed: string[] | null = null
+// Ce dépôt a terminé l'étage (punaise + « cartographié ») ou tout le jeu
+// (cinématique de fin complète) : la suite vient après l'écran. On retient
+// les objectifs qu'il a validés, mis en avant sur le tableau.
+let completed: { game: boolean; lastObjectives: string[] } | null = null
 const listeners = new Set<Listener>()
 
 function notify() {
@@ -47,6 +48,7 @@ export function depositPhotos(floor: Floor) {
 
   const objectives = objectivesOf(floor)
   const wasComplete = isGameComplete()
+  const wasFloorComplete = isFloorComplete(floor)
   result = photos.map((photo) => {
     const validated: DetectedItem[] = []
     const duplicates: DetectedItem[] = []
@@ -59,9 +61,10 @@ export function depositPhotos(floor: Floor) {
 
     return { photo, validated, duplicates }
   })
-  completed = !wasComplete && isGameComplete()
-    ? [...new Set(result.flatMap((item) => item.validated.map(({ objectiveId }) => objectiveId)))]
-    : null
+  const lastObjectives = [...new Set(result.flatMap((item) => item.validated.map(({ objectiveId }) => objectiveId)))]
+  if (!wasComplete && isGameComplete()) completed = { game: true, lastObjectives }
+  else if (!wasFloorComplete && isFloorComplete(floor)) completed = { game: false, lastObjectives }
+  else completed = null
   notify()
 }
 
@@ -80,8 +83,9 @@ export function closeDepositResult() {
   })
 
   if (completed) {
-    const lastObjectives = completed
+    const { game, lastObjectives } = completed
     completed = null
-    finishGame(lastObjectives)
+    if (game) finishGame(lastObjectives)
+    else finishFloor(lastObjectives)
   }
 }

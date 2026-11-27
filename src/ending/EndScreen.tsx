@@ -196,7 +196,8 @@ function Dossier({ lastObjectives, replay }: { lastObjectives: string[]; replay:
 
 export function EndScreen() {
   const { phase, lastObjectives, replay } = useSyncExternalStore(subscribeEnding, getEnding)
-  if (phase === 'idle' || phase === 'pin') return null
+  // Ces phases se jouent sur le tableau lui-même (voir BoardView)
+  if (phase === 'idle' || phase === 'pin' || phase === 'mapped') return null
   if (phase === 'hum') return <div className="ending-flicker" />
   if (phase === 'black') return <div className="ending-black" />
   return (

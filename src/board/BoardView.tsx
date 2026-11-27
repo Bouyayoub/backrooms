@@ -45,7 +45,9 @@ function BoardScreen({ floor }: { floor: Floor }) {
   const completedCount = objectives.filter(
     (o) => getFoundCount(progress[o.id]) >= o.required,
   ).length
-  // Fin du jeu : la dernière photo se punaise, puis le tableau complet
+  const floorDone = objectives.length > 0 && completedCount === objectives.length
+  // Étage ou jeu terminé : la dernière photo se punaise ; pour un étage,
+  // « Cartographié » est tamponné, pour la fin du jeu le tableau complet
   // recule (voir ending/endingState)
   const ending = useSyncExternalStore(subscribeEnding, getEnding)
   const endingOn = ending.phase !== 'idle'
@@ -53,13 +55,18 @@ function BoardScreen({ floor }: { floor: Floor }) {
   useEffect(() => {
     if (ending.phase === 'pin') finalRow.current?.scrollIntoView({ block: 'center' })
   }, [ending.phase])
+  const viewClass = !endingOn ? '' : ending.partial ? ' board-view--floor-done' : ' board-view--ending'
 
   return (
-    <div className={`board-view${endingOn ? ' board-view--ending' : ''}`}>
+    <div className={`board-view${viewClass}`}>
       <header className="board-header">
         <h2 className="board-title">{FLOOR_NAMES[floor]}</h2>
         <span className="board-summary">
           {completedCount} / {objectives.length}
+          {/* Mention gardée une fois l'étage terminé (cachée pendant la punaise) */}
+          {floorDone && !(ending.partial && ending.phase === 'pin') && (
+            <span className="board-mapped">✓ Cartographié</span>
+          )}
         </span>
         <button type="button" className="board-close" aria-label="Fermer le tableau" onClick={closeBoard}>
           ×
@@ -89,6 +96,13 @@ function BoardScreen({ floor }: { floor: Floor }) {
           )
         })}
       </ul>
+
+      {ending.partial && ending.phase === 'mapped' && (
+        <div className="board-stamp">
+          <span>{FLOOR_NAMES[floor]}</span>
+          Cartographié
+        </div>
+      )}
 
       <footer className="board-footer">
         <button

@@ -4,6 +4,7 @@ import { setSoundMuted } from '../audio/masterVolume'
 import { debugSolveCircuit } from '../gameplay/circuitState'
 import { getMirrorRound } from '../gameplay/mirrorState'
 import { debugSolveF } from '../gameplay/fState'
+import { applyEndingTest } from './endingTest'
 
 // MODE DEV (TEMPORAIRE, voir devFlag.ts) : toutes les énigmes à deux sont
 // réussies en entrant dans la partie.
@@ -40,5 +41,7 @@ export function applyDevWorld() {
   const round = getMirrorRound()
   dispatchSharedEvent('mirror-answer', { roundId: round.id, kind: round.intruder })
   debugSolveF() // salle F : hélice coupée, bassin vidé au seuil (escalier vers le -2)
+  // Fin du jeu : tableaux remplis sauf une photo du -2, déjà dans l'appareil
+  void applyEndingTest()
   console.log('[dev] énigmes à deux réussies, ascenseur débloqué')
 }

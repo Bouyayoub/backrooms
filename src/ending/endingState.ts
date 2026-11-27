@@ -4,7 +4,7 @@ import { closeBoard, isBoardOpen } from '../board/boardState'
 import { isGameComplete } from '../board/objectiveProgress'
 import { closeGallery, closeViewfinder } from '../photo/photoState'
 import { setWorldSilenced } from '../audio/masterVolume'
-import { playBoardPin, startEndingHum, stopEndingHum } from '../audio/soundManager'
+import { playBoardPin, playStampThud, startEndingHum, stopEndingHum } from '../audio/soundManager'
 
 // FIN DU JEU : tous les objets des trois étages sont trouvés. Déclenchée par
 // le joueur qui dépose la dernière photo (voir board/deposit), chez les deux.
@@ -17,12 +17,17 @@ import { playBoardPin, startEndingHum, stopEndingHum } from '../audio/soundManag
 // Le monde continue derrière, mais on ne l'entend plus jusqu'à la fermeture.
 // On peut ensuite rester explorer cette partie, ou rejoindre celle d'un
 // autre joueur ; le dossier se rouvre depuis le menu pause.
+//
+// Un étage terminé sans finir le jeu (finishFloor) n'a droit qu'au début,
+// chez celui qui dépose : pin, puis mapped (« Cartographié » tamponné sur
+// le tableau), et le tableau redevient utilisable.
 
-export type EndingPhase = 'idle' | 'pin' | 'hum' | 'black' | 'dossier'
+export type EndingPhase = 'idle' | 'pin' | 'mapped' | 'hum' | 'black' | 'dossier'
 
 const PIN_MS = 1800
 const HUM_MS = 4000
 const BLACK_MS = 1500
+const MAPPED_MS = 2400
 
 type EndingSnapshot = {
   phase: EndingPhase
@@ -30,9 +35,12 @@ type EndingSnapshot = {
   lastObjectives: string[]
   // Dossier rouvert depuis le menu pause : affiché tout de suite rempli
   replay: boolean
+  // Seulement un étage terminé : pas de suite après le tableau
+  partial: boolean
 }
 
-let snapshot: EndingSnapshot = { phase: 'idle', lastObjectives: [], replay: false }
+const IDLE: EndingSnapshot = { phase: 'idle', lastObjectives: [], replay: false, partial: false }
+let snapshot = IDLE
 let timer: ReturnType<typeof setTimeout> | undefined
 const listeners = new Set<() => void>()
 
@@ -86,11 +94,11 @@ function start(lastObjectives: string[]) {
   closeGallery()
   // Tableau ouvert : la dernière photo s'y punaise d'abord
   if (isBoardOpen() && lastObjectives.length > 0) {
-    set({ phase: 'pin', lastObjectives, replay: false })
+    set({ phase: 'pin', lastObjectives, replay: false, partial: false })
     window.setTimeout(() => playBoardPin(), 250)
     after(PIN_MS, toHum)
   } else {
-    set({ lastObjectives, replay: false })
+    set({ lastObjectives, replay: false, partial: false })
     toHum()
   }
 }
@@ -104,11 +112,23 @@ onSharedEvent('game-complete', (payload) => {
   start(Array.isArray(lastObjectives) ? lastObjectives : [])
 })
 
+// Un étage terminé (pas le dernier) : punaise, puis « Cartographié »
+export function finishFloor(lastObjectives: string[]) {
+  if (isEndingShown() || !isBoardOpen()) return
+  set({ phase: 'pin', lastObjectives, replay: false, partial: true })
+  window.setTimeout(() => playBoardPin(), 250)
+  after(PIN_MS, () => {
+    set({ phase: 'mapped' })
+    playStampThud()
+    after(MAPPED_MS, () => set(IDLE))
+  })
+}
+
 // Menu pause : revoir le dossier (déjà rempli, sans cinématique)
 export function reopenDossier() {
   if (isEndingShown() || !isGameComplete()) return
   setWorldSilenced(true, 0.4)
-  set({ phase: 'dossier', replay: true })
+  set({ phase: 'dossier', replay: true, partial: false })
 }
 
 // « Continuer d'explorer » : retour dans le monde, qu'on entend de nouveau
@@ -118,5 +138,5 @@ export function closeEnding() {
   stopEndingHum()
   closeBoard()
   setWorldSilenced(false, 1.2)
-  set({ phase: 'idle', lastObjectives: [], replay: false })
+  set(IDLE)
 }

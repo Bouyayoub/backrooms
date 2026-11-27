@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { START_POINT } from '../debug/debugStart'
+import { DEV_MODE } from '../debug/devFlag'
 import { playerPosition, requestTeleport } from '../player/playerState'
 import { MINUS1_RESPAWN, MINUS2_ARRIVAL, isOnMinus1, isOnMinus2 } from '../scene/zoneConfig'
 import { setLook } from '../input/lookInput'
@@ -112,7 +113,9 @@ export function DeathDirector() {
           : START_POINT
       requestTeleport(respawn.x, respawn.z)
       setLook(respawn.yaw, 0)
-      clearPhotos()
+      // Mode dev (TEMPORAIRE) : les photos survivent à la mort, pour ne pas
+      // perdre celle du test de la fin (voir endingTest.ts)
+      if (!DEV_MODE) clearPhotos()
       finishDeath()
     }
   })
