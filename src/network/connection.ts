@@ -97,6 +97,14 @@ function detachSocket() {
   socket = null
 }
 
+// Explications des refus du serveur, selon le code de fermeture qu'il envoie
+const CLOSE_MESSAGES: Record<number, string> = {
+  4001: 'Cette partie est déjà complète (2 joueurs). Si tu viens d’être déconnecté, réessaie dans 30 secondes.',
+  4002: 'Code invalide : il fait 5 caractères (lettres et chiffres).',
+  4003: 'Connexion coupée : trop de messages envoyés.',
+  4004: 'Le serveur est plein pour le moment, réessaie plus tard.',
+}
+
 export function connectToRoom(code: string, asRole: ConnectionRole) {
   detachSocket()
   if (asRole === 'guest') joinedOther = true
@@ -159,9 +167,18 @@ export function connectToRoom(code: string, asRole: ConnectionRole) {
     notify()
   }
 
-  ws.onclose = () => {
+  ws.onclose = (event) => {
     socket = null
     clearRemoteState()
+    // Refus volontaire du serveur (voir les codes 4001-4004 de server/index.js)
+    const refusal = CLOSE_MESSAGES[event.code]
+    if (refusal) {
+      status = 'error'
+      errorMessage = refusal
+      presenceCount = 0
+      notify()
+      return
+    }
     if (status !== 'error') {
       status = 'idle'
       roomCode = null
