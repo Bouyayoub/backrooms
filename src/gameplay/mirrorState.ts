@@ -178,9 +178,15 @@ export function updateMirror(
   })
   const answered = answerProgress.findIndex((progress) => progress >= 1)
   if (answered !== -1) {
+    // Numéro lu AVANT d'appliquer : une mauvaise réponse passe aussitôt à la
+    // distribution suivante (round.id + 1). Envoyé avec ce nouveau numéro,
+    // le message était ignoré par l'autre joueur, resté sur l'ancienne : les
+    // deux parties se séparaient (objets différents, épreuve réussie d'un
+    // seul côté).
+    const roundId = round.id
     const kind = round.candidates[answered]
-    applyAnswer(round.id, kind, now)
-    broadcastEvent('mirror-answer', { roundId: round.id, kind })
+    applyAnswer(roundId, kind, now)
+    broadcastEvent('mirror-answer', { roundId, kind })
   }
 }
 
