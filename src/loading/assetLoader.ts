@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { ASSET_PATHS, ASSET_CACHE_VERSION } from './assetManifest'
 import { setDownloadProgress } from './loadingState'
+import { publicUrl } from './publicUrl'
 
 // Mémoire locale : le "Cache Storage" du navigateur, prévu exactement pour
 // stocker des réponses HTTP (fichiers entiers) sur l'appareil du joueur. Il
@@ -30,11 +31,13 @@ const blobUrls = new Map<string, string>()
 // de lancer la requête. On la remplace par la copie déjà téléchargée : les
 // composants gardent leurs chemins habituels et n'ont pas besoin de savoir
 // que l'écran de chargement existe.
-THREE.DefaultLoadingManager.setURLModifier((url) => blobUrls.get(url) ?? url)
+// Un fichier absent de la liste part sur le réseau, à sa vraie adresse
+// (publicUrl : sous-dossier sur itch.io).
+THREE.DefaultLoadingManager.setURLModifier((url) => blobUrls.get(url) ?? publicUrl(url))
 
 // Même chose pour les sons (new Audio(...)), qui ne passent pas par Three.js.
 export function resolveAssetUrl(path: string) {
-  return blobUrls.get(path) ?? path
+  return blobUrls.get(path) ?? publicUrl(path)
 }
 
 type FileProgress = { loaded: number; total: number }
@@ -67,7 +70,8 @@ async function fetchAsset(
   progress: FileProgress,
   onChunk: (fromNetwork: boolean) => void,
 ): Promise<Blob> {
-  const cached = cache ? await cache.match(path) : undefined
+  const url = publicUrl(path)
+  const cached = cache ? await cache.match(url) : undefined
   if (cached) {
     const blob = await cached.blob()
     progress.loaded = progress.total = blob.size
@@ -75,7 +79,7 @@ async function fetchAsset(
     return blob
   }
 
-  const response = await fetch(path)
+  const response = await fetch(url)
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
   const announced = Number(response.headers.get('Content-Length'))
@@ -102,7 +106,7 @@ async function fetchAsset(
 
   if (cache) {
     try {
-      await cache.put(path, new Response(blob, { headers: { 'Content-Type': contentType } }))
+      await cache.put(url, new Response(blob, { headers: { 'Content-Type': contentType } }))
     } catch {
       // Pas grave : ce sera retéléchargé à la prochaine visite.
     }

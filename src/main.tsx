@@ -11,8 +11,10 @@ const AnimationPreview = lazy(() => import('./debug/AnimationPreview').then((m) 
 
 // Application installable (PWA) : le service worker (public/sw.js) garde le
 // code du jeu sur l'appareil. Seulement en version publiée : en
-// développement, il servirait d'anciennes copies pendant qu'on code.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// développement, il servirait d'anciennes copies pendant qu'on code. Pas
+// sur itch.io non plus : le jeu y tourne dans un cadre de leur page, on ne
+// l'installe pas depuis là (l'installation se fait depuis le site Vercel).
+if (import.meta.env.PROD && import.meta.env.MODE !== 'itch' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {})
   })
