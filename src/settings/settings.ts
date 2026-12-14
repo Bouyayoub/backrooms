@@ -12,10 +12,13 @@ export type Settings = {
   // Touches changées par le joueur : action → touche (event.code, ou
   // Mouse0/1/2 pour un bouton de souris). Absente = touche par défaut
   bindings: Record<string, string>
+  // ATH tactile (joystick, boutons d'action, bouton pause) : sur PC, le
+  // joueur peut le masquer ; sur téléphone il est toujours affiché
+  touchHud: boolean
 }
 
 const STORAGE_KEY = 'backrooms-settings'
-const DEFAULTS: Settings = { volume: 1, sensitivity: 1, bindings: {} }
+const DEFAULTS: Settings = { volume: 1, sensitivity: 1, bindings: {}, touchHud: true }
 
 function clamp(value: unknown, min: number, max: number, fallback: number) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
@@ -30,6 +33,7 @@ function load(): Settings {
       volume: clamp(stored.volume, 0, 1, DEFAULTS.volume),
       sensitivity: clamp(stored.sensitivity, 0.2, 3, DEFAULTS.sensitivity),
       bindings,
+      touchHud: typeof stored.touchHud === 'boolean' ? stored.touchHud : DEFAULTS.touchHud,
     }
   } catch {
     // Stockage indisponible (navigation privée) ou abîmé : valeurs par défaut

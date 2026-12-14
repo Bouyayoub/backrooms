@@ -1,14 +1,38 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { setJoystickVector } from './movementInput'
+import { TRAILER_TOUCH } from '../trailer/trailerMode'
 import './VirtualJoystick.css'
 
 // Doit correspondre à la moitié de la largeur définie dans VirtualJoystick.css
 const BASE_RADIUS = 55
 
+// Mode tournage, vue téléphone : le scénario pousse le joystick (x, y de -1
+// à 1, null = relâché) et un pouce est dessiné dessus. Sans effet en partie.
+let trailerStickListener: ((value: { x: number; y: number } | null) => void) | null = null
+let trailerStickValue: { x: number; y: number } | null = null
+export function trailerStick(value: { x: number; y: number } | null) {
+  const same = value === trailerStickValue || (value && trailerStickValue && value.x === trailerStickValue.x && value.y === trailerStickValue.y)
+  if (same) return
+  trailerStickValue = value
+  trailerStickListener?.(value)
+}
+
 export function VirtualJoystick() {
   const baseRef = useRef<HTMLDivElement>(null)
   const activePointerId = useRef<number | null>(null)
   const [handleOffset, setHandleOffset] = useState({ x: 0, y: 0 })
+  const [trailerThumb, setTrailerThumb] = useState(false)
+
+  useEffect(() => {
+    if (!TRAILER_TOUCH) return
+    trailerStickListener = (value) => {
+      setTrailerThumb(value !== null)
+      setHandleOffset(value ? { x: value.x * BASE_RADIUS, y: value.y * BASE_RADIUS } : { x: 0, y: 0 })
+    }
+    return () => {
+      trailerStickListener = null
+    }
+  }, [])
 
   const updateFromPointer = (clientX: number, clientY: number) => {
     const base = baseRef.current
@@ -65,7 +89,9 @@ export function VirtualJoystick() {
       <div
         className="joystick-handle"
         style={{ transform: `translate(${handleOffset.x}px, ${handleOffset.y}px)` }}
-      />
+      >
+        {trailerThumb && <div className="trailer-finger" />}
+      </div>
     </div>
   )
 }

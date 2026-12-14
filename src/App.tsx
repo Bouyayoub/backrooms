@@ -18,6 +18,8 @@ import { useNetworkSync } from './network/useNetworkSync'
 import { VirtualJoystick } from './input/VirtualJoystick'
 import { ActionButtons } from './input/ActionButtons'
 import { PauseButton } from './input/PauseButton'
+import { HAS_MOUSE } from './input/pointerLock'
+import { useSettings } from './settings/settings'
 import { RotateHint } from './ui/RotateHint'
 import { LookControls } from './input/LookControls'
 import { useGameControls } from './input/useGameControls'
@@ -64,6 +66,9 @@ function App() {
   useDebugKeys(playerZone)
 
   const { phase } = useLoadingState()
+  // ATH tactile : toujours sur téléphone, au choix du joueur sur PC
+  const { touchHud } = useSettings()
+  const showTouchHud = !HAS_MOUSE || touchHud
 
   useEffect(() => {
     loadAllAssets().then(() => setLoadingPhase('preparing'))
@@ -89,9 +94,13 @@ function App() {
           <LookControls />
         </Canvas>
       )}
-      <VirtualJoystick />
-      <ActionButtons />
-      <PauseButton />
+      {showTouchHud && (
+        <>
+          <VirtualJoystick />
+          <ActionButtons />
+          <PauseButton />
+        </>
+      )}
       <Viewfinder />
       <Gallery />
       <BoardView />

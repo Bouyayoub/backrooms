@@ -2,7 +2,9 @@
 // Rejoue tous les sons que le jeu a joués pendant la capture (journal audio
 // de trailer-shim.js : lectures, pauses, changements de volume), aux mêmes
 // instants, puis normalise le niveau. Aucune musique ni son ajouté.
-//   node tools/trailer/mix-trailer.mjs <capture.audio.json> <sortie.wav>
+//   node tools/trailer/mix-trailer.mjs <capture.audio.json> <sortie.wav> [--brut]
+// --brut : sans normalisation du niveau (montage de plusieurs captures,
+// normalisé une seule fois à la fin, voir tools/trailer/montage-sortie.mjs)
 import fs from 'fs'
 import path from 'path'
 import { execFileSync } from 'child_process'
@@ -27,6 +29,8 @@ const GAIN = {
   'steam_hiss.mp3': 0.5,
   'flashlight_click.mp3': 2,
 }
+// Réglages propres à un montage : MIX_GAIN='{"fichier.wav": 0.2}'
+Object.assign(GAIN, JSON.parse(process.env.MIX_GAIN || '{}'))
 // Shots du scénario (src/trailer/shots.ts) pendant lesquels tout se tait
 const SILENT_SHOTS = []
 // Niveau final (LUFS) et crête max (dB)
@@ -34,7 +38,7 @@ const LOUDNESS = 'loudnorm=I=-15:TP=-1.5:LRA=11'
 
 const SR = 48000
 const AUDIO_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/audio')
-const [logPath, outPath] = process.argv.slice(2)
+const [logPath, outPath, mode] = process.argv.slice(2)
 if (!logPath || !outPath) throw new Error('usage : node tools/trailer/mix-trailer.mjs <capture.audio.json> <sortie.wav>')
 const log = JSON.parse(fs.readFileSync(logPath, 'utf8'))
 const DURATION = log.to - log.from
@@ -140,6 +144,6 @@ for (let i = 0; i < N; i++) {
 }
 const raw = outPath + '.f32'
 fs.writeFileSync(raw, out)
-execFileSync(ff, ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(SR), '-ac', '2', '-i', raw, '-af', LOUDNESS, '-ar', String(SR), outPath])
+execFileSync(ff, ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(SR), '-ac', '2', '-i', raw, ...(mode === '--brut' ? [] : ['-af', LOUDNESS]), '-ar', String(SR), outPath])
 fs.unlinkSync(raw)
 console.log('bande-son :', outPath)

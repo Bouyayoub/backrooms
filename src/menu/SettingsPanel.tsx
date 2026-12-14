@@ -1,10 +1,10 @@
 import { updateSettings, useSettings } from '../settings/settings'
 import { HAS_MOUSE } from '../input/pointerLock'
 
-// OPTIONS : volume général, vitesse du regard, et les touches (depuis
-// l'accueil ; le menu pause y va directement)
+// OPTIONS : volume général, vitesse du regard, ATH tactile (PC seulement)
+// et les touches (depuis l'accueil ; le menu pause y va directement)
 export function SettingsPanel({ onBack, onControls }: { onBack: () => void; onControls?: () => void }) {
-  const { volume, sensitivity } = useSettings()
+  const { volume, sensitivity, touchHud } = useSettings()
   return (
     <>
       <h3 className="menu-subtitle">Options</h3>
@@ -31,6 +31,11 @@ export function SettingsPanel({ onBack, onControls }: { onBack: () => void; onCo
         />
         <span className="menu-slider-value">{Math.round(sensitivity * 100)} %</span>
       </label>
+      {HAS_MOUSE && (
+        <button type="button" className="menu-button" onClick={() => updateSettings({ touchHud: !touchHud })}>
+          {touchHud ? "Désactiver l'ATH tactile" : "Activer l'ATH tactile"}
+        </button>
+      )}
       {onControls && (
         <button type="button" className="menu-button" onClick={onControls}>
           Commandes

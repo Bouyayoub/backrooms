@@ -4,9 +4,9 @@
 /* Le vrai écran de chargement (enfant direct de #root) est caché : le
    trailer en rejoue une copie dans .trailer-loading */
 .trailer-mode:not(.trailer-prompt) .interaction-prompt,
-.trailer-mode .pause-button,
-.trailer-mode .action-buttons,
-.trailer-mode .joystick-base,
+.trailer-mode:not(.trailer-touch) .pause-button,
+.trailer-mode:not(.trailer-touch) .action-buttons,
+.trailer-mode:not(.trailer-touch) .joystick-base,
 .trailer-mode #root > .loading-screen {
   display: none !important;
 }
@@ -113,4 +113,25 @@
   font-size: 30px;
   letter-spacing: 0.12em;
   color: rgba(232, 223, 168, 0.8);
+}
+
+/* Trailer de sortie, vue de B (le téléphone) : c'est A qui prend la photo,
+   pas de viseur sur cet écran-là */
+.trailer-pov-b .viewfinder {
+  display: none !important;
+}
+
+/* Pouce posé sur le joystick (vue téléphone, voir trailerStick) */
+.trailer-finger {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: rgba(255, 250, 225, 0.38);
+  border: 2px solid rgba(255, 250, 225, 0.75);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }

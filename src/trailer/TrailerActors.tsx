@@ -13,6 +13,8 @@ import {
 } from '../player/characterModelShared'
 import { ROOM_HEIGHT } from '../scene/dimensions'
 import { ChestFlashlightMesh, placeChestFlashlight, useChestFlashlight, type ChestBeam } from '../flashlight/chestFlashlight'
+import { HeldCameraMesh } from '../photo/HeldCamera'
+import { updateHeldCamera } from '../photo/heldCameraPose'
 
 // Les "acteurs" du trailer : deux personnages et le monstre, placés à
 // chaque image par TrailerRig (via les refs de pose), sans aucune logique
@@ -51,6 +53,7 @@ export function TrailerActor({ poseRef, beam, lens }: { poseRef: PoseRef; beam: 
   const model = useMemo(() => cloneSkinned(scene), [scene])
   const { actions } = useAnimations(animations, groupRef)
   const current = useRef<AnimationName | null>(null)
+  const heldCameraRef = useRef<THREE.Group>(null)
 
   useEffect(() => {
     initAnimation(actions, current)
@@ -76,12 +79,15 @@ export function TrailerActor({ poseRef, beam, lens }: { poseRef: PoseRef; beam: 
       beam.placed = false
     }
     if (chestLamp.material.current) chestLamp.material.current.emissiveIntensity = pose.lamp ? 3 * lens() : 0
+    // L'appareil photo entre les mains (animations takephoto / putawaycamera)
+    updateHeldCamera(heldCameraRef.current, model, actions, current.current)
   })
 
   return (
     <group ref={groupRef}>
       <primitive object={model} scale={MODEL_SCALE} rotation={[0, MODEL_ROTATION_Y, 0]} />
       <ChestFlashlightMesh ref={chestLamp.ref} onMaterial={chestLamp.onMaterial} />
+      <HeldCameraMesh ref={heldCameraRef} />
     </group>
   )
 }

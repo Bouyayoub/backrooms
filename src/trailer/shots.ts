@@ -1,35 +1,20 @@
 import type { ActorPose, MonsterPose } from './TrailerActors'
 import type { LoadingPhase } from '../loading/loadingState'
-import { actorScript, cameraKeys, smoothstep, type CameraPose, type Vec3 } from './trailerPaths'
+import { smoothstep, yawToward, type CameraPose, type Vec3 } from './trailerPaths'
 import { FLOOR_Y } from '../scene/dimensions'
-import { MINUS2_OFFSET } from '../scene/zoneConfig'
-import { cellCenter } from '../gameplay/mazeConfig'
-import { trailerSetMaze } from '../gameplay/mazeState'
-import { takeBatteries } from '../gameplay/mazeBatteries'
-import { DARK_ENTITY_TRAILER, trailerDash } from '../gameplay/DarkEntity'
-import { addBatteryCharge, debugSetBattery, takeFlashlight } from '../flashlight/flashlightState'
-import { BATTERY_PICKUP_CHARGE } from '../flashlight/flashlightConfig'
 import { closeViewfinder, openViewfinder, takePhoto } from '../photo/photoState'
-import { dispatchSharedEvent } from '../network/sharedEvents'
-import { setLook } from '../input/lookInput'
-import { playBatteryInsert, playFootstep } from '../audio/soundManager'
+import { TRAILER_POV, TRAILER_SCENE } from './trailerMode'
+import { trailerStick } from '../input/VirtualJoystick'
 
-// LE SCÉNARIO DU TRAILER (devlog #4, niveau -2) : une suite de shots, joués
-// dans l'ordre. Chaque shot décrit, en fonction de son temps local t
-// (secondes) :
-// - la caméra, les deux personnages (A = "le joueur", B = le coéquipier) et
-//   éventuellement le monstre ;
-// - des événements ponctuels (cues) et une mise à jour à chaque image
-//   (frame) qui actionnent les VRAIES mécaniques du jeu ;
-// - les textes, coupes au noir et fondus de la surimpression.
-// 20 s, peu de plans, chacun avec une action lisible. Les textes qui
-// couvrent plusieurs plans sont sur la piste globale CAPTIONS (temps du
-// trailer).
-//
-// Dans le labyrinthe, la caméra est le plus souvent les yeux de A (pas de
-// personnage A) : sa lampe part alors de la caméra, comme en 1re personne.
-// La jauge de la lampe n'est affichée que dans les plans qui la demandent
-// (hud: true). Jamais montrés : le nounours, la mort dans le noir.
+// LE SCÉNARIO DU TRAILER (sortie, 2026-12) : une seule scène dans la salle
+// de départ du niveau 0, filmée DEUX fois (voir trailerMode.ts) : à la 3e
+// personne derrière A (&pov=a, l'écran du PC) puis derrière B (&pov=b,
+// l'écran du téléphone, &touch). Le montage (tools/trailer/montage-sortie.mjs)
+// les met côte à côte, entre les vrais menus filmés par capture-ui.mjs.
+// A et B avancent vers la porte au scotch bleu, A se tourne vers B et le
+// prend en photo (flash visible sur les deux écrans), puis ils franchissent
+// la porte l'un après l'autre.
+// Le scénario du devlog #4 (niveau -2) est dans git (commit c86ae5b).
 
 export type Cue = { at: number; run: () => void }
 
@@ -57,296 +42,178 @@ export type Shot = {
   loading?: (t: number) => { phase: LoadingPhase; ratio: number; opacity: number } | null
 }
 
-// Textes sur le temps global du trailer (fondus courts : plans rapides)
+// Textes sur le temps global du trailer (aucun : le montage les ajoute)
 export const CAPTIONS: { text: string; from: number; to: number; fade?: number }[] = []
 
-// Labyrinthe imposé (graine choisie pour ses plans : un couloir droit de
-// 36 m, un croisement à 13 m au bout d'un long couloir, une impasse avec
-// piles et vapeur ; le nounours est dans une impasse qu'aucun plan ne filme)
-export const TRAILER_MAZE_SEED = 1033
-trailerSetMaze(TRAILER_MAZE_SEED)
-// L'entité ne se montre que quand le scénario le décide, et n'attaque pas
-DARK_ENTITY_TRAILER.manual = true
+const EYE = 1.6
+// La vraie caméra du jeu (PlayerController) : derrière et au-dessus de la
+// tête, champ de 70°, 45° dans le viseur
+const BACK = 1.8
+const UP = 0.4
+const FOV = 70
+const VIEWFINDER_FOV = 45
 
-const HUB_X = MINUS2_OFFSET.x
-const EYE = FLOOR_Y + 1.6
-const WALK = 1.5
-
-// Sons coupés pendant une mise en place : absents de la bande-son (voir
-// tools/trailer/trailer-shim.js)
-function muted(run: () => void) {
-  const w = window as unknown as { __trailerMute?: boolean }
-  w.__trailerMute = true
-  run()
-  w.__trailerMute = false
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k
+const clamp01 = (k: number) => Math.min(1, Math.max(0, k))
+// Angle le plus court de a vers b
+function lerpAngle(a: number, b: number, k: number) {
+  let d = b - a
+  while (d > Math.PI) d -= 2 * Math.PI
+  while (d < -Math.PI) d += 2 * Math.PI
+  return a + d * k
 }
 
-const look = (from: Vec3, to: Vec3, fov: number): CameraPose => ({ pos: from, look: to, fov })
-const cell = (c: number, r: number) => cellCenter(c, r)
-
-// --- Caméra « à la 1re personne » : marche à vitesse constante de `from` à
-// `to` (léger balancement de la tête), regard de `lookFrom` vers `lookTo`
-const STRIDE = 0.95
-function walkCamera(from: Vec3, to: Vec3, lookFrom: Vec3, lookTo: Vec3, duration: number, fov = 60, bob = 0.022) {
-  return (t: number): CameraPose => {
-    const k = Math.min(1, Math.max(0, t / duration))
-    const pos: Vec3 = [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k]
-    const walked = Math.hypot(to[0] - from[0], to[2] - from[2]) * k
-    pos[1] += Math.abs(Math.sin((walked / STRIDE) * Math.PI)) * bob
-    const lookAt: Vec3 = [
-      lookFrom[0] + (lookTo[0] - lookFrom[0]) * k,
-      lookFrom[1] + (lookTo[1] - lookFrom[1]) * k,
-      lookFrom[2] + (lookTo[2] - lookFrom[2]) * k,
-    ]
-    return { pos, look: lookAt, fov }
-  }
+// Caméra du jeu derrière un personnage (regard dans l'axe de son corps)
+function behind(pose: ActorPose, pitch = -0.1): CameraPose {
+  const eyeY = (pose.y ?? FLOOR_Y) + EYE
+  const pos: Vec3 = [pose.x + BACK * Math.sin(pose.yaw), eyeY + UP, pose.z + BACK * Math.cos(pose.yaw)]
+  const look: Vec3 = [
+    pos[0] - Math.sin(pose.yaw) * Math.cos(pitch) * 10,
+    pos[1] + Math.sin(pitch) * 10,
+    pos[2] - Math.cos(pose.yaw) * Math.cos(pitch) * 10,
+  ]
+  return { pos, look, fov: FOV }
 }
 
-// Bruits de pas de A quand la caméra marche (un pas tous les STRIDE m)
-function walkSteps(from: Vec3, to: Vec3, duration: number, firstAt = 0.25) {
-  let last = -1
-  return (t: number) => {
-    if (t < 0.02) last = -1
-    const walked = Math.hypot(to[0] - from[0], to[2] - from[2]) * Math.min(1, t / duration)
-    const step = Math.floor(walked / STRIDE + (1 - firstAt))
-    if (step > last) {
-      if (last >= 0 || step > 0) playFootstep()
-      last = step
+// Un personnage qui suit des points de passage à vitesse constante (m/s)
+// à partir de t0, tourné dans le sens de la marche
+type Walk = { t0: number; speed: number; points: [number, number][] }
+function walkDuration(walk: Walk) {
+  let length = 0
+  for (let i = 1; i < walk.points.length; i++) length += Math.hypot(walk.points[i][0] - walk.points[i - 1][0], walk.points[i][1] - walk.points[i - 1][1])
+  return length / walk.speed
+}
+function walkAt(walk: Walk, t: number) {
+  let left = Math.max(0, t - walk.t0) * walk.speed
+  for (let i = 1; i < walk.points.length; i++) {
+    const [x0, z0] = walk.points[i - 1]
+    const [x1, z1] = walk.points[i]
+    const length = Math.hypot(x1 - x0, z1 - z0)
+    if (left <= length || i === walk.points.length - 1) {
+      const k = clamp01(left / length)
+      return { x: lerp(x0, x1, k), z: lerp(z0, z1, k), yaw: yawToward(x0, z0, x1, z1) }
     }
+    left -= length
   }
+  const [x, z] = walk.points[walk.points.length - 1]
+  return { x, z, yaw: 0 }
 }
 
-// Hauteur des pieds dans l'escalier du hub (7 marches de 19 cm sur 30 cm,
-// du bord du hub vers le Sud), en rampe
-const STAIR_START_Z = -4 - 0.15
-function stairFeet(z: number) {
-  return FLOOR_Y + Math.min(7, Math.max(0, (STAIR_START_Z - z) / 0.3)) * 0.19
-}
-function stairsWalker(x: number, z0: number, delay: number) {
-  return (t: number): ActorPose => {
-    const z = z0 + Math.max(0, t - delay) * WALK
-    return { x, z, y: stairFeet(z), yaw: Math.PI, anim: t < delay ? 'idle' : 'walk' }
+// --- Mise en scène (salle de départ : x -4 à 4, z 15 à 23 ; cabine en
+// (3,5 ; 19), tableau sur le mur Ouest, porte au scotch bleu au milieu du
+// mur du fond, en (0 ; 15)) --------------------------------------------------
+// Ils avancent vers la porte, s'arrêtent le temps de la photo, puis la
+// franchissent l'un après l'autre (B devant)
+const A_WALK: Walk = { t0: 0, speed: 0.95, points: [[0.55, 21.1], [0.45, 18.7]] }
+const B_WALK: Walk = { t0: 0, speed: 1.05, points: [[-1.1, 20.9], [-0.95, 17.9]] }
+const A_SPOT = A_WALK.points[1]
+const B_SPOT = B_WALK.points[1]
+const A_FACE_B = yawToward(A_SPOT[0], A_SPOT[1], B_SPOT[0], B_SPOT[1])
+// B regarde un peu à gauche de A : sinon, vu de derrière B (écran du
+// téléphone), son propre corps cache A
+const B_FACE_A = yawToward(B_SPOT[0], B_SPOT[1], A_SPOT[0], A_SPOT[1]) + 0.4
+const DOOR_Z = 15
+const B_LEAVE: Walk = { t0: 5.6, speed: 1.5, points: [B_SPOT, [-0.1, DOOR_Z + 0.9], [-0.05, DOOR_Z - 1.6]] }
+// A attend que B soit passé : sinon, vu de derrière B, il frôle la caméra
+const A_LEAVE: Walk = { t0: 7.0, speed: 1.2, points: [A_SPOT, [0.3, DOOR_Z + 1.4], [0.05, DOOR_Z - 1.2]] }
+const A_WALK_END = A_WALK.t0 + walkDuration(A_WALK)
+const B_WALK_END = B_WALK.t0 + walkDuration(B_WALK)
+const B_LEAVE_END = B_LEAVE.t0 + walkDuration(B_LEAVE)
+
+// Photo : A sort l'appareil, vise B, flash, range l'appareil
+const TURN_A = [A_WALK_END, A_WALK_END + 0.6] as const
+const PHOTO_ANIM = 3.2
+const VIEW_IN = [3.35, 3.85] as const // caméra de A : de derrière lui à ses yeux
+const VIEWFINDER_OPEN = 3.85
+const SHOT_AT = 4.45
+const VIEWFINDER_CLOSE = 5.15
+const VIEW_OUT = [5.15, 5.6] as const
+const PUT_AWAY = 5.15
+
+function poseA(t: number): ActorPose {
+  if (t < A_WALK_END) return { ...walkAt(A_WALK, t), anim: 'walk' }
+  if (t < A_LEAVE.t0) {
+    const yaw = lerpAngle(0, A_FACE_B, smoothstep((t - TURN_A[0]) / (TURN_A[1] - TURN_A[0])))
+    const anim = t >= PUT_AWAY ? 'putawaycamera' : t >= PHOTO_ANIM ? 'takephoto' : 'idle'
+    return { x: A_SPOT[0], z: A_SPOT[1], yaw, anim }
   }
+  const leave = walkAt(A_LEAVE, t)
+  // Se remet dans le sens de la marche en repartant
+  return { ...leave, yaw: lerpAngle(A_FACE_B, leave.yaw, smoothstep((t - A_LEAVE.t0) / 0.5)), anim: 'walk' }
 }
 
-// Repères du labyrinthe (graine 1033) ------------------------------------------------------
-const ENTRANCE = cell(4, 0)
-const CROUCH_CELL = cell(4, 2) // passage accroupi vers le Nord (4, 3)
-const BATTERY_CELL = cell(7, 2) // impasse : carton contre le mur Nord
-const LONG_COLUMN = cell(6, 2) // couloir Nord-Sud jusqu'au croisement (6, 6)
-const DASH_CROSSING = cell(6, 6)
-const ROW7_Z = cell(0, 7).z // couloir Est-Ouest de 36 m (rangée 7)
-const ROW0_Z = ENTRANCE.z // couloir Est-Ouest de l'entrée (rangée 0)
+function poseB(t: number): ActorPose {
+  if (t < B_WALK_END) return { ...walkAt(B_WALK, t), anim: 'walk' }
+  if (t < B_LEAVE.t0) {
+    const yaw = lerpAngle(0, B_FACE_A, smoothstep((t - B_WALK_END) / 0.6))
+    return { x: B_SPOT[0], z: B_SPOT[1], yaw, anim: 'idle' }
+  }
+  const leave = walkAt(B_LEAVE, t)
+  return { ...leave, yaw: lerpAngle(B_FACE_A, leave.yaw, smoothstep((t - B_LEAVE.t0) / 0.5)), anim: 'walk' }
+}
 
-// Photo : la tête de taureau (un vrai objectif de l'étage, placé dans
-// l'impasse (0, 3) avec cette graine), vue depuis la case voisine (1, 3)
-const BULL: Vec3 = [385.75, FLOOR_Y + 0.45, 25.85]
-const PHOTO_FROM: Vec3 = [389.3, EYE, 25.4]
-const PHOTO_TO: Vec3 = [387.45, EYE - 0.3, 25.55]
+// Vue de A (PC) : derrière lui, puis à ses yeux pendant le viseur
+// 0 = derrière A, 1 = à ses yeux
+function viewBlend(t: number) {
+  return Math.min(smoothstep((t - VIEW_IN[0]) / (VIEW_IN[1] - VIEW_IN[0])), 1 - smoothstep((t - VIEW_OUT[0]) / (VIEW_OUT[1] - VIEW_OUT[0])))
+}
 
-// Passage accroupi (plan 4) : de la case (4, 2) à la case (4, 3)
-const CROUCH_FROM = 21.0
-const CROUCH_TO = 25.1
-const CROUCH_EYE = FLOOR_Y + 0.9
+function cameraA(t: number): CameraPose {
+  const a = poseA(t)
+  const third = behind(a)
+  const k = viewBlend(t)
+  if (k <= 0) return third
+  // Viseur : aux yeux de A, sur le haut du corps de B
+  const eye: Vec3 = [a.x, FLOOR_Y + EYE, a.z]
+  const target: Vec3 = [B_SPOT[0], FLOOR_Y + 1.25, B_SPOT[1]]
+  const pos: Vec3 = [lerp(third.pos[0], eye[0], k), lerp(third.pos[1], eye[1], k), lerp(third.pos[2], eye[2], k)]
+  const look: Vec3 = [lerp(third.look[0], target[0], k), lerp(third.look[1], target[1], k), lerp(third.look[2], target[2], k)]
+  return { pos, look, fov: lerp(FOV, VIEWFINDER_FOV, k) }
+}
 
-// Instant où la lampe meurt dans l'avant-dernier plan
-const LAMP_DIES = 1.1
+// Pouce de B sur le joystick (vue téléphone) : vers l'avant quand il marche
+function stickB(t: number) {
+  if (t < B_WALK_END - 0.1) return { x: 0.04, y: -0.9 }
+  if (t >= B_LEAVE.t0 && t < B_LEAVE_END) return { x: 0.25, y: -0.88 }
+  return null
+}
 
-// A et B entrent dans le labyrinthe (plan 2)
-// Entrée dans le labyrinthe, à la 1re personne de A : B passe devant, puis
-// tourne dans le premier couloir (rangée 0, vers l'Est) ; le regard le suit
-const entryB = actorScript({ x: HUB_X + 0.3, z: 11.0, yaw: Math.PI, anim: 'walk' }, [
-  { to: [HUB_X + 0.35, 14.45], speed: 1.75, anim: 'walk' },
-  { to: [HUB_X + 6, 14.45], speed: 1.75, anim: 'walk' },
-])
-const ENTRY_FROM: Vec3 = [HUB_X - 0.1, EYE, 9.0]
-const ENTRY_TO: Vec3 = [HUB_X - 0.05, EYE, 14.2]
-const entryWalk = walkCamera(ENTRY_FROM, ENTRY_TO, [HUB_X, EYE, 16], [HUB_X, EYE, 16], 2.6, 60)
+// Décor seul (fond du montage, voir montage-sortie.mjs) : la salle de
+// départ vue depuis le mur du fond, cabine à gauche, tableau à droite
+const DECOR_VIEWS: CameraPose[] = [{ pos: [-0.3, FLOOR_Y + 1.15, 15.6], look: [0.2, FLOOR_Y + 1.3, 30], fov: 74 }]
 
-export const SHOTS: Shot[] = [
-  // 1. Arrivée : A et B sortent du noir de l'escalier, dans le hub du -2
+const SCENES: Record<string, Shot[]> = {
+  decor: [
+    {
+      name: 'decor',
+      duration: DECOR_VIEWS.length,
+      camera: (t) => DECOR_VIEWS[Math.min(DECOR_VIEWS.length - 1, Math.floor(t))],
+    },
+  ],
+}
+
+const RENCONTRE: Shot[] = [
   {
-    name: 'arrivee',
-    duration: 1.8,
-    fadeIn: 0.35,
-    enter: () => {
-      muted(() => debugSetBattery(1))
-    },
-    a: stairsWalker(HUB_X + 0.35, -6.1, 0),
-    b: stairsWalker(HUB_X - 0.35, -6.4, 0.18),
-    camera: cameraKeys([
-      { t: 0, pos: [HUB_X + 1.5, -0.15, 2.4], look: [HUB_X, -0.55, -4.6], fov: 48 },
-      { t: 1.8, pos: [HUB_X + 1.3, -0.2, 1.6], look: [HUB_X, -0.6, -4.4], fov: 48 },
-    ]),
-  },
-
-  // 2. Entrée dans le labyrinthe (1re personne de A) : B passe devant et
-  //    tourne dans le premier couloir, nos lampes le découvrent
-  {
-    name: 'entree',
-    duration: 2.6,
-    enter: () => {
-      muted(() => {
-        // Chacun a pris sa lampe dans l'armoire du hub
-        takeFlashlight(0)
-        dispatchSharedEvent('flashlight-taken', { index: 1 })
-        debugSetBattery(0.93)
-      })
-    },
-    frame: walkSteps(ENTRY_FROM, ENTRY_TO, 2.6),
-    b: (t) => ({ ...entryB(t), lamp: true, beam: 1, beamPitch: -0.1 }),
-    camera: (t) => {
-      const pose = entryWalk(t)
-      // Le regard suit B qui tourne vers l'Est, et découvre le couloir
-      const k = smoothstep((t - 1.6) / 0.9)
-      pose.look = [HUB_X + 0.3 + k * 12, EYE - 0.3, 16 - k * 1.5]
-      return pose
-    },
-  },
-
-  // 3. En route : à la 1re personne, seul, dans le grand couloir de la
-  //    rangée 7
-  {
-    name: 'deplacement',
-    duration: 2.2,
-    enter: () => {
-      muted(() => debugSetBattery(0.8))
-    },
-    frame: walkSteps([386.3, EYE, ROW7_Z], [389.8, EYE, ROW7_Z], 2.2),
-    camera: walkCamera([386.3, EYE, ROW7_Z + 0.2], [389.8, EYE, ROW7_Z + 0.15], [410, EYE - 0.3, ROW7_Z], [410, EYE - 0.35, ROW7_Z - 0.1], 2.2, 60),
-  },
-
-  // 4. Passage accroupi, à la 1re personne : on se baisse sous le faisceau
-  //    de tuyaux, puis on se relève de l'autre côté
-  {
-    name: 'accroupi',
-    duration: 2.0,
-    frame: walkSteps([CROUCH_CELL.x, EYE, CROUCH_FROM], [CROUCH_CELL.x, EYE, CROUCH_TO], 2.0),
-    camera: (t) => {
-      const z = CROUCH_FROM + (CROUCH_TO - CROUCH_FROM) * (t / 2.0)
-      // Debout, accroupi sous les tuyaux (z 22,8 à 24,2), debout
-      const down = smoothstep((z - 21.9) / 0.7) * (1 - smoothstep((z - 24.4) / 0.7))
-      const y = EYE - (EYE - CROUCH_EYE) * down
-      // Accroupi, le regard monte un peu : les tuyaux défilent au-dessus
-      const up = down * (1 - smoothstep((z - 23.3) / 0.9))
-      return look([CROUCH_CELL.x + 0.1, y, z], [CROUCH_CELL.x, y - 0.05 + 0.25 * (1 - down) + 1.1 * up, z + 4], 60)
-    },
-  },
-
-  // 5. Photo : on s'approche d'un objet, on sort l'appareil, le flash
-  //    éclaire tout le couloir
-  {
-    name: 'photo',
-    duration: 1.8,
-    enter: () => {
-      muted(() => debugSetBattery(0.7))
-    },
+    name: 'rencontre',
+    duration: 9.0,
     cues: [
-      { at: 0.7, run: () => muted(() => openViewfinder({ instant: true })) },
-      { at: 1.2, run: takePhoto },
-      { at: 1.75, run: () => muted(() => closeViewfinder({ putAway: false, force: true })) },
+      // Le viseur (interface, son) seulement à l'écran de A ; le flash et le
+      // déclic, eux, existent dans les deux prises de vue
+      { at: VIEWFINDER_OPEN, run: () => openViewfinder({ instant: true }) },
+      { at: SHOT_AT, run: takePhoto },
+      { at: VIEWFINDER_CLOSE, run: () => closeViewfinder({ putAway: false, force: true }) },
     ],
-    frame: walkSteps(PHOTO_FROM, PHOTO_TO, 0.65),
-    camera: (t) => walkCamera(PHOTO_FROM, PHOTO_TO, BULL, BULL, 0.65, 56)(Math.min(t, 0.65)),
-  },
-
-  // 6. La créature traverse un croisement au bout du couloir ; on s'arrête,
-  //    puis on recule
-  {
-    name: 'creature',
-    duration: 2.0,
-    enter: () => {
-      muted(() => debugSetBattery(0.62))
-    },
-    cues: [{ at: 0.95, run: () => trailerDash(DASH_CROSSING.x, DASH_CROSSING.z, 'x', 1) }],
-    frame: walkSteps([LONG_COLUMN.x, EYE, 22.6], [LONG_COLUMN.x, EYE, 23.9], 0.8),
-    camera: (t) => {
-      const target: Vec3 = [LONG_COLUMN.x, EYE - 0.15, DASH_CROSSING.z]
-      const base = walkCamera([LONG_COLUMN.x, EYE, 22.6], [LONG_COLUMN.x, EYE, 23.9], target, target, 0.8, 52)(Math.min(t, 0.8))
-      const recoil = smoothstep((t - 1.6) / 0.25)
-      base.pos[2] -= recoil * 0.35
-      return { ...base, shake: t > 1.6 ? 0.012 * (1 - recoil * 0.6) : 0 }
-    },
-  },
-
-  // 7. Piles : la lampe vacille, jauge rouge ; au fond d'une impasse, un
-  //    carton de piles, la jauge remonte
-  {
-    name: 'piles',
-    duration: 2.8,
-    hud: true,
-    prompt: true,
-    enter: () => {
-      muted(() => debugSetBattery(0.15))
-      // Regard vers le carton (Nord) : l'invite « Prendre des piles » du jeu
-      // apparaît quand on arrive devant
-      setLook(Math.PI, -0.6)
-    },
-    cues: [
-      {
-        at: 1.5,
-        run: () => {
-          if (takeBatteries('spot-1')) {
-            addBatteryCharge(BATTERY_PICKUP_CHARGE)
-            playBatteryInsert()
-          }
-        },
-      },
-    ],
-    frame: walkSteps([BATTERY_CELL.x, EYE, 18.9], [BATTERY_CELL.x, EYE, 21.3], 1.0),
-    camera: (t) =>
-      walkCamera(
-        [BATTERY_CELL.x - 0.15, EYE + 0.05, 18.9],
-        [BATTERY_CELL.x - 0.1, EYE - 0.1, 21.3],
-        [BATTERY_CELL.x, FLOOR_Y + 0.7, 22.6],
-        [BATTERY_CELL.x, FLOOR_Y + 0.4, 22.55],
-        1.0,
-        58,
-      )(Math.min(t, 1.0)),
-  },
-
-  // 8. « Et si cela arrive… » : la lampe meurt dans le couloir de l'entrée,
-  //    noir, le cœur se met à battre (pas de pas : on ne bouge plus)
-  {
-    name: 'noir',
-    duration: 2.8,
-    hud: true,
     frame: (t) => {
-      muted(() => debugSetBattery(t < LAMP_DIES ? 0.001 + 0.05 * (1 - t / LAMP_DIES) : 0))
+      if (TRAILER_POV === 'b') trailerStick(stickB(t))
     },
-    camera: (t) => look([390.0, EYE - t * 0.015, ROW0_Z + 0.1], [418, EYE - 0.2 - t * 0.02, ROW0_Z - 0.1], 60),
-  },
-
-  // 9. Carton de fin (le cœur bat toujours)
-  {
-    name: 'fin',
-    duration: 2.6,
-    black: true,
-    camera: () => look([390.0, EYE - 0.04, ROW0_Z + 0.1], [418, EYE - 0.26, ROW0_Z - 0.1], 60),
-    card: {
-      overline: '— devlog #4 —',
-      title: 'BACKROOMS',
-      lines: ['Niveau -2 : le labyrinthe', 'Sortie très bientôt'],
-      from: 0.15,
-      to: 2.6,
-    },
+    // Vue de A : son corps disparaît quand la caméra passe à ses yeux
+    a: (t) => ({ ...poseA(t), hidden: TRAILER_POV === 'a' && viewBlend(t) > 0.3 }),
+    b: poseB,
+    monster: (): MonsterPose | null => null,
+    camera: (t) => (TRAILER_POV === 'b' ? behind(poseB(t)) : cameraA(t)),
   },
 ]
 
-// Textes (temps global)
-function shotStart(name: string) {
-  let start = 0
-  for (const shot of SHOTS) {
-    if (shot.name === name) return start
-    start += shot.duration
-  }
-  return start
-}
-CAPTIONS.push(
-  { text: 'Une lampe chacun.', from: shotStart('entree') + 1.0, to: shotStart('deplacement') - 0.05, fade: 0.25 },
-  { text: 'Vous n’êtes pas seuls.', from: shotStart('creature') + 1.45, to: shotStart('piles') - 0.05, fade: 0.15 },
-  { text: 'Ne tombez jamais à 0 %.', from: shotStart('piles') + 1.75, to: shotStart('noir') - 0.05, fade: 0.2 },
-  { text: 'Et si cela arrive…', from: shotStart('noir') + LAMP_DIES + 0.25, to: shotStart('fin') - 0.05, fade: 0.25 },
-)
+export const SHOTS: Shot[] = SCENES[TRAILER_SCENE] ?? RENCONTRE
 
 export const TRAILER_DURATION = SHOTS.reduce((total, shot) => total + shot.duration, 0)

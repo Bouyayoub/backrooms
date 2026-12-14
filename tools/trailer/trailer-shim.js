@@ -58,8 +58,34 @@
     vNow = nativeNow()
     virtual = true
   }
+  // Animations CSS (fondus, survols des boutons) : elles tournent sur
+  // l'horloge réelle du navigateur, trop vite quand une image met 100 ms à
+  // se capturer. Avec window.__virtualCss (capture-ui.mjs), chacune est mise
+  // en pause et placée à la main sur l'horloge virtuelle, puis terminée
+  // (finish(), qui envoie animationend) une fois au bout.
+  const syncCssAnimations = () => {
+    if (!window.__virtualCss || !document.getAnimations) return
+    for (const anim of document.getAnimations()) {
+      if (anim.__vDone) continue
+      if (anim.__vStart === undefined) {
+        anim.__vStart = vNow - (anim.currentTime || 0)
+        anim.pause()
+      }
+      const timing = anim.effect?.getComputedTiming()
+      const end = timing?.endTime
+      const elapsed = vNow - anim.__vStart
+      if (Number.isFinite(end) && elapsed >= end) {
+        anim.__vDone = true
+        anim.finish()
+      } else {
+        anim.currentTime = elapsed
+      }
+    }
+  }
+
   window.__advance = (ms) => {
     vNow += ms
+    syncCssAnimations()
     // Timers due
     for (;;) {
       let next = null
@@ -83,6 +109,7 @@
         console.error(e)
       }
     }
+    syncCssAnimations()
   }
 
   // Deterministic randomness (light flicker, puzzle layouts, code)

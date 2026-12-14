@@ -13,7 +13,9 @@
 //     node tools/trailer/capture-trailer.mjs --video "C:/.../trailer.mp4"
 //
 // Options : --url (défaut http://localhost:5199/?trailer), --fps (30),
-// --width/--height (1920×1080), --from/--to (s), --keep (garde la vidéo
+// --width/--height (1920×1080), --scale (pixels par point), --mobile (écran
+// de téléphone tactile, avec &touch dans l'adresse pour voir les commandes),
+// --from/--to (s), --keep (garde la vidéo
 // muette, le journal et le .wav à côté du .mp4)
 //   --eval f.js  : exécute le code de f.js dans la page (await import(
 //                  '/src/...') possible) une fois chargée, affiche le résultat
@@ -37,8 +39,11 @@ const args = Object.fromEntries(
   }, []),
 )
 const FPS = Number(args.fps || 30)
-const WIDTH = Number(args.width || 1920)
-const HEIGHT = Number(args.height || 1080)
+// --mobile : écran d'iPhone en paysage (844×390 points, image ×2), tactile
+const MOBILE = Boolean(args.mobile)
+const WIDTH = Number(args.width || (MOBILE ? 844 : 1920))
+const HEIGHT = Number(args.height || (MOBILE ? 390 : 1080))
+const SCALE = Number(args.scale || (MOBILE ? 2 : 1))
 const URL_ = args.url || 'http://localhost:5199/?trailer'
 const PORT = 9336
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -117,7 +122,25 @@ try {
 
   await send('Runtime.enable')
   await send('Page.enable')
-  await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false })
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: WIDTH,
+    height: HEIGHT,
+    deviceScaleFactor: SCALE,
+    mobile: MOBILE,
+    ...(MOBILE ? { screenOrientation: { type: 'landscapePrimary', angle: 90 } } : {}),
+  })
+  if (MOBILE) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  // Chrome sans affichage se déclare sans souris : on précise ce qu'on filme
+  const hover = MOBILE ? 'none' : 'hover'
+  const pointer = MOBILE ? 'coarse' : 'fine'
+  await send('Emulation.setEmulatedMedia', {
+    features: [
+      { name: 'hover', value: hover },
+      { name: 'any-hover', value: hover },
+      { name: 'pointer', value: pointer },
+      { name: 'any-pointer', value: pointer },
+    ],
+  })
   await send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(here, 'trailer-shim.js'), 'utf8') })
   await send('Page.navigate', { url: URL_ })
 
