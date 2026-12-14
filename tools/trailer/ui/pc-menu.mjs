@@ -3,8 +3,8 @@
 // affiche le code de la partie. Serveur coop local (?server=local).
 export default {
   path: '/?server=local',
-  // Format de l'écran du moniteur vintage du montage (1,42)
-  width: 1020,
+  // Format de l'écran du moniteur du décor (1,30)
+  width: 936,
   height: 720,
   scale: 1.5,
   // En vraie partie la souris est capturée (pas de rappel « Cliquez pour

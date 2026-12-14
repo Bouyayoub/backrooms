@@ -10,6 +10,9 @@ let host = null
 
 export default {
   mobile: true,
+  // Format de l'écran du téléphone du décor (16:9)
+  width: 800,
+  height: 450,
   path: '/?server=local',
   async run(ui) {
     // Le temps de voir le menu avant chaque toucher
