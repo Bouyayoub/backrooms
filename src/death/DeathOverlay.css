@@ -14,7 +14,7 @@
   font-family: Georgia, 'Times New Roman', serif;
   /* Le noir est immédiat (coupure brutale après l'attaque), le texte apparaît ensuite */
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 
 .death-overlay__title {
@@ -41,7 +41,7 @@
   font-size: 0.85rem;
   letter-spacing: 0.08em;
   color: #f2e6ad;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   /* Invisible pendant le délai (opacity: 0 de base, sans "fill"), puis
      clignote entre 1 et 0.25 */
   opacity: 0;

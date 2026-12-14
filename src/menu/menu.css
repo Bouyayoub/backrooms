@@ -83,7 +83,7 @@
   font-size: 14px;
   letter-spacing: 0.06em;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 
 .menu-panel .menu-button {
@@ -98,7 +98,7 @@
 
 .menu-button:disabled {
   opacity: 0.4;
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 
 .menu-button--secondary {
@@ -180,7 +180,7 @@
   border: 1px solid rgba(232, 223, 168, 0.5);
   background: rgba(232, 223, 168, 0.08);
   color: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 
 .controls-key--waiting {

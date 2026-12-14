@@ -15,7 +15,7 @@
   background:
     radial-gradient(ellipse at 50% 45%, rgba(196, 175, 110, 0.16), transparent 65%),
     #0a0803;
-  cursor: progress;
+  cursor: var(--cursor-default);
   user-select: none;
 }
 
@@ -55,7 +55,7 @@
 }
 
 .loading-screen--ready {
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 
 .loading-screen--entered {
@@ -138,7 +138,7 @@
   font-size: 0.85rem;
   letter-spacing: 0.08em;
   color: #f2e6ad;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   animation: loading-enter-blink 1.4s steps(2, jump-none) infinite;
 }
 
@@ -162,7 +162,7 @@
   background:
     linear-gradient(90deg, rgba(10, 8, 3, 0.94) 0%, rgba(10, 8, 3, 0.78) 34%, rgba(10, 8, 3, 0.1) 70%),
     url('/images/menu.webp') 72% 30% / cover no-repeat #0a0803;
-  cursor: default;
+  cursor: var(--cursor-default);
 }
 
 .loading-screen--downloading.home,

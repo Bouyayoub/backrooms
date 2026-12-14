@@ -1,5 +1,15 @@
 :root {
   color-scheme: dark;
+  /* Curseurs « Backrooms » (souris sur PC ; invisibles en partie, la souris
+     y est capturée). Flèche beige des menus, et la même « néon allumé » sur
+     ce qui est cliquable. Le point actif (3 2) est la pointe de la flèche ;
+     le mot après la virgule sert de secours si l'image ne charge pas. */
+  --cursor-default: url('/cursors/arrow.svg') 3 2, default;
+  --cursor-pointer: url('/cursors/pointer.svg') 3 2, pointer;
+}
+
+html {
+  cursor: var(--cursor-default);
 }
 
 * {

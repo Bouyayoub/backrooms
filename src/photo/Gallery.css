@@ -79,7 +79,7 @@
   background: #000;
   aspect-ratio: 3 / 2;
   overflow: hidden;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 
 .gallery-thumb img {
@@ -110,7 +110,7 @@
   gap: 12px;
   padding: 16px;
   background: rgba(0, 0, 0, 0.92);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 
 .gallery-lightbox img {
